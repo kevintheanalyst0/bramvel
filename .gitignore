@@ -1,0 +1,47 @@
+# Environment
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Generated data — reproducible from seed, never committed
+platform/data/raw/
+platform/data/staging/
+platform/warehouse/*.duckdb
+platform/warehouse/*.duckdb.wal
+*.parquet
+!platform/data/seeds/**/*.parquet
+
+# dbt
+target/
+dbt_packages/
+logs/
+
+# Project outputs
+projects/*/outputs/
+!projects/*/outputs/.gitkeep
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Power BI
+*.pbix.tmp
+~$*
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs
+*.log

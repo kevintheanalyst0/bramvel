@@ -1,0 +1,25 @@
+# Architecture Decision Records
+
+| ADR | Decision | Status |
+|---|---|---|
+| ADR-001 | Adopt Kimball dimensional modelling | Accepted |
+| ADR-002 | Use snake_case for all identifiers | Accepted |
+| ADR-003 | DuckDB as the analytical engine | Accepted |
+| ADR-004 | dbt for all transformation logic | Accepted |
+| ADR-005 | Fix the conformed dimension set at twelve | Accepted |
+| ADR-006 | Synthetic data with documented scale profiles | Accepted |
+| ADR-007 | The warehouse is the only source for analytics | Accepted |
+| ADR-008 | The semantic layer owns metric definitions | Accepted |
+| ADR-009 | Charter-driven context loading | Accepted |
+
+## Rules
+
+- One decision per record. Numbered sequentially, never renumbered.
+- An accepted ADR is never edited. To change a decision, write a new ADR that
+  supersedes it and set the old one to `Superseded by ADR-0XX`.
+- Every ADR names what it affects, so the blast radius of a change is visible.
+- Adding an ADR means updating this index and `docs/INDEX.md` in the same commit.
+
+## Template
+
+`templates/adr.md`

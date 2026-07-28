@@ -1,0 +1,48 @@
+# Technology Stack
+
+The only authoritative list of approved technologies. `docs/adr/` records why.
+
+---
+
+## Core
+
+| Layer | Technology | Version | Notes |
+|---|---|---|---|
+| Language | Python | 3.13 | |
+| Package manager | uv | latest | Also manages the Python version |
+| Lint & format | Ruff | latest | Replaces black, isort, flake8 |
+| Testing | pytest | latest | |
+| Analytical engine | DuckDB | 1.x | Default for development and analytics |
+| Operational database | PostgreSQL | 16 | Simulated source systems + serving layer |
+| Transformation | dbt-core | 1.x | With `dbt-duckdb` and `dbt-postgres` adapters |
+| Containers | Docker + Compose | latest | Postgres and supporting services only |
+| Version control | Git + GitHub | | |
+| CI | GitHub Actions | | Lint and test on push |
+
+## Analytics and applications
+
+| Purpose | Technology | Notes |
+|---|---|---|
+| BI and dashboards | Power BI Desktop | Deliverable format: `.pbix` + documented model |
+| Ad-hoc visualisation | Plotly / matplotlib | Inside notebooks and reports |
+| APIs and services | FastAPI | Semantic layer, AI services |
+| ML | scikit-learn | Default for tabular problems |
+| Forecasting | statsmodels, Prophet | Time series |
+| Gradient boosting | LightGBM | When linear models are insufficient |
+| LLM | Anthropic API | AI category projects |
+| Orchestration | Prefect | Introduced only when a project needs scheduling |
+
+## Explicitly not standard
+
+| Technology | Reason |
+|---|---|
+| Tableau | Power BI is the chosen BI tool. One tool only. |
+| Airflow | Too heavy for a single-machine platform. Prefect if needed. |
+| Spark | Data volumes do not justify it. See `docs/business/parameters.md`. |
+| Snowflake / BigQuery | Cost. DuckDB covers the analytical workload. |
+| Pandas as a pipeline engine | Use SQL and dbt for transformation. Pandas for analysis only. |
+
+## Changing the stack
+
+Adding or removing a technology requires an ADR. Update this file and
+`docs/adr/INDEX.md` in the same commit.

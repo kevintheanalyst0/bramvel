@@ -1,0 +1,114 @@
+# Synthetic Data Standards
+
+Bramvel is fictional. All source data is generated. This document is the contract
+that makes 26 projects work on the same data.
+
+---
+
+## Principles
+
+| Principle | Meaning |
+|---|---|
+| Deterministic | Same seed and profile produce byte-identical output, always |
+| Reproducible | Never committed. Regenerated on demand from the seed |
+| Parameter-driven | Every volume and rate comes from `docs/business/parameters.md` |
+| Realistic | Contains the patterns analytics must find — and the defects it must handle |
+| Layered | Source-system shaped, not warehouse shaped |
+
+## Determinism
+
+```python
+MASTER_SEED = 20250101
+```
+
+Each generator derives its own seed: `hash(MASTER_SEED, entity_name)`. Changing the
+master seed regenerates everything and invalidates every downstream artefact —
+treat it as a breaking change requiring an ADR.
+
+## Generation order
+
+Dependencies force this sequence:
+
+```text
+1  geography, currency, exchange_rate, date
+2  supplier, product, store, warehouse, department
+3  employee
+4  customer
+5  purchase_order → goods_receipt
+6  inventory_position (opening)
+7  sales_transaction → sales_line
+8  inventory_movement → inventory_snapshot
+9  return
+10 shipment
+11 gl_entry, ap_invoice
+12 service_case
+```
+
+Each stage writes Parquet to `platform/data/raw/<entity>/`.
+
+## Realism requirements
+
+Data must contain the phenomena the projects exist to analyse. Without these, the
+analytics are meaningless.
+
+| Pattern | Implementation |
+|---|---|
+| Weekly seasonality | Saturday peak ≈ 1.9× Tuesday trough |
+| Annual seasonality | December +38%, August −12% (Southern Europe holiday effect) |
+| Trend | +6.2% revenue per year, compounding |
+| Channel shift | E-commerce share 11% (2021) → 18% (2025) |
+| Promotions | ~14% of lines discounted; uplift 1.4×–3.2× by category |
+| Price changes | Base price changes 2–4× per SKU per year |
+| Product lifecycle | ~8% of SKUs launched and ~7% delisted per year |
+| Customer behaviour | Pareto: top 20% of customers = 58% of identified revenue |
+| Customer churn | ~18% of active members lapse per year |
+| Stockouts | 3.1% of store SKU-days, clustered in fast movers |
+| Supplier reliability | OTIF 91.4%, varying by supplier with persistent poor performers |
+| Returns | 1.4% store, 6.8% e-commerce, concentrated in apparel and electronics |
+| Shrinkage | 1.6% of revenue, higher in Health & Beauty |
+
+## Deliberate defects
+
+Real data is dirty. The generator injects defects so that EATP-006 (Data Quality)
+and EATP-005 (MDM) have real work to do:
+
+| Defect | Rate | Where |
+|---|---|---|
+| Duplicate customer records | 3.2% | CRM vs. e-commerce registrations |
+| Missing customer identification | 38% | POS transactions |
+| Inconsistent address formatting | 12% | Customer and supplier |
+| Null non-critical attributes | 4% | Product descriptive fields |
+| Late-arriving transactions | 0.8% | POS, 1–3 days late |
+| Currency rounding differences | 0.1% | Multi-currency conversion |
+| Orphan foreign keys | 0.05% | Deleted products still referenced |
+| Contradictory master data | 1.1% | Same product, different category by system |
+
+Defect rates are fixed and documented so quality metrics are reproducible and
+measurable. Do not "fix" the generator to remove them.
+
+## Source-system shape
+
+Generated data mirrors how each system would actually store it — not the warehouse
+model. That means denormalised POS receipts, ERP tables with codes rather than
+names, CRM records with free-text fields, and different customer identifiers per
+system. The warehouse's job is to reconcile them.
+
+## Output contract
+
+```text
+platform/data/raw/<entity>/<entity>_<yyyymm>.parquet
+```
+
+Every file carries `_extracted_at`, `_source_system`, `_batch_id`.
+
+## Regenerating
+
+```bash
+uv run python -m platform.source_systems.generate --profile dev --seed 20250101
+```
+
+Runtime at `dev` profile: approximately 4 minutes.
+
+Changing the generator after a project has been built invalidates that project's
+results. Record any change in `platform/source-systems/CHANGELOG.md` and state which
+projects need rebuilding.
