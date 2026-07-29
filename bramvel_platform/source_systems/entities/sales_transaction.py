@@ -279,14 +279,25 @@ def generate(
         month_headers = month_headers.with_columns(pl.Series("_file_month", file_months)).drop(
             "_file_date"
         )
-        for file_month in set(file_months):
-            group_df = month_headers.filter(pl.col("_file_month") == file_month).drop("_file_month")
-            if file_month in txn_batches:
-                txn_batches[file_month] = pl.concat([txn_batches[file_month], group_df])
-            else:
-                txn_batches[file_month] = group_df
 
-        line_batches[month] = month_lines
+        # Lines carry no date of their own — they must land in the same file
+        # month as their own header, including late-arriving transactions,
+        # or a join back from inventory_movement.py finds lines with no
+        # matching header in that month's batch.
+        txn_file_month = month_headers.select(["transaction_id", "_file_month"])
+        month_lines = month_lines.join(txn_file_month, on="transaction_id", how="left")
+
+        for file_month in set(file_months):
+            header_group = month_headers.filter(pl.col("_file_month") == file_month).drop(
+                "_file_month"
+            )
+            line_group = month_lines.filter(pl.col("_file_month") == file_month).drop("_file_month")
+            if file_month in txn_batches:
+                txn_batches[file_month] = pl.concat([txn_batches[file_month], header_group])
+                line_batches[file_month] = pl.concat([line_batches[file_month], line_group])
+            else:
+                txn_batches[file_month] = header_group
+                line_batches[file_month] = line_group
 
     return txn_batches, line_batches
 

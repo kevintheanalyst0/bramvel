@@ -17,6 +17,7 @@ from bramvel_platform.source_systems.entities import (
     employee,
     exchange_rate,
     geography,
+    inventory_movement,
     inventory_position,
     product,
     purchase_order,
@@ -151,7 +152,7 @@ def run_stage_4(master_seed: int, profile_customers: int, context: dict) -> dict
     return context
 
 
-def run_stage_5(master_seed: int, profile_factor: float, context: dict) -> None:
+def run_stage_5(master_seed: int, profile_factor: float, context: dict) -> dict:
     """purchase_order, purchase_order_line, goods_receipt — the procurement layer."""
     orders, lines, receipts = purchase_order.generate(
         seeds.rng_for("purchase_order", master_seed),
@@ -186,9 +187,12 @@ def run_stage_5(master_seed: int, profile_factor: float, context: dict) -> None:
             source_system="wms",
             batch_id=_batch_id(master_seed, period),
         )
+    context["purchase_order_line_batches"] = lines
+    context["goods_receipt_batches"] = receipts
+    return context
 
 
-def run_stage_6(master_seed: int, context: dict) -> None:
+def run_stage_6(master_seed: int, context: dict) -> dict:
     """inventory_position — the one-time opening stock position."""
     opening_product_df = context["product_snapshots"][parameters.HISTORY_START]
     position_df = inventory_position.generate(
@@ -204,9 +208,11 @@ def run_stage_6(master_seed: int, context: dict) -> None:
         source_system="wms",
         batch_id=_batch_id(master_seed, parameters.HISTORY_START),
     )
+    context["inventory_position"] = position_df
+    return context
 
 
-def run_stage_7(master_seed: int, profile_factor: float, context: dict) -> None:
+def run_stage_7(master_seed: int, profile_factor: float, context: dict) -> dict:
     """sales_transaction, sales_line — the sales layer."""
     transactions, lines = sales_transaction.generate(
         seeds.rng_for("sales_transaction", master_seed),
@@ -231,6 +237,40 @@ def run_stage_7(master_seed: int, profile_factor: float, context: dict) -> None:
             source_system="pos",
             batch_id=_batch_id(master_seed, period),
         )
+    context["sales_transaction_batches"] = transactions
+    context["sales_line_batches"] = lines
+    return context
+
+
+def run_stage_8(master_seed: int, context: dict) -> None:
+    """inventory_movement, inventory_snapshot — the recurring inventory layer."""
+    movements, snapshots = inventory_movement.generate(
+        seeds.rng_for("inventory_movement", master_seed),
+        context["store"],
+        context["warehouse"],
+        context["inventory_position"],
+        context["purchase_order_line_batches"],
+        context["goods_receipt_batches"],
+        context["sales_transaction_batches"],
+        context["sales_line_batches"],
+        context["product_snapshots"],
+    )
+    for period, df in movements.items():
+        io.write_parquet(
+            df,
+            entity="inventory_movement",
+            period=period,
+            source_system="wms",
+            batch_id=_batch_id(master_seed, period),
+        )
+    for period, df in snapshots.items():
+        io.write_parquet(
+            df,
+            entity="inventory_snapshot",
+            period=period,
+            source_system="wms",
+            batch_id=_batch_id(master_seed, period),
+        )
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -240,9 +280,10 @@ def main(argv: list[str] | None = None) -> None:
     context = run_stage_2(args.seed)
     context = run_stage_3(args.seed, context)
     context = run_stage_4(args.seed, scale_profile.customers, context)
-    run_stage_5(args.seed, scale_profile.factor, context)
-    run_stage_6(args.seed, context)
-    run_stage_7(args.seed, scale_profile.factor, context)
+    context = run_stage_5(args.seed, scale_profile.factor, context)
+    context = run_stage_6(args.seed, context)
+    context = run_stage_7(args.seed, scale_profile.factor, context)
+    run_stage_8(args.seed, context)
 
 
 if __name__ == "__main__":
