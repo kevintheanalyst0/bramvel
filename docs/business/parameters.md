@@ -42,6 +42,18 @@ Code reads these values from `bramvel_platform/lib/parameters.py`, which mirrors
 | Regional warehouses | 14 |
 | Total stock-holding locations | 434 |
 
+## Departments
+
+| Group | Count | Basis |
+|---|---|---|
+| Corporate | 42 | Split across the 6 business units |
+| Distribution centres | 24 | 8 DCs × 3 (receiving, storage, dispatch) |
+| Regional warehouses | 28 | 14 warehouses × 2 (receiving, distribution) |
+| Store operations | 86 | Grouped by country and format, not one per store |
+| **Total** | **180** | |
+
+Fixed cardinality at every scale profile, like the rest of the network.
+
 ## Assortment
 
 | Parameter | Value |

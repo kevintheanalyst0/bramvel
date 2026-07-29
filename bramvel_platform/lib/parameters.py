@@ -53,6 +53,16 @@ DISTRIBUTION_CENTRES = 8
 REGIONAL_WAREHOUSES = 14
 TOTAL_STOCK_HOLDING_LOCATIONS = 434
 
+# --- Departments --------------------------------------------------------------
+#
+# Fixed cardinality at every scale profile, like the rest of the network.
+
+DEPARTMENTS_CORPORATE = 42
+DEPARTMENTS_DISTRIBUTION_CENTRES = 24
+DEPARTMENTS_REGIONAL_WAREHOUSES = 28
+DEPARTMENTS_STORE_OPERATIONS = 86
+TOTAL_DEPARTMENTS = 180
+
 # --- Assortment --------------------------------------------------------------
 
 ACTIVE_SKUS = 68_000

@@ -32,6 +32,13 @@ The only authoritative list of approved technologies. `docs/adr/` records why.
 | LLM | Anthropic API | AI category projects |
 | Orchestration | Prefect | Introduced only when a project needs scheduling |
 
+## Synthetic data generation (EATP-000 only)
+
+| Purpose | Technology | Notes |
+|---|---|---|
+| Statistical sampling | numpy | Seeded `numpy.random.Generator`. See ADR-010 |
+| Realistic free text | Faker | Names, addresses. See ADR-010 |
+
 ## Explicitly not standard
 
 | Technology | Reason |

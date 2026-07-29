@@ -24,7 +24,10 @@ Not implemented. This is the first thing to build.
 
 Output: `bramvel_platform/data/raw/<entity>/<entity>_<yyyymm>.parquet`
 
-Ground truth for MDM evaluation: `bramvel_platform/data/raw/_ground_truth/`
+Ground truth for MDM evaluation (EATP-005): `bramvel_platform/data/raw/_ground_truth/`.
+Covers the two injected defects with a well-defined correct answer — duplicate
+customer records and contradictory product master data. Supplier deduplication
+has no ground truth; it is evaluated empirically in EATP-005.
 
 ```bash
 uv run python -m bramvel_platform.source_systems.generate --profile dev --seed 20250101

@@ -21,9 +21,22 @@ that makes 26 projects work on the same data.
 MASTER_SEED = 20250101
 ```
 
-Each generator derives its own seed: `hash(MASTER_SEED, entity_name)`. Changing the
-master seed regenerates everything and invalidates every downstream artefact —
-treat it as a breaking change requiring an ADR.
+Each generator derives its own seed deterministically:
+
+```python
+import hashlib
+
+
+def seed_for(entity_name: str, master_seed: int = MASTER_SEED) -> int:
+    digest = hashlib.sha256(f"{master_seed}:{entity_name}".encode()).digest()
+    return int.from_bytes(digest[:8], "big")
+```
+
+Python's built-in `hash()` is not used — it is randomised per process
+(`PYTHONHASHSEED`) for strings and would not reproduce byte-identical output
+across runs. `hashlib.sha256` is stable across processes, machines and Python
+versions. Changing the master seed regenerates everything and invalidates
+every downstream artefact — treat it as a breaking change requiring an ADR.
 
 ## Generation order
 
@@ -34,7 +47,7 @@ Dependencies force this sequence:
 2  supplier, product, store, warehouse, department
 3  employee
 4  customer
-5  purchase_order → goods_receipt
+5  purchase_order → purchase_order_line → goods_receipt
 6  inventory_position (opening)
 7  sales_transaction → sales_line
 8  inventory_movement → inventory_snapshot

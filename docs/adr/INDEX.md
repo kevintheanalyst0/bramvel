@@ -11,6 +11,7 @@
 | ADR-007 | The warehouse is the only source for analytics | Accepted |
 | ADR-008 | The semantic layer owns metric definitions | Accepted |
 | ADR-009 | Charter-driven context loading | Accepted |
+| ADR-010 | numpy and Faker for synthetic data generation | Accepted |
 
 ## Rules
 

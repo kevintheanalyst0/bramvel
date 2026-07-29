@@ -12,6 +12,16 @@ def test_store_formats_sum_to_total_stores():
     assert total == parameters.TOTAL_STORES
 
 
+def test_department_groups_sum_to_total():
+    total = (
+        parameters.DEPARTMENTS_CORPORATE
+        + parameters.DEPARTMENTS_DISTRIBUTION_CENTRES
+        + parameters.DEPARTMENTS_REGIONAL_WAREHOUSES
+        + parameters.DEPARTMENTS_STORE_OPERATIONS
+    )
+    assert total == parameters.TOTAL_DEPARTMENTS
+
+
 def test_categories_count_matches_declared_total():
     assert len(parameters.CATEGORIES) == 12
 
