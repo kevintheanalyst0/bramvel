@@ -17,6 +17,7 @@ from bramvel_platform.source_systems.entities import (
     employee,
     exchange_rate,
     geography,
+    inventory_position,
     product,
     purchase_order,
     store,
@@ -186,6 +187,24 @@ def run_stage_5(master_seed: int, profile_factor: float, context: dict) -> None:
         )
 
 
+def run_stage_6(master_seed: int, context: dict) -> None:
+    """inventory_position — the one-time opening stock position."""
+    opening_product_df = context["product_snapshots"][parameters.HISTORY_START]
+    position_df = inventory_position.generate(
+        seeds.rng_for("inventory_position", master_seed),
+        context["store"],
+        context["warehouse"],
+        opening_product_df,
+    )
+    io.write_parquet(
+        position_df,
+        entity="inventory_position",
+        period=parameters.HISTORY_START,
+        source_system="wms",
+        batch_id=_batch_id(master_seed, parameters.HISTORY_START),
+    )
+
+
 def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
     scale_profile = parameters.get_scale_profile(args.profile)
@@ -194,6 +213,7 @@ def main(argv: list[str] | None = None) -> None:
     context = run_stage_3(args.seed, context)
     context = run_stage_4(args.seed, scale_profile.customers, context)
     run_stage_5(args.seed, scale_profile.factor, context)
+    run_stage_6(args.seed, context)
 
 
 if __name__ == "__main__":
