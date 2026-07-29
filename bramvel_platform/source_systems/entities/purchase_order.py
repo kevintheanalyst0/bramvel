@@ -219,7 +219,10 @@ def generate(
                         on_time, in_full = False, False
 
                 if on_time:
-                    receipt_date = promised_date - timedelta(days=int(rng.integers(0, 3)))
+                    receipt_date = max(
+                        promised_date - timedelta(days=int(rng.integers(0, 3))),
+                        parameters.HISTORY_START,
+                    )
                 else:
                     receipt_date = promised_date + timedelta(
                         days=int(rng.integers(*_LATE_EXTRA_DAYS_RANGE))
