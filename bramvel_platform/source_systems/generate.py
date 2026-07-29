@@ -13,6 +13,7 @@ from bramvel_platform.lib import io, parameters
 from bramvel_platform.source_systems import ground_truth, seeds
 from bramvel_platform.source_systems.entities import (
     currency,
+    customer,
     date_dim,
     department,
     employee,
@@ -119,12 +120,29 @@ def run_stage_3(master_seed: int, department_df: pl.DataFrame, store_df: pl.Data
         )
 
 
+def run_stage_4(master_seed: int, profile_customers: int) -> None:
+    """customer — the loyalty member base."""
+    snapshots, duplicate_pairs = customer.generate(
+        seeds.rng_for("customer", master_seed), profile_customers
+    )
+    for period, month_df in snapshots.items():
+        io.write_parquet(
+            month_df,
+            entity="customer",
+            period=period,
+            source_system="crm",
+            batch_id=_batch_id(master_seed, period),
+        )
+    ground_truth.write_customer_duplicate_pairs(duplicate_pairs)
+
+
 def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
-    parameters.get_scale_profile(args.profile)  # validates now; scaled stages use it later
+    scale_profile = parameters.get_scale_profile(args.profile)
     run_stage_1(args.seed)
     store_df, _warehouse_df, department_df = run_stage_2(args.seed)
     run_stage_3(args.seed, department_df, store_df)
+    run_stage_4(args.seed, scale_profile.customers)
 
 
 if __name__ == "__main__":

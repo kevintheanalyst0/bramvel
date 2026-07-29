@@ -47,6 +47,18 @@ def test_run_stage_3_writes_expected_files():
     assert any(f.name == "employee_202512.parquet" for f in employee_files)
 
 
+def test_run_stage_4_writes_expected_files():
+    generate.run_stage_4(master_seed=20250101, profile_customers=1_000)
+
+    customer_files = list((io.RAW_DATA_ROOT / "customer").glob("*.parquet"))
+    assert len(customer_files) == 60
+    assert any(f.name == "customer_202101.parquet" for f in customer_files)
+    assert any(f.name == "customer_202512.parquet" for f in customer_files)
+
+    conflicts_path = io.RAW_DATA_ROOT / "_ground_truth" / "customer_duplicate_pairs.parquet"
+    assert conflicts_path.exists()
+
+
 def test_main_with_test_profile(capsys):
     generate.main(["--profile", "test", "--seed", "20250101"])
 

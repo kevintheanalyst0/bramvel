@@ -18,3 +18,11 @@ def write_product_attribute_conflicts(df: pl.DataFrame) -> Path:
     path = directory / "product_attribute_conflicts.parquet"
     df.write_parquet(path)
     return path
+
+
+def write_customer_duplicate_pairs(df: pl.DataFrame) -> Path:
+    directory = io.RAW_DATA_ROOT / "_ground_truth"
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "customer_duplicate_pairs.parquet"
+    df.write_parquet(path)
+    return path
