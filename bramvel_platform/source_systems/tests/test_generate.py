@@ -1,0 +1,33 @@
+import pytest
+
+from bramvel_platform.lib import io
+from bramvel_platform.source_systems import generate
+
+
+@pytest.fixture(autouse=True)
+def _raw_data_root_in_tmp(tmp_path, monkeypatch):
+    monkeypatch.setattr(io, "RAW_DATA_ROOT", tmp_path / "raw")
+
+
+def test_run_stage_1_writes_expected_files():
+    generate.run_stage_1(master_seed=20250101)
+
+    assert (io.RAW_DATA_ROOT / "geography" / "geography_202512.parquet").exists()
+    assert (io.RAW_DATA_ROOT / "currency" / "currency_202512.parquet").exists()
+    assert (io.RAW_DATA_ROOT / "date" / "date_202512.parquet").exists()
+
+    exchange_rate_files = list((io.RAW_DATA_ROOT / "exchange_rate").glob("*.parquet"))
+    assert len(exchange_rate_files) == 60
+    assert any(f.name == "exchange_rate_202101.parquet" for f in exchange_rate_files)
+    assert any(f.name == "exchange_rate_202512.parquet" for f in exchange_rate_files)
+
+
+def test_main_with_test_profile(capsys):
+    generate.main(["--profile", "test", "--seed", "20250101"])
+
+    assert (io.RAW_DATA_ROOT / "geography" / "geography_202512.parquet").exists()
+
+
+def test_main_rejects_unknown_profile():
+    with pytest.raises(SystemExit):
+        generate.main(["--profile", "staging"])
