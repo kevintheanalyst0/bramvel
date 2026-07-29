@@ -6,7 +6,8 @@ Standards: `docs/engineering/synthetic-data.md`. Figures: `docs/business/paramet
 
 ## Status
 
-Not implemented. This is the first thing to build.
+Done. All 12 stages / 21 entities implemented and generating end to end at
+every scale profile. See `roadmap/ROADMAP.md` for the formal status entry.
 
 ## Scope
 
