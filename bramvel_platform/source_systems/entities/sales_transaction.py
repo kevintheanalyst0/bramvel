@@ -1,0 +1,384 @@
+"""Sales transaction header and line — transactional, append-only.
+
+Volume model: store and e-commerce revenue for a given year are derived
+from the documented FY2025 total revenue (docs/business/parameters.md),
+discounted backwards by the documented growth rate (6.2%/year) and split
+by the documented e-commerce-share curve (11% in 2021 to 18% in 2025) —
+see patterns/seasonality.py. Dividing by the documented average ticket/
+order value (held constant across the history, a simplification) gives
+transaction counts consistent with every one of those figures at once,
+rather than inventing a separate volume figure. Within a month, volume is
+shaped by the documented weekly (Saturday ~1.9x Tuesday) and annual
+(December +38%, August -12%) seasonality.
+
+docs/domains/sales.md rules applied: net_sales_amount = gross_sales_amount
+- discount_amount (tax kept separate, never in revenue); click-and-collect
+carries a collection store_id; returns are a separate entity (stage 9), not
+negative rows here.
+
+Customer identification uses docs/domains/customer.md's per-format rates
+(78% hypermarket, 41% express; market interpolated) rather than a single
+blended 38%, and reconciles to roughly the documented 62% blended figure
+once e-commerce (assumed near-fully identified) is mixed in. A customer's
+country of registration does not gate which store they can appear at — the
+business rule only concerns attribution, not a generation constraint — so
+occasional cross-border activity is allowed, matching real shopper
+behaviour. A per-customer propensity weight, drawn once and reused every
+month, produces the documented Pareto concentration (top 20% of customers
+= 58% of identified revenue) without needing a separate mechanism per
+month.
+
+Promotional rate (14% of lines), discount magnitude, tax rates per country,
+click-and-collect share, and quantity ranges have no documented figure
+behind them and are implementation choices.
+
+Injects "late-arriving transactions" (0.8% of store transactions, landing
+in the file for a later month than they occurred) and "currency rounding
+differences" (0.1%, non-EUR only) per docs/engineering/synthetic-data.md.
+"""
+
+from datetime import date, timedelta
+
+import numpy as np
+import polars as pl
+
+from bramvel_platform.lib import parameters
+from bramvel_platform.source_systems.patterns.seasonality import (
+    channel_revenue_for_year,
+    day_weight,
+    month_weight,
+)
+
+_IDENTIFICATION_RATE_BY_FORMAT = {"hyper": 0.78, "market": 0.60, "express": 0.41}
+_ECOMMERCE_IDENTIFICATION_RATE = 0.97
+_CLICK_AND_COLLECT_SHARE_OF_ECOMMERCE = 0.15
+_STORE_FORMAT_TXN_WEIGHT = {"hyper": 3.0, "market": 1.5, "express": 1.0}
+
+_PROMOTIONAL_LINE_RATE = 0.14
+_DISCOUNT_PCT_RANGE = (0.10, 0.30)
+_STORE_QUANTITY_RANGE = (1, 4)
+_ECOMMERCE_QUANTITY_RANGE = (1, 3)
+_TAX_RATE_BY_COUNTRY = {"ES": 0.21, "PT": 0.23, "FR": 0.20, "MX": 0.16, "CO": 0.19, "CL": 0.19}
+_DEFAULT_TAX_RATE = 0.21
+_CURRENCY_BY_COUNTRY = {c.code: c.currency for c in parameters.COUNTRIES}
+
+_LATE_ARRIVAL_RATE = 0.008
+_LATE_ARRIVAL_DAYS_RANGE = (1, 3)
+_CURRENCY_ROUNDING_RATE = 0.001
+_CURRENCY_ROUNDING_CENTS_RANGE = (-0.05, 0.05)
+
+
+def _months(start: date, end: date) -> list[date]:
+    months = []
+    year, month = start.year, start.month
+    while (year, month) <= (end.year, end.month):
+        months.append(date(year, month, 1))
+        month += 1
+        if month > 12:
+            month = 1
+            year += 1
+    return months
+
+
+def _month_end(month: date) -> date:
+    next_month = date(month.year + (month.month == 12), month.month % 12 + 1, 1)
+    return next_month - timedelta(days=1)
+
+
+def generate(
+    rng: np.random.Generator,
+    profile_factor: float,
+    store_df: pl.DataFrame,
+    customer_snapshots: dict[date, pl.DataFrame],
+    product_snapshots: dict[date, pl.DataFrame],
+) -> tuple[dict[date, pl.DataFrame], dict[date, pl.DataFrame]]:
+    months = _months(parameters.HISTORY_START, parameters.HISTORY_END)
+
+    store_ids = store_df["store_id"].to_list()
+    store_formats = dict(zip(store_df["store_id"], store_df["store_format"], strict=True))
+    store_countries = dict(zip(store_df["store_id"], store_df["country_code"], strict=True))
+    store_weights = np.array([_STORE_FORMAT_TXN_WEIGHT[store_formats[sid]] for sid in store_ids])
+    store_weights = store_weights / store_weights.sum()
+
+    all_customer_ids = customer_snapshots[max(customer_snapshots)]["customer_id"].to_numpy()
+    propensity_by_id = dict(
+        zip(all_customer_ids, rng.exponential(1.0, size=len(all_customer_ids)), strict=True)
+    )
+
+    txn_batches: dict[date, pl.DataFrame] = {}
+    line_batches: dict[date, pl.DataFrame] = {}
+    next_txn_seq = 1
+    next_line_seq = 1
+
+    for month in months:
+        month_end = _month_end(month)
+        days_in_month = [month + timedelta(days=i) for i in range((month_end - month).days + 1)]
+        day_w = np.array([day_weight(d) for d in days_in_month])
+        day_w = day_w / day_w.sum()
+
+        store_revenue, ecommerce_revenue = channel_revenue_for_year(month.year)
+        m_weight = month_weight(month.month)
+        annual_store_count = (store_revenue / parameters.STORE_AVERAGE_TICKET_EUR) * profile_factor
+        annual_ecommerce_count = (
+            ecommerce_revenue / parameters.ECOMMERCE_AVERAGE_ORDER_VALUE_EUR
+        ) * profile_factor
+        n_store = max(1, round(annual_store_count * m_weight / 12))
+        n_ecommerce = max(1, round(annual_ecommerce_count * m_weight / 12))
+
+        product_df = product_snapshots[month]
+        product_ids = product_df["product_id"].to_numpy()
+
+        customer_df = customer_snapshots[month]
+        active_df = customer_df.filter(customer_df["is_active"])
+        active_ids = active_df["customer_id"].to_numpy()
+        active_countries = dict(
+            zip(active_df["customer_id"], active_df["country_code"], strict=True)
+        )
+        active_weights = np.array([propensity_by_id[cid] for cid in active_ids])
+        active_weights = active_weights / active_weights.sum()
+
+        headers = []
+        line_frames = []
+
+        # --- store channel (includes click-and-collect placeholders folded in below) ---
+        txn_store_ids = rng.choice(store_ids, size=n_store, p=store_weights)
+        day_idx = rng.choice(len(days_in_month), size=n_store, p=day_w)
+        txn_dates = [days_in_month[i] for i in day_idx]
+        txn_formats = [store_formats[s] for s in txn_store_ids]
+        id_rate = np.array([_IDENTIFICATION_RATE_BY_FORMAT[f] for f in txn_formats])
+        is_identified = rng.random(n_store) < id_rate
+        n_identified = int(is_identified.sum())
+        chosen = (
+            rng.choice(active_ids, size=n_identified, p=active_weights)
+            if n_identified and len(active_ids)
+            else np.array([], dtype=object)
+        )
+        txn_customers: list[str | None] = [None] * n_store
+        pos = 0
+        for i in range(n_store):
+            if is_identified[i] and pos < len(chosen):
+                txn_customers[i] = chosen[pos]
+                pos += 1
+
+        late_roll = rng.random(n_store) < _LATE_ARRIVAL_RATE
+        late_extra_days = rng.integers(*_LATE_ARRIVAL_DAYS_RANGE, size=n_store)
+        file_dates = [
+            min(txn_dates[i] + timedelta(days=int(late_extra_days[i])), parameters.HISTORY_END)
+            if late_roll[i]
+            else txn_dates[i]
+            for i in range(n_store)
+        ]
+
+        txn_ids = [f"TXN{next_txn_seq + i:09d}" for i in range(n_store)]
+        next_txn_seq += n_store
+        countries = [store_countries[s] for s in txn_store_ids]
+        currencies = [_CURRENCY_BY_COUNTRY[c] for c in countries]
+
+        headers.append(
+            pl.DataFrame(
+                {
+                    "transaction_id": txn_ids,
+                    "transaction_date": txn_dates,
+                    "channel": ["store"] * n_store,
+                    "store_id": txn_store_ids.tolist(),
+                    "customer_id": txn_customers,
+                    "country_code": countries,
+                    "currency_code": currencies,
+                }
+            ).with_columns(pl.Series("_file_date", file_dates))
+        )
+
+        lines_per_txn = np.maximum(
+            1, rng.poisson(parameters.AVERAGE_LINES_PER_STORE_TRANSACTION, size=n_store)
+        )
+        line_frames.append(
+            _build_lines(
+                rng,
+                txn_ids,
+                lines_per_txn,
+                file_dates,
+                product_ids,
+                product_df,
+                countries,
+                _STORE_QUANTITY_RANGE,
+                next_line_seq,
+            )
+        )
+        next_line_seq += int(lines_per_txn.sum())
+
+        # --- e-commerce channel (a share fulfilled as click-and-collect) ---
+        is_click_and_collect = rng.random(n_ecommerce) < _CLICK_AND_COLLECT_SHARE_OF_ECOMMERCE
+        day_idx = rng.choice(len(days_in_month), size=n_ecommerce, p=day_w)
+        txn_dates = [days_in_month[i] for i in day_idx]
+        is_identified = rng.random(n_ecommerce) < _ECOMMERCE_IDENTIFICATION_RATE
+        n_identified = int(is_identified.sum())
+        chosen = (
+            rng.choice(active_ids, size=n_identified, p=active_weights)
+            if n_identified and len(active_ids)
+            else np.array([], dtype=object)
+        )
+        txn_customers = [None] * n_ecommerce
+        pos = 0
+        for i in range(n_ecommerce):
+            if is_identified[i] and pos < len(chosen):
+                txn_customers[i] = chosen[pos]
+                pos += 1
+
+        cc_store_ids = rng.choice(store_ids, size=n_ecommerce)
+        countries = [
+            (active_countries.get(txn_customers[i], "ES") if txn_customers[i] else "ES")
+            for i in range(n_ecommerce)
+        ]
+        currencies = [_CURRENCY_BY_COUNTRY[c] for c in countries]
+        txn_ids = [f"TXN{next_txn_seq + i:09d}" for i in range(n_ecommerce)]
+        next_txn_seq += n_ecommerce
+
+        headers.append(
+            pl.DataFrame(
+                {
+                    "transaction_id": txn_ids,
+                    "transaction_date": txn_dates,
+                    "channel": [
+                        "click_and_collect" if is_click_and_collect[i] else "ecommerce"
+                        for i in range(n_ecommerce)
+                    ],
+                    "store_id": [
+                        cc_store_ids[i] if is_click_and_collect[i] else None
+                        for i in range(n_ecommerce)
+                    ],
+                    "customer_id": txn_customers,
+                    "country_code": countries,
+                    "currency_code": currencies,
+                }
+            ).with_columns(pl.Series("_file_date", txn_dates))
+        )
+
+        lines_per_txn = np.maximum(
+            1, rng.poisson(parameters.AVERAGE_LINES_PER_ECOMMERCE_ORDER, size=n_ecommerce)
+        )
+        line_frames.append(
+            _build_lines(
+                rng,
+                txn_ids,
+                lines_per_txn,
+                txn_dates,
+                product_ids,
+                product_df,
+                countries,
+                _ECOMMERCE_QUANTITY_RANGE,
+                next_line_seq,
+            )
+        )
+        next_line_seq += int(lines_per_txn.sum())
+
+        month_headers = pl.concat(headers)
+        month_lines = pl.concat(line_frames)
+
+        file_dates_list = month_headers["_file_date"].to_list()
+        file_months = [date(d.year, d.month, 1) for d in file_dates_list]
+        month_headers = month_headers.with_columns(pl.Series("_file_month", file_months)).drop(
+            "_file_date"
+        )
+        for file_month in set(file_months):
+            group_df = month_headers.filter(pl.col("_file_month") == file_month).drop("_file_month")
+            if file_month in txn_batches:
+                txn_batches[file_month] = pl.concat([txn_batches[file_month], group_df])
+            else:
+                txn_batches[file_month] = group_df
+
+        line_batches[month] = month_lines
+
+    return txn_batches, line_batches
+
+
+def _build_lines(
+    rng: np.random.Generator,
+    txn_ids: list[str],
+    lines_per_txn: np.ndarray,
+    file_dates: list[date],
+    product_ids: np.ndarray,
+    product_df: pl.DataFrame,
+    txn_countries: list[str],
+    quantity_range: tuple[int, int],
+    line_seq_start: int,
+) -> pl.DataFrame:
+    total_lines = int(lines_per_txn.sum())
+    if total_lines == 0 or not len(product_ids):
+        return pl.DataFrame(
+            schema={
+                "line_id": pl.Utf8,
+                "transaction_id": pl.Utf8,
+                "line_number": pl.Int64,
+                "product_id": pl.Utf8,
+                "quantity": pl.Int64,
+                "unit_price_eur": pl.Float64,
+                "gross_amount": pl.Float64,
+                "discount_amount": pl.Float64,
+                "net_amount": pl.Float64,
+                "tax_amount": pl.Float64,
+                "is_promotional": pl.Boolean,
+            }
+        )
+
+    txn_id_per_line = np.repeat(txn_ids, lines_per_txn)
+    line_number = np.concatenate([np.arange(1, n + 1) for n in lines_per_txn])
+    country_per_line = np.repeat(txn_countries, lines_per_txn)
+    line_ids = [f"SL{line_seq_start + i:010d}" for i in range(total_lines)]
+
+    chosen_products = rng.choice(product_ids, size=total_lines)
+    quantities = rng.integers(*quantity_range, size=total_lines)
+    is_promotional = rng.random(total_lines) < _PROMOTIONAL_LINE_RATE
+    discount_pct = np.where(
+        is_promotional, rng.uniform(*_DISCOUNT_PCT_RANGE, size=total_lines), 0.0
+    )
+    is_rounding_defect = rng.random(total_lines) < _CURRENCY_ROUNDING_RATE
+    rounding_noise_values = np.where(
+        is_rounding_defect, rng.uniform(*_CURRENCY_ROUNDING_CENTS_RANGE, size=total_lines), 0.0
+    )
+
+    lines_df = pl.DataFrame(
+        {
+            "line_id": line_ids,
+            "transaction_id": txn_id_per_line,
+            "line_number": line_number,
+            "product_id": chosen_products,
+            "quantity": quantities,
+            "_country_code": country_per_line,
+            "_is_promotional": is_promotional,
+            "_discount_pct": discount_pct,
+            "_rounding_noise": rounding_noise_values,
+        }
+    ).join(product_df.select(["product_id", "base_price_eur"]), on="product_id", how="left")
+
+    tax_rate_expr = (
+        pl.col("_country_code")
+        .replace_strict(_TAX_RATE_BY_COUNTRY, default=_DEFAULT_TAX_RATE)
+        .alias("_tax_rate")
+    )
+    lines_df = lines_df.with_columns(tax_rate_expr)
+
+    gross = pl.col("quantity") * pl.col("base_price_eur")
+    discount = gross * pl.col("_discount_pct")
+    net = gross - discount + pl.col("_rounding_noise")
+
+    lines_df = lines_df.with_columns(
+        gross.round(2).alias("gross_amount"),
+        discount.round(2).alias("discount_amount"),
+        net.round(2).alias("net_amount"),
+    ).with_columns((pl.col("net_amount") * pl.col("_tax_rate")).round(2).alias("tax_amount"))
+
+    return lines_df.select(
+        [
+            "line_id",
+            "transaction_id",
+            "line_number",
+            "product_id",
+            "quantity",
+            pl.col("base_price_eur").alias("unit_price_eur"),
+            "gross_amount",
+            "discount_amount",
+            "net_amount",
+            "tax_amount",
+            pl.col("_is_promotional").alias("is_promotional"),
+        ]
+    )

@@ -82,12 +82,25 @@ def test_run_stage_6_writes_expected_file():
     assert (io.RAW_DATA_ROOT / "inventory_position" / "inventory_position_202101.parquet").exists()
 
 
+def test_run_stage_7_writes_expected_files():
+    context = generate.run_stage_2(master_seed=20250101)
+    context = generate.run_stage_3(20250101, context)
+    context = generate.run_stage_4(20250101, profile_customers=1_000, context=context)
+    generate.run_stage_7(20250101, profile_factor=0.0001, context=context)
+
+    txn_files = list((io.RAW_DATA_ROOT / "sales_transaction").glob("*.parquet"))
+    line_files = list((io.RAW_DATA_ROOT / "sales_line").glob("*.parquet"))
+    assert len(txn_files) == 60
+    assert len(line_files) == 60
+
+
 def test_main_with_test_profile(capsys):
     generate.main(["--profile", "test", "--seed", "20250101"])
 
     assert (io.RAW_DATA_ROOT / "geography" / "geography_202512.parquet").exists()
     assert (io.RAW_DATA_ROOT / "purchase_order" / "purchase_order_202512.parquet").exists()
     assert (io.RAW_DATA_ROOT / "inventory_position" / "inventory_position_202101.parquet").exists()
+    assert (io.RAW_DATA_ROOT / "sales_transaction" / "sales_transaction_202512.parquet").exists()
 
 
 def test_main_rejects_unknown_profile():

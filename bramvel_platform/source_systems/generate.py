@@ -20,6 +20,7 @@ from bramvel_platform.source_systems.entities import (
     inventory_position,
     product,
     purchase_order,
+    sales_transaction,
     store,
     supplier,
     warehouse,
@@ -205,6 +206,33 @@ def run_stage_6(master_seed: int, context: dict) -> None:
     )
 
 
+def run_stage_7(master_seed: int, profile_factor: float, context: dict) -> None:
+    """sales_transaction, sales_line — the sales layer."""
+    transactions, lines = sales_transaction.generate(
+        seeds.rng_for("sales_transaction", master_seed),
+        profile_factor,
+        context["store"],
+        context["customer_snapshots"],
+        context["product_snapshots"],
+    )
+    for period, df in transactions.items():
+        io.write_parquet(
+            df,
+            entity="sales_transaction",
+            period=period,
+            source_system="pos",
+            batch_id=_batch_id(master_seed, period),
+        )
+    for period, df in lines.items():
+        io.write_parquet(
+            df,
+            entity="sales_line",
+            period=period,
+            source_system="pos",
+            batch_id=_batch_id(master_seed, period),
+        )
+
+
 def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
     scale_profile = parameters.get_scale_profile(args.profile)
@@ -214,6 +242,7 @@ def main(argv: list[str] | None = None) -> None:
     context = run_stage_4(args.seed, scale_profile.customers, context)
     run_stage_5(args.seed, scale_profile.factor, context)
     run_stage_6(args.seed, context)
+    run_stage_7(args.seed, scale_profile.factor, context)
 
 
 if __name__ == "__main__":
