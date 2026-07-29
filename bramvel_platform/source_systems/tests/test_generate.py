@@ -19,8 +19,8 @@ def pipeline_context(raw_root):
     the first depends on the previous ones' output. Individual tests below
     only check that the expected files exist — they don't each regenerate
     the pipeline from scratch."""
-    generate.run_stage_1(master_seed=20250101)
-    context = generate.run_stage_2(master_seed=20250101)
+    context = generate.run_stage_1(master_seed=20250101)
+    context = generate.run_stage_2(master_seed=20250101, context=context)
     context = generate.run_stage_3(20250101, context)
     context = generate.run_stage_4(20250101, profile_customers=1_000, context=context)
     context = generate.run_stage_5(20250101, profile_factor=0.0001, context=context)
@@ -29,6 +29,7 @@ def pipeline_context(raw_root):
     generate.run_stage_8(20250101, context)
     generate.run_stage_9(20250101, context)
     generate.run_stage_10(20250101, context)
+    generate.run_stage_11(20250101, context)
     return context
 
 
@@ -110,6 +111,13 @@ def test_stage_10_writes_expected_files(pipeline_context, raw_root):
     assert len(shipment_files) == 60
 
 
+def test_stage_11_writes_expected_files(pipeline_context, raw_root):
+    gl_files = list((raw_root / "gl_entry").glob("*.parquet"))
+    invoice_files = list((raw_root / "ap_invoice").glob("*.parquet"))
+    assert len(gl_files) == 60
+    assert len(invoice_files) == 60
+
+
 def test_main_with_test_profile(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(io, "RAW_DATA_ROOT", tmp_path / "raw")
     generate.main(["--profile", "test", "--seed", "20250101"])
@@ -122,6 +130,8 @@ def test_main_with_test_profile(tmp_path, monkeypatch, capsys):
     assert (io.RAW_DATA_ROOT / "inventory_snapshot" / "inventory_snapshot_202512.parquet").exists()
     assert (io.RAW_DATA_ROOT / "return" / "return_202512.parquet").exists()
     assert (io.RAW_DATA_ROOT / "shipment" / "shipment_202512.parquet").exists()
+    assert (io.RAW_DATA_ROOT / "gl_entry" / "gl_entry_202512.parquet").exists()
+    assert (io.RAW_DATA_ROOT / "ap_invoice" / "ap_invoice_202512.parquet").exists()
 
 
 def test_main_rejects_unknown_profile():

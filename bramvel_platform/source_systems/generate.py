@@ -17,6 +17,7 @@ from bramvel_platform.source_systems.entities import (
     employee,
     exchange_rate,
     geography,
+    gl_entry,
     inventory_movement,
     inventory_position,
     product,
@@ -44,7 +45,7 @@ def _batch_id(master_seed: int, period: date) -> str:
     return f"gen-{master_seed}-{period.strftime('%Y%m')}"
 
 
-def run_stage_1(master_seed: int) -> None:
+def run_stage_1(master_seed: int) -> dict:
     """geography, currency, exchange_rate, date — the static and reference layer."""
     snapshot_period = parameters.HISTORY_END
 
@@ -70,9 +71,10 @@ def run_stage_1(master_seed: int) -> None:
             source_system=_REFERENCE_SOURCE_SYSTEM,
             batch_id=_batch_id(master_seed, period),
         )
+    return {"exchange_rate_snapshots": rate_snapshots}
 
 
-def run_stage_2(master_seed: int) -> dict:
+def run_stage_2(master_seed: int, context: dict) -> dict:
     """supplier, product, store, warehouse, department — the master/reference layer.
 
     Returns a context dict later stages read from, so they don't need to
@@ -110,13 +112,16 @@ def run_stage_2(master_seed: int) -> dict:
         )
     ground_truth.write_product_attribute_conflicts(conflicts)
 
-    return {
-        "store": store_df,
-        "warehouse": warehouse_df,
-        "department": department_df,
-        "supplier": supplier_df,
-        "product_snapshots": product_snapshots,
-    }
+    context.update(
+        {
+            "store": store_df,
+            "warehouse": warehouse_df,
+            "department": department_df,
+            "supplier": supplier_df,
+            "product_snapshots": product_snapshots,
+        }
+    )
+    return context
 
 
 def run_stage_3(master_seed: int, context: dict) -> dict:
@@ -189,6 +194,7 @@ def run_stage_5(master_seed: int, profile_factor: float, context: dict) -> dict:
             source_system="wms",
             batch_id=_batch_id(master_seed, period),
         )
+    context["purchase_order_batches"] = orders
     context["purchase_order_line_batches"] = lines
     context["goods_receipt_batches"] = receipts
     return context
@@ -310,11 +316,43 @@ def run_stage_10(master_seed: int, context: dict) -> None:
         )
 
 
+def run_stage_11(master_seed: int, context: dict) -> None:
+    """gl_entry, ap_invoice — the finance layer."""
+    entries, invoices = gl_entry.generate(
+        seeds.rng_for("gl_entry", master_seed),
+        context["store"],
+        context["warehouse"],
+        context["employee_snapshots"],
+        context["exchange_rate_snapshots"],
+        context["purchase_order_batches"],
+        context["purchase_order_line_batches"],
+        context["goods_receipt_batches"],
+        context["sales_transaction_batches"],
+        context["sales_line_batches"],
+    )
+    for period, df in entries.items():
+        io.write_parquet(
+            df,
+            entity="gl_entry",
+            period=period,
+            source_system=_ERP_SOURCE_SYSTEM,
+            batch_id=_batch_id(master_seed, period),
+        )
+    for period, df in invoices.items():
+        io.write_parquet(
+            df,
+            entity="ap_invoice",
+            period=period,
+            source_system=_ERP_SOURCE_SYSTEM,
+            batch_id=_batch_id(master_seed, period),
+        )
+
+
 def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
     scale_profile = parameters.get_scale_profile(args.profile)
-    run_stage_1(args.seed)
-    context = run_stage_2(args.seed)
+    context = run_stage_1(args.seed)
+    context = run_stage_2(args.seed, context)
     context = run_stage_3(args.seed, context)
     context = run_stage_4(args.seed, scale_profile.customers, context)
     context = run_stage_5(args.seed, scale_profile.factor, context)
@@ -323,6 +361,7 @@ def main(argv: list[str] | None = None) -> None:
     run_stage_8(args.seed, context)
     run_stage_9(args.seed, context)
     run_stage_10(args.seed, context)
+    run_stage_11(args.seed, context)
 
 
 if __name__ == "__main__":
