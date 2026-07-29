@@ -8,10 +8,21 @@ import argparse
 from datetime import date
 
 from bramvel_platform.lib import io, parameters
-from bramvel_platform.source_systems import seeds
-from bramvel_platform.source_systems.entities import currency, date_dim, exchange_rate, geography
+from bramvel_platform.source_systems import ground_truth, seeds
+from bramvel_platform.source_systems.entities import (
+    currency,
+    date_dim,
+    department,
+    exchange_rate,
+    geography,
+    product,
+    store,
+    supplier,
+    warehouse,
+)
 
 _REFERENCE_SOURCE_SYSTEM = "reference"
+_ERP_SOURCE_SYSTEM = "erp"
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -53,10 +64,41 @@ def run_stage_1(master_seed: int) -> None:
         )
 
 
+def run_stage_2(master_seed: int) -> None:
+    """supplier, product, store, warehouse, department — the master/reference layer."""
+    snapshot_period = parameters.HISTORY_END
+
+    for entity_name, df in (
+        ("supplier", supplier.generate(seeds.rng_for("supplier", master_seed))),
+        ("store", store.generate(seeds.rng_for("store", master_seed))),
+        ("warehouse", warehouse.generate()),
+        ("department", department.generate()),
+    ):
+        io.write_parquet(
+            df,
+            entity=entity_name,
+            period=snapshot_period,
+            source_system=_ERP_SOURCE_SYSTEM,
+            batch_id=_batch_id(master_seed, snapshot_period),
+        )
+
+    product_snapshots, conflicts = product.generate(seeds.rng_for("product", master_seed))
+    for period, month_df in product_snapshots.items():
+        io.write_parquet(
+            month_df,
+            entity="product",
+            period=period,
+            source_system=_ERP_SOURCE_SYSTEM,
+            batch_id=_batch_id(master_seed, period),
+        )
+    ground_truth.write_product_attribute_conflicts(conflicts)
+
+
 def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
     parameters.get_scale_profile(args.profile)  # validates now; scaled stages use it later
     run_stage_1(args.seed)
+    run_stage_2(args.seed)
 
 
 if __name__ == "__main__":

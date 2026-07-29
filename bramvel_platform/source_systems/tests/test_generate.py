@@ -22,6 +22,21 @@ def test_run_stage_1_writes_expected_files():
     assert any(f.name == "exchange_rate_202512.parquet" for f in exchange_rate_files)
 
 
+def test_run_stage_2_writes_expected_files():
+    generate.run_stage_2(master_seed=20250101)
+
+    assert (io.RAW_DATA_ROOT / "supplier" / "supplier_202512.parquet").exists()
+    assert (io.RAW_DATA_ROOT / "store" / "store_202512.parquet").exists()
+    assert (io.RAW_DATA_ROOT / "warehouse" / "warehouse_202512.parquet").exists()
+    assert (io.RAW_DATA_ROOT / "department" / "department_202512.parquet").exists()
+
+    product_files = list((io.RAW_DATA_ROOT / "product").glob("*.parquet"))
+    assert len(product_files) == 60
+
+    conflicts_path = io.RAW_DATA_ROOT / "_ground_truth" / "product_attribute_conflicts.parquet"
+    assert conflicts_path.exists()
+
+
 def test_main_with_test_profile(capsys):
     generate.main(["--profile", "test", "--seed", "20250101"])
 
