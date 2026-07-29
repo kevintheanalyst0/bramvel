@@ -23,6 +23,7 @@ from bramvel_platform.source_systems.entities import (
     purchase_order,
     return_,
     sales_transaction,
+    shipment,
     store,
     supplier,
     warehouse,
@@ -291,6 +292,24 @@ def run_stage_9(master_seed: int, context: dict) -> None:
         )
 
 
+def run_stage_10(master_seed: int, context: dict) -> None:
+    """shipment — DC/RW/store/customer shipment legs."""
+    shipments = shipment.generate(
+        seeds.rng_for("shipment", master_seed),
+        context["warehouse"],
+        context["sales_transaction_batches"],
+        context["sales_line_batches"],
+    )
+    for period, df in shipments.items():
+        io.write_parquet(
+            df,
+            entity="shipment",
+            period=period,
+            source_system="tms",
+            batch_id=_batch_id(master_seed, period),
+        )
+
+
 def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
     scale_profile = parameters.get_scale_profile(args.profile)
@@ -303,6 +322,7 @@ def main(argv: list[str] | None = None) -> None:
     context = run_stage_7(args.seed, scale_profile.factor, context)
     run_stage_8(args.seed, context)
     run_stage_9(args.seed, context)
+    run_stage_10(args.seed, context)
 
 
 if __name__ == "__main__":
