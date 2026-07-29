@@ -1,24 +1,8 @@
 import pytest
 
 from bramvel_platform.lib import parameters
-from bramvel_platform.source_systems.entities import inventory_position, product, store, warehouse
+from bramvel_platform.source_systems.entities import inventory_position
 from bramvel_platform.source_systems.seeds import rng_for
-
-
-@pytest.fixture(scope="module")
-def store_df():
-    return store.generate(rng_for("store"))
-
-
-@pytest.fixture(scope="module")
-def warehouse_df():
-    return warehouse.generate()
-
-
-@pytest.fixture(scope="module")
-def opening_product_df():
-    snapshots, _ = product.generate(rng_for("product"))
-    return snapshots[parameters.HISTORY_START]
 
 
 @pytest.fixture(scope="module")

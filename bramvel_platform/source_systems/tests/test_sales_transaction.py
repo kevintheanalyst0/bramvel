@@ -2,27 +2,10 @@ import polars as pl
 import pytest
 
 from bramvel_platform.lib import parameters
-from bramvel_platform.source_systems.entities import customer, product, sales_transaction, store
+from bramvel_platform.source_systems.entities import sales_transaction
 from bramvel_platform.source_systems.seeds import rng_for
 
 _PROFILE = parameters.get_scale_profile("test")
-
-
-@pytest.fixture(scope="module")
-def store_df():
-    return store.generate(rng_for("store"))
-
-
-@pytest.fixture(scope="module")
-def product_snapshots():
-    snapshots, _ = product.generate(rng_for("product"))
-    return snapshots
-
-
-@pytest.fixture(scope="module")
-def customer_snapshots():
-    snapshots, _ = customer.generate(rng_for("customer"), _PROFILE.customers)
-    return snapshots
 
 
 @pytest.fixture(scope="module")

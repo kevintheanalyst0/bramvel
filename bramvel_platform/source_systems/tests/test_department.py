@@ -1,17 +1,10 @@
-import pytest
-
 from bramvel_platform.lib import parameters
-from bramvel_platform.source_systems.entities import department, warehouse
+from bramvel_platform.source_systems.entities import department
 
 
 def _counts_by(df, column):
     counts = df.group_by(column).len()
     return dict(zip(counts[column].to_list(), counts["len"].to_list(), strict=True))
-
-
-@pytest.fixture(scope="module")
-def warehouse_df():
-    return warehouse.generate()
 
 
 def test_total_rows_matches_documented_total(warehouse_df):
