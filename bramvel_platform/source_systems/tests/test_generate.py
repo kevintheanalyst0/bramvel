@@ -38,8 +38,8 @@ def test_run_stage_2_writes_expected_files():
 
 
 def test_run_stage_3_writes_expected_files():
-    store_df, _warehouse_df, department_df = generate.run_stage_2(master_seed=20250101)
-    generate.run_stage_3(20250101, department_df, store_df)
+    context = generate.run_stage_2(master_seed=20250101)
+    generate.run_stage_3(20250101, context)
 
     employee_files = list((io.RAW_DATA_ROOT / "employee").glob("*.parquet"))
     assert len(employee_files) == 60
@@ -48,7 +48,9 @@ def test_run_stage_3_writes_expected_files():
 
 
 def test_run_stage_4_writes_expected_files():
-    generate.run_stage_4(master_seed=20250101, profile_customers=1_000)
+    context = generate.run_stage_2(master_seed=20250101)
+    context = generate.run_stage_3(20250101, context)
+    generate.run_stage_4(20250101, profile_customers=1_000, context=context)
 
     customer_files = list((io.RAW_DATA_ROOT / "customer").glob("*.parquet"))
     assert len(customer_files) == 60
@@ -59,10 +61,25 @@ def test_run_stage_4_writes_expected_files():
     assert conflicts_path.exists()
 
 
+def test_run_stage_5_writes_expected_files():
+    context = generate.run_stage_2(master_seed=20250101)
+    context = generate.run_stage_3(20250101, context)
+    context = generate.run_stage_4(20250101, profile_customers=1_000, context=context)
+    generate.run_stage_5(20250101, profile_factor=0.0001, context=context)
+
+    po_files = list((io.RAW_DATA_ROOT / "purchase_order").glob("*.parquet"))
+    line_files = list((io.RAW_DATA_ROOT / "purchase_order_line").glob("*.parquet"))
+    receipt_files = list((io.RAW_DATA_ROOT / "goods_receipt").glob("*.parquet"))
+    assert len(po_files) == 60
+    assert len(line_files) == 60
+    assert len(receipt_files) == 60
+
+
 def test_main_with_test_profile(capsys):
     generate.main(["--profile", "test", "--seed", "20250101"])
 
     assert (io.RAW_DATA_ROOT / "geography" / "geography_202512.parquet").exists()
+    assert (io.RAW_DATA_ROOT / "purchase_order" / "purchase_order_202512.parquet").exists()
 
 
 def test_main_rejects_unknown_profile():

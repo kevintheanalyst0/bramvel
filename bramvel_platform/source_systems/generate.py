@@ -7,8 +7,6 @@ Usage:
 import argparse
 from datetime import date
 
-import polars as pl
-
 from bramvel_platform.lib import io, parameters
 from bramvel_platform.source_systems import ground_truth, seeds
 from bramvel_platform.source_systems.entities import (
@@ -20,6 +18,7 @@ from bramvel_platform.source_systems.entities import (
     exchange_rate,
     geography,
     product,
+    purchase_order,
     store,
     supplier,
     warehouse,
@@ -68,19 +67,21 @@ def run_stage_1(master_seed: int) -> None:
         )
 
 
-def run_stage_2(master_seed: int) -> tuple[pl.DataFrame, pl.DataFrame, pl.DataFrame]:
+def run_stage_2(master_seed: int) -> dict:
     """supplier, product, store, warehouse, department — the master/reference layer.
 
-    Returns (store_df, warehouse_df, department_df) for stage 3 to reuse.
+    Returns a context dict later stages read from, so they don't need to
+    re-read already-generated entities from disk.
     """
     snapshot_period = parameters.HISTORY_END
 
     store_df = store.generate(seeds.rng_for("store", master_seed))
     warehouse_df = warehouse.generate()
     department_df = department.generate(warehouse_df)
+    supplier_df = supplier.generate(seeds.rng_for("supplier", master_seed))
 
     for entity_name, df in (
-        ("supplier", supplier.generate(seeds.rng_for("supplier", master_seed))),
+        ("supplier", supplier_df),
         ("store", store_df),
         ("warehouse", warehouse_df),
         ("department", department_df),
@@ -104,12 +105,20 @@ def run_stage_2(master_seed: int) -> tuple[pl.DataFrame, pl.DataFrame, pl.DataFr
         )
     ground_truth.write_product_attribute_conflicts(conflicts)
 
-    return store_df, warehouse_df, department_df
+    return {
+        "store": store_df,
+        "warehouse": warehouse_df,
+        "department": department_df,
+        "supplier": supplier_df,
+        "product_snapshots": product_snapshots,
+    }
 
 
-def run_stage_3(master_seed: int, department_df: pl.DataFrame, store_df: pl.DataFrame) -> None:
+def run_stage_3(master_seed: int, context: dict) -> dict:
     """employee — the workforce layer."""
-    snapshots = employee.generate(seeds.rng_for("employee", master_seed), department_df, store_df)
+    snapshots = employee.generate(
+        seeds.rng_for("employee", master_seed), context["department"], context["store"]
+    )
     for period, month_df in snapshots.items():
         io.write_parquet(
             month_df,
@@ -118,9 +127,11 @@ def run_stage_3(master_seed: int, department_df: pl.DataFrame, store_df: pl.Data
             source_system="hris",
             batch_id=_batch_id(master_seed, period),
         )
+    context["employee_snapshots"] = snapshots
+    return context
 
 
-def run_stage_4(master_seed: int, profile_customers: int) -> None:
+def run_stage_4(master_seed: int, profile_customers: int, context: dict) -> dict:
     """customer — the loyalty member base."""
     snapshots, duplicate_pairs = customer.generate(
         seeds.rng_for("customer", master_seed), profile_customers
@@ -134,15 +145,55 @@ def run_stage_4(master_seed: int, profile_customers: int) -> None:
             batch_id=_batch_id(master_seed, period),
         )
     ground_truth.write_customer_duplicate_pairs(duplicate_pairs)
+    context["customer_snapshots"] = snapshots
+    return context
+
+
+def run_stage_5(master_seed: int, profile_factor: float, context: dict) -> None:
+    """purchase_order, purchase_order_line, goods_receipt — the procurement layer."""
+    orders, lines, receipts = purchase_order.generate(
+        seeds.rng_for("purchase_order", master_seed),
+        profile_factor,
+        context["supplier"],
+        context["warehouse"],
+        context["department"],
+        context["employee_snapshots"],
+        context["product_snapshots"],
+    )
+    for period, df in orders.items():
+        io.write_parquet(
+            df,
+            entity="purchase_order",
+            period=period,
+            source_system=_ERP_SOURCE_SYSTEM,
+            batch_id=_batch_id(master_seed, period),
+        )
+    for period, df in lines.items():
+        io.write_parquet(
+            df,
+            entity="purchase_order_line",
+            period=period,
+            source_system=_ERP_SOURCE_SYSTEM,
+            batch_id=_batch_id(master_seed, period),
+        )
+    for period, df in receipts.items():
+        io.write_parquet(
+            df,
+            entity="goods_receipt",
+            period=period,
+            source_system="wms",
+            batch_id=_batch_id(master_seed, period),
+        )
 
 
 def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
     scale_profile = parameters.get_scale_profile(args.profile)
     run_stage_1(args.seed)
-    store_df, _warehouse_df, department_df = run_stage_2(args.seed)
-    run_stage_3(args.seed, department_df, store_df)
-    run_stage_4(args.seed, scale_profile.customers)
+    context = run_stage_2(args.seed)
+    context = run_stage_3(args.seed, context)
+    context = run_stage_4(args.seed, scale_profile.customers, context)
+    run_stage_5(args.seed, scale_profile.factor, context)
 
 
 if __name__ == "__main__":
