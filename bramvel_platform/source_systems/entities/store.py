@@ -14,21 +14,13 @@ import numpy as np
 import polars as pl
 
 from bramvel_platform.lib import parameters
+from bramvel_platform.lib.allocation import largest_remainder
 
 _FORMAT_TOTALS = {
     "hyper": parameters.STORES_HYPER,
     "market": parameters.STORES_MARKET,
     "express": parameters.STORES_EXPRESS,
 }
-
-
-def _largest_remainder(shares: list[float], total: int) -> list[int]:
-    floors = [int(s) for s in shares]
-    remainder = total - sum(floors)
-    order = sorted(range(len(shares)), key=lambda i: shares[i] - floors[i], reverse=True)
-    for i in order[:remainder]:
-        floors[i] += 1
-    return floors
 
 
 def _allocate_formats_by_country() -> dict[str, dict[str, int]]:
@@ -42,7 +34,7 @@ def _allocate_formats_by_country() -> dict[str, dict[str, int]]:
     allocation = {}
     for country in countries:
         shares = [country.stores * format_share[fmt] for fmt in format_names]
-        counts = _largest_remainder(shares, country.stores)
+        counts = largest_remainder(shares, country.stores)
         allocation[country.code] = dict(zip(format_names, counts, strict=True))
 
     # Independent per-country rounding can still leave national format

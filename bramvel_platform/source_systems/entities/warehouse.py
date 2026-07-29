@@ -9,6 +9,7 @@ a business figure.
 import polars as pl
 
 from bramvel_platform.lib import parameters
+from bramvel_platform.lib.allocation import largest_remainder
 
 _TYPE_TOTALS = {
     "distribution_centre": parameters.DISTRIBUTION_CENTRES,
@@ -23,12 +24,8 @@ _PREFIXES = {
 def _allocate_by_country(total: int) -> dict[str, int]:
     countries = parameters.COUNTRIES
     shares = [c.stores * total / parameters.TOTAL_STORES for c in countries]
-    floors = [int(s) for s in shares]
-    remainder = total - sum(floors)
-    order = sorted(range(len(countries)), key=lambda i: shares[i] - floors[i], reverse=True)
-    for i in order[:remainder]:
-        floors[i] += 1
-    return {c.code: n for c, n in zip(countries, floors, strict=True)}
+    counts = largest_remainder(shares, total)
+    return {c.code: n for c, n in zip(countries, counts, strict=True)}
 
 
 def generate() -> pl.DataFrame:
