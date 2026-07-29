@@ -30,6 +30,7 @@ def pipeline_context(raw_root):
     generate.run_stage_9(20250101, context)
     generate.run_stage_10(20250101, context)
     generate.run_stage_11(20250101, context)
+    generate.run_stage_12(20250101, context)
     return context
 
 
@@ -118,6 +119,11 @@ def test_stage_11_writes_expected_files(pipeline_context, raw_root):
     assert len(invoice_files) == 60
 
 
+def test_stage_12_writes_expected_files(pipeline_context, raw_root):
+    case_files = list((raw_root / "service_case").glob("*.parquet"))
+    assert len(case_files) == 60
+
+
 def test_main_with_test_profile(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(io, "RAW_DATA_ROOT", tmp_path / "raw")
     generate.main(["--profile", "test", "--seed", "20250101"])
@@ -132,6 +138,7 @@ def test_main_with_test_profile(tmp_path, monkeypatch, capsys):
     assert (io.RAW_DATA_ROOT / "shipment" / "shipment_202512.parquet").exists()
     assert (io.RAW_DATA_ROOT / "gl_entry" / "gl_entry_202512.parquet").exists()
     assert (io.RAW_DATA_ROOT / "ap_invoice" / "ap_invoice_202512.parquet").exists()
+    assert (io.RAW_DATA_ROOT / "service_case" / "service_case_202512.parquet").exists()
 
 
 def test_main_rejects_unknown_profile():
