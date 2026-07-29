@@ -44,7 +44,7 @@ Consumers read `core` and `mart_*` only. Never `raw` or `stg`.
 
 | Layer | Owning project |
 |---|---|
-| Sources | Platform foundation (`platform/source-systems/`) |
+| Sources | Platform foundation (`bramvel_platform/source_systems/`) |
 | Ingestion, Transformation, Warehouse | EATP-001 |
 | Semantic | EATP-002 |
 | Consumption — BI | EATP-008 to EATP-015 |

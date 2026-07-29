@@ -31,10 +31,10 @@ select = ["E", "F", "I", "N", "UP", "B", "SIM", "PD", "RUF"]
 ignore = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["platform", "projects"]
+known-first-party = ["bramvel_platform", "projects"]
 
 [tool.pytest.ini_options]
-testpaths = ["platform", "projects"]
+testpaths = ["bramvel_platform", "projects"]
 addopts = "-q --strict-markers"
 
 [tool.coverage.run]

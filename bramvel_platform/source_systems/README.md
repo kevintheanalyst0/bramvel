@@ -22,12 +22,12 @@ Not implemented. This is the first thing to build.
 
 ## Contract
 
-Output: `platform/data/raw/<entity>/<entity>_<yyyymm>.parquet`
+Output: `bramvel_platform/data/raw/<entity>/<entity>_<yyyymm>.parquet`
 
-Ground truth for MDM evaluation: `platform/data/raw/_ground_truth/`
+Ground truth for MDM evaluation: `bramvel_platform/data/raw/_ground_truth/`
 
 ```bash
-uv run python -m platform.source_systems.generate --profile dev --seed 20250101
+uv run python -m bramvel_platform.source_systems.generate --profile dev --seed 20250101
 ```
 
 Deterministic. The same profile and seed always produce byte-identical output.

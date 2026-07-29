@@ -4,7 +4,7 @@ Shared infrastructure and code. Owned by no single project, used by all.
 
 | Path | Contains |
 |---|---|
-| `source-systems/` | Synthetic source data generator (EATP-000) |
+| `source_systems/` | Synthetic source data generator (EATP-000) |
 | `transform/` | dbt project — staging, core, marts (EATP-001 onward) |
 | `semantic/` | Metric registry and query engine (EATP-002) |
 | `lib/` | Shared Python package |

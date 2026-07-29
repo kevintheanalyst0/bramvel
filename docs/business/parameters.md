@@ -3,7 +3,7 @@
 **Authoritative source for every number in this repository.**
 
 Never invent a figure. If a number you need is not here, ask Kevin and add it.
-Code reads these values from `platform/lib/parameters.py`, which mirrors this file.
+Code reads these values from `bramvel_platform/lib/parameters.py`, which mirrors this file.
 
 ---
 

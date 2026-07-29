@@ -8,7 +8,7 @@
 - Formatting and linting: Ruff. Configuration lives in the root `pyproject.toml`.
 - Functions do one thing. No function longer than 50 lines without a reason.
 - No hardcoded paths, credentials or connection strings. Use environment variables.
-- No hardcoded business figures. Import them from `platform/lib/parameters.py`, which
+- No hardcoded business figures. Import them from `bramvel_platform/lib/parameters.py`, which
   mirrors `docs/business/parameters.md`.
 
 ## Quality gate

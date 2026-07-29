@@ -51,7 +51,7 @@ projects/EATP-0XX/
 
 Rules:
 
-- Reuse `platform/lib/` before writing new shared code.
+- Reuse `bramvel_platform/lib/` before writing new shared code.
 - Every table, column and metric name comes from the catalogs. No improvisation.
 - Every deliverable listed in the charter must exist.
 

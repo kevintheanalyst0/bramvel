@@ -16,7 +16,7 @@ projects/EATP-0XX/
   docs/                Project-specific documentation only
 ```
 
-Shared code belongs in `platform/lib/`, not here. dbt models belong in
-`platform/transform/`, not here — only the project's own code lives in this folder.
+Shared code belongs in `bramvel_platform/lib/`, not here. dbt models belong in
+`bramvel_platform/transform/`, not here — only the project's own code lives in this folder.
 
 Project status lives in `roadmap/ROADMAP.md`, never in a project README.

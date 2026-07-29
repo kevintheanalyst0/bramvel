@@ -16,7 +16,7 @@ What actually runs, where, and how to start it. Abstractions belong in
 
 ## Services
 
-Defined in `platform/docker-compose.yml`.
+Defined in `bramvel_platform/docker-compose.yml`.
 
 | Service | Image | Port | Purpose |
 |---|---|---|---|
@@ -24,15 +24,15 @@ Defined in `platform/docker-compose.yml`.
 | `bramvel-pgadmin` | `dpage/pgadmin4` | 5050 | Optional. Database inspection |
 
 DuckDB is not a service. It runs in-process against a file at
-`platform/warehouse/bramvel.duckdb`.
+`bramvel_platform/warehouse/bramvel.duckdb`.
 
 ## Storage
 
 | Path | Contains | In Git |
 |---|---|---|
-| `platform/warehouse/bramvel.duckdb` | The analytical warehouse | No |
-| `platform/data/raw/` | Generated source extracts (Parquet) | No |
-| `platform/data/seeds/` | Small reference tables (CSV) | Yes |
+| `bramvel_platform/warehouse/bramvel.duckdb` | The analytical warehouse | No |
+| `bramvel_platform/data/raw/` | Generated source extracts (Parquet) | No |
+| `bramvel_platform/data/seeds/` | Small reference tables (CSV) | Yes |
 | `projects/EATP-0XX/outputs/` | Project artefacts | Only if small and final |
 
 Generated data is never committed. It is reproducible from a seed — see
@@ -59,7 +59,7 @@ POSTGRES_HOST=localhost
 POSTGRES_PORT=5432
 POSTGRES_USER=bramvel
 POSTGRES_PASSWORD=
-DUCKDB_PATH=platform/warehouse/bramvel.duckdb
+DUCKDB_PATH=bramvel_platform/warehouse/bramvel.duckdb
 BRAMVEL_SCALE_PROFILE=dev
 ANTHROPIC_API_KEY=
 ```
@@ -72,9 +72,9 @@ ANTHROPIC_API_KEY=
 cd ~/bramvel
 uv sync
 cp .env.example .env
-docker compose -f platform/docker-compose.yml up -d
-uv run python -m platform.source_systems.generate --profile dev
-uv run dbt build --project-dir platform/transform
+docker compose -f bramvel_platform/docker-compose.yml up -d
+uv run python -m bramvel_platform.source_systems.generate --profile dev
+uv run dbt build --project-dir bramvel_platform/transform
 ```
 
 ## CI

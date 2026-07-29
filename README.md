@@ -17,7 +17,7 @@ fictional multinational omnichannel retailer.
 | `docs/` | Permanent knowledge: governance, business, architecture, domains, engineering, catalogs, ADRs |
 | `roadmap/` | The 26 projects and their charters |
 | `projects/` | Project implementations |
-| `platform/` | Shared code and the synthetic data generator |
+| `bramvel_platform/` | Shared code and the synthetic data generator |
 | `templates/` | Document templates |
 
 ## Getting started
@@ -41,5 +41,5 @@ Developed on Ubuntu (WSL2). The repository must live inside the Linux filesystem
 
 ```bash
 uv sync
-docker compose -f platform/docker-compose.yml up -d
+docker compose -f bramvel_platform/docker-compose.yml up -d
 ```

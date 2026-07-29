@@ -14,12 +14,12 @@ venv/
 *.egg-info/
 
 # Generated data — reproducible from seed, never committed
-platform/data/raw/
-platform/data/staging/
-platform/warehouse/*.duckdb
-platform/warehouse/*.duckdb.wal
+bramvel_platform/data/raw/
+bramvel_platform/data/staging/
+bramvel_platform/warehouse/*.duckdb
+bramvel_platform/warehouse/*.duckdb.wal
 *.parquet
-!platform/data/seeds/**/*.parquet
+!bramvel_platform/data/seeds/**/*.parquet
 
 # dbt
 target/

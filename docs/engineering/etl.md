@@ -8,7 +8,7 @@ Extract → Load → Transform. Raw data lands untransformed; all logic lives in
 
 | Stage | Tool | Writes to |
 |---|---|---|
-| Extract | Python, `platform/lib/extract/` | Parquet in `platform/data/raw/` |
+| Extract | Python, `bramvel_platform/lib/extract/` | Parquet in `bramvel_platform/data/raw/` |
 | Load | dbt sources / DuckDB external tables | `raw` schema |
 | Transform | dbt | `stg` → `core` → `mart_*` |
 

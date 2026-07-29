@@ -44,7 +44,7 @@ Dependencies force this sequence:
 12 service_case
 ```
 
-Each stage writes Parquet to `platform/data/raw/<entity>/`.
+Each stage writes Parquet to `bramvel_platform/data/raw/<entity>/`.
 
 ## Realism requirements
 
@@ -96,7 +96,7 @@ system. The warehouse's job is to reconcile them.
 ## Output contract
 
 ```text
-platform/data/raw/<entity>/<entity>_<yyyymm>.parquet
+bramvel_platform/data/raw/<entity>/<entity>_<yyyymm>.parquet
 ```
 
 Every file carries `_extracted_at`, `_source_system`, `_batch_id`.
@@ -104,11 +104,11 @@ Every file carries `_extracted_at`, `_source_system`, `_batch_id`.
 ## Regenerating
 
 ```bash
-uv run python -m platform.source_systems.generate --profile dev --seed 20250101
+uv run python -m bramvel_platform.source_systems.generate --profile dev --seed 20250101
 ```
 
 Runtime at `dev` profile: approximately 4 minutes.
 
 Changing the generator after a project has been built invalidates that project's
-results. Record any change in `platform/source-systems/CHANGELOG.md` and state which
+results. Record any change in `bramvel_platform/source_systems/CHANGELOG.md` and state which
 projects need rebuilding.
