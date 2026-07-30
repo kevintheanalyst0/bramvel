@@ -1,0 +1,162 @@
+version: 2
+
+models:
+  - name: stg_erp__product
+    description: >
+      One row per SKU, per monthly extract. Full monthly snapshot of the
+      product master, not a change log — dim_product reconstructs Type 2
+      history by diffing consecutive months.
+    columns:
+      - name: product_id
+        description: Natural key. Not unique alone — unique with extract_month.
+        tests: [not_null]
+      - name: extract_month
+        description: First day of the month this snapshot represents.
+        tests: [not_null]
+      - name: product_name
+        description: Product name.
+      - name: category
+        description: One of the 12 Bramvel categories.
+      - name: subcategory_id
+        description: Subcategory identifier.
+      - name: brand_name
+        description: Brand name.
+      - name: is_private_label
+        description: True for Bramvel private-label products.
+      - name: pos_category
+        description: POS-facing category code, may differ from the merchandising category.
+      - name: base_price_eur
+        description: Reference EUR price as of this extract.
+      - name: description
+        description: Free-text product description. ~4% null by design (documented defect).
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+              combination_of_columns: [product_id, extract_month]
+
+  - name: stg_erp__supplier
+    description: >
+      One row per supplier. Single extract — source has no payment_terms or
+      lead_time fields, unlike the catalog's aspirational note.
+    columns:
+      - name: supplier_id
+        description: Natural key.
+        tests: [unique, not_null]
+      - name: supplier_name
+        description: Supplier name.
+      - name: country
+        description: Supplier's country.
+      - name: address
+        description: Free-text address. ~12% inconsistently formatted by design.
+      - name: otif_rate
+        description: On-time-in-full delivery rate for this supplier.
+
+  - name: stg_erp__purchase_order
+    description: One row per purchase order header.
+    columns:
+      - name: po_id
+        description: Natural key.
+        tests: [unique, not_null]
+      - name: order_date
+        description: Date the order was placed.
+        tests: [not_null]
+      - name: supplier_id
+        description: Ordering supplier.
+      - name: warehouse_id
+        description: Receiving warehouse.
+      - name: buyer_employee_id
+        description: Employee who placed the order.
+      - name: currency_code
+        description: Order currency.
+
+  - name: stg_erp__purchase_order_line
+    description: >
+      One row per PO line, updated in place through its lifecycle
+      (OPEN -> RECEIVED / CANCELLED).
+    columns:
+      - name: po_line_id
+        description: Natural key.
+        tests: [unique, not_null]
+      - name: po_id
+        description: Parent purchase order.
+        tests: [not_null]
+      - name: line_number
+        description: Line sequence within the PO.
+      - name: product_id
+        description: Ordered SKU.
+      - name: ordered_quantity
+        description: Quantity ordered.
+      - name: unit_cost_eur
+        description: EUR unit cost at time of order.
+      - name: promised_date
+        description: Supplier-promised delivery date.
+      - name: status
+        description: OPEN, RECEIVED or CANCELLED.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["OPEN", "RECEIVED", "CANCELLED"]
+
+  - name: stg_erp__ap_invoice
+    description: One row per supplier invoice, updated in place (OPEN -> PAID).
+    columns:
+      - name: invoice_id
+        description: Natural key.
+        tests: [unique, not_null]
+      - name: supplier_id
+        description: Invoicing supplier.
+        tests: [not_null]
+      - name: invoice_date
+        description: Invoice date.
+      - name: due_date
+        description: Payment due date.
+      - name: amount_eur
+        description: Invoice amount in EUR.
+      - name: payment_status
+        description: OPEN or PAID.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["OPEN", "PAID"]
+      - name: payment_date
+        description: Date paid, null while OPEN.
+
+  - name: stg_erp__gl_entry
+    description: One row per journal line. Already carries both local and EUR amounts.
+    columns:
+      - name: entry_id
+        description: Natural key.
+        tests: [unique, not_null]
+      - name: journal_id
+        description: Journal batch identifier.
+      - name: entry_date
+        description: Posting date.
+        tests: [not_null]
+      - name: account_code
+        description: GL account code.
+      - name: account_name
+        description: GL account name.
+      - name: account_type
+        description: ASSET, LIABILITY, REVENUE, COGS, OPEX or DEPRECIATION.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["ASSET", "LIABILITY", "REVENUE", "COGS", "OPEX", "DEPRECIATION"]
+      - name: department_id
+        description: Posting department, nullable.
+      - name: store_id
+        description: Related store, nullable.
+      - name: warehouse_id
+        description: Related warehouse, nullable.
+      - name: supplier_id
+        description: Related supplier, nullable.
+      - name: currency_code
+        description: Entry currency.
+      - name: debit_amount_local
+        description: Debit amount, local currency.
+      - name: credit_amount_local
+        description: Credit amount, local currency.
+      - name: debit_amount_eur
+        description: Debit amount, EUR.
+      - name: credit_amount_eur
+        description: Credit amount, EUR.

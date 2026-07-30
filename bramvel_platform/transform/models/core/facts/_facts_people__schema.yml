@@ -1,0 +1,148 @@
+version: 2
+
+models:
+  - name: fact_employee_snapshot
+    description: >
+      Grain: one row per employee, per month. Unscaled. store_key is -1
+      (Unknown) for store_operations staff — departments are grouped by
+      country and format (86 groups), not by individual store (412), so the
+      source cannot say which specific store an employee works at.
+      warehouse_key resolves only for DC/regional-warehouse departments.
+    columns:
+      - name: employee_snapshot_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: employee_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_employee')
+                field: employee_key
+      - name: department_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_department')
+                field: department_key
+      - name: store_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_key
+      - name: warehouse_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_warehouse')
+                field: warehouse_key
+      - name: geography_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+      - name: currency_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: headcount
+        description: Factless-style measure, always 1. Sums to headcount.
+      - name: base_salary_eur
+        description: Additive (sums to total payroll cost).
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+  - name: fact_service_case
+    description: >
+      Grain: one row per customer service case. Accumulating snapshot.
+      product_key is always -2 — a case relates to a whole transaction, not
+      a single SKU.
+    columns:
+      - name: service_case_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: opened_date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: product_key
+        description: Always -2.
+        tests: [not_null]
+      - name: customer_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: handling_employee_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_employee')
+                field: employee_key
+      - name: geography_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+      - name: sales_channel_key
+        description: -1 for 'email' contacts — no match among the 6 canonical channels.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sales_channel')
+                field: sales_channel_key
+      - name: case_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["BILLING", "DELIVERY", "LOYALTY", "OTHER", "PRODUCT_QUALITY", "RETURN"]
+      - name: status
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["OPEN", "CLOSED"]
+
+  - name: fact_promotion_coverage
+    description: >
+      Grain: one row per SKU, one store, one promotion, one day. Factless.
+      Known gap: no promotion calendar exists in the source (see
+      dim_promotion) — builds with the declared grain and zero rows.
+    columns:
+      - name: promotion_coverage_key
+        description: Surrogate key.
+        tests: [unique]
+      - name: date_key
+        description: FK to dim_date. No rows to test relationships against yet.
+      - name: product_key
+        description: FK to dim_product.
+      - name: store_key
+        description: FK to dim_store.
+      - name: promotion_key
+        description: FK to dim_promotion.

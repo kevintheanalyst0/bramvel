@@ -1,0 +1,231 @@
+version: 2
+
+models:
+  - name: fact_sales_line
+    description: >
+      Grain: one row per line, per transaction, per store or fulfilment
+      location, per day. The reference fact table — see
+      docs/catalogs/conformed-dimensions.md.
+    columns:
+      - name: sales_line_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: sales_transaction_key
+        description: FK to the parent transaction (fact_sales_transaction).
+        tests: [not_null]
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: product_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: customer_key
+        description: -1 when the sale had no identified customer (~38% of lines by design).
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: store_key
+        description: -2 for pure e-commerce lines.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_key
+      - name: warehouse_key
+        description: Always -2 — the source captures no fulfilment warehouse on a sale.
+        tests: [not_null]
+      - name: employee_key
+        description: Always -2 — the source captures no cashier/agent on a sale.
+        tests: [not_null]
+      - name: geography_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+      - name: sales_channel_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sales_channel')
+                field: sales_channel_key
+      - name: promotion_key
+        description: -1 (Unknown) when is_promotional, else -2. No promotion_id in the source.
+        tests: [not_null]
+      - name: currency_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: sold_quantity
+        description: Additive. Units sold.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: gross_sales_amount_local
+        description: Additive.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: discount_amount_local
+        description: Additive.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: net_sales_amount_local
+        description: Additive. Derived as gross - discount so the identity holds to the cent.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: cost_amount_eur
+        description: Additive. Derived from the SKU's average opening standard cost.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+    tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: >
+              abs(net_sales_amount_local - (gross_sales_amount_local - discount_amount_local))
+              <= 0.01
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: >
+              abs(net_sales_amount_eur - (gross_sales_amount_eur - discount_amount_eur)) <= 0.01
+
+  - name: fact_sales_transaction
+    description: >
+      Grain: one row per receipt or order. Aggregated from fact_sales_line
+      so currency conversion stays in exactly one place.
+    columns:
+      - name: sales_transaction_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: customer_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: store_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_key
+      - name: sales_channel_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sales_channel')
+                field: sales_channel_key
+      - name: currency_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: line_count
+        description: Number of sales lines on this transaction.
+      - name: net_sales_amount_local
+        description: Additive. Sum of the transaction's lines.
+    tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: >
+              abs(net_sales_amount_local - (gross_sales_amount_local - discount_amount_local))
+              <= 0.01
+
+  - name: fact_return_line
+    description: >
+      Grain: one row per returned line. Currency and country come from the
+      original transaction.
+    columns:
+      - name: return_line_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: product_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: customer_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: geography_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+      - name: sales_channel_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sales_channel')
+                field: sales_channel_key
+      - name: currency_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: quantity_returned
+        description: Additive.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: disposition
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["RESTOCKED", "WRITTEN_OFF"]

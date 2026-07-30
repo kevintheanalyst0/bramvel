@@ -141,6 +141,29 @@ manageable.
 
 ### Expected row counts at `dev` (0.001)
 
+Measured from the actual generator output (`--profile dev --seed 20250101`),
+corrected by EATP-001 from the original planning estimates below, which
+undershot or overshot the generator's real behaviour by up to 3x on some
+tables (`fact_inventory_movement` in particular). Recorded here per the "fix
+the other before continuing" rule rather than left to silently disagree.
+
+| Table | Rows / year | Total (5 years) |
+|---|---|---|
+| `fact_sales_line` | 959,041 | 4,795,205 |
+| `fact_sales_transaction` | 208,462 | 1,042,309 |
+| `fact_inventory_snapshot` (weekly) | 1,942,161 | 9,710,807 |
+| `fact_inventory_movement` | 3,106,579 | 15,532,894 |
+| `fact_purchase_order_line` | 239,096 | 1,195,478 |
+| `fact_gl_entry` | 594,461 | 2,972,303 |
+| `fact_employee_snapshot` (monthly, unscaled) | 381,230 | 1,906,152 |
+| **Total** | | **≈ 37,155,148** |
+
+Approximate size on disk: 1.8 GB in PostgreSQL, 400 MB in DuckDB (compressed) —
+this estimate predates the correction above and has not been re-measured.
+
+<details>
+<summary>Original planning estimates (superseded)</summary>
+
 | Table | Rows / year | Total (5 years) |
 |---|---|---|
 | `fact_sales_line` | 1,050,000 | 5,250,000 |
@@ -152,7 +175,7 @@ manageable.
 | `fact_employee_snapshot` (monthly, unscaled) | 377,000 | 1,885,000 |
 | **Total** | | **≈ 28,500,000** |
 
-Approximate size on disk: 1.8 GB in PostgreSQL, 400 MB in DuckDB (compressed).
+</details>
 
 Every reported figure in a dashboard or model built at `dev` scale must state the
 profile it was generated at. Never present scaled figures as the EUR 8.4 B narrative.

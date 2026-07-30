@@ -74,8 +74,16 @@ uv sync
 cp .env.example .env
 docker compose -f bramvel_platform/docker-compose.yml up -d
 uv run python -m bramvel_platform.source_systems.generate --profile dev
+
+export DBT_PROFILES_DIR=bramvel_platform/transform
+export DUCKDB_PATH=bramvel_platform/warehouse/bramvel.duckdb
+uv run dbt deps --project-dir bramvel_platform/transform
 uv run dbt build --project-dir bramvel_platform/transform
 ```
+
+`profiles.yml` lives inside `bramvel_platform/transform/` (not `~/.dbt/`), so
+`DBT_PROFILES_DIR` must point there — dbt does not fall back to the project
+directory on its own.
 
 ## CI
 

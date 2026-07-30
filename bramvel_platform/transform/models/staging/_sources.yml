@@ -1,0 +1,84 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Generated source-system extracts, landed as Parquet by
+      bramvel_platform/source_systems/generate.py. Read directly as external
+      tables by DuckDB — no physical copy step. Exact copy of the source,
+      append-only, one directory of monthly files per entity.
+    meta:
+      raw_data_path: "bramvel_platform/data/raw"
+    tables:
+      - name: date
+        meta:
+          external_location: "bramvel_platform/data/raw/date/*.parquet"
+      - name: geography
+        meta:
+          external_location: "bramvel_platform/data/raw/geography/*.parquet"
+      - name: currency
+        meta:
+          external_location: "bramvel_platform/data/raw/currency/*.parquet"
+      - name: exchange_rate
+        meta:
+          external_location: "bramvel_platform/data/raw/exchange_rate/*.parquet"
+      - name: store
+        meta:
+          external_location: "bramvel_platform/data/raw/store/*.parquet"
+      - name: warehouse
+        meta:
+          external_location: "bramvel_platform/data/raw/warehouse/*.parquet"
+      - name: product
+        meta:
+          external_location: "bramvel_platform/data/raw/product/*.parquet"
+      - name: supplier
+        meta:
+          external_location: "bramvel_platform/data/raw/supplier/*.parquet"
+      - name: purchase_order
+        meta:
+          external_location: "bramvel_platform/data/raw/purchase_order/*.parquet"
+      - name: purchase_order_line
+        meta:
+          external_location: "bramvel_platform/data/raw/purchase_order_line/*.parquet"
+      - name: ap_invoice
+        meta:
+          external_location: "bramvel_platform/data/raw/ap_invoice/*.parquet"
+      - name: gl_entry
+        meta:
+          external_location: "bramvel_platform/data/raw/gl_entry/*.parquet"
+      - name: sales_transaction
+        meta:
+          external_location: "bramvel_platform/data/raw/sales_transaction/*.parquet"
+      - name: sales_line
+        meta:
+          external_location: "bramvel_platform/data/raw/sales_line/*.parquet"
+      - name: return
+        meta:
+          external_location: "bramvel_platform/data/raw/return/*.parquet"
+      - name: customer
+        meta:
+          external_location: "bramvel_platform/data/raw/customer/*.parquet"
+      - name: service_case
+        meta:
+          external_location: "bramvel_platform/data/raw/service_case/*.parquet"
+      - name: inventory_position
+        meta:
+          external_location: "bramvel_platform/data/raw/inventory_position/*.parquet"
+      - name: inventory_movement
+        meta:
+          external_location: "bramvel_platform/data/raw/inventory_movement/*.parquet"
+      - name: inventory_snapshot
+        meta:
+          external_location: "bramvel_platform/data/raw/inventory_snapshot/*.parquet"
+      - name: goods_receipt
+        meta:
+          external_location: "bramvel_platform/data/raw/goods_receipt/*.parquet"
+      - name: shipment
+        meta:
+          external_location: "bramvel_platform/data/raw/shipment/*.parquet"
+      - name: employee
+        meta:
+          external_location: "bramvel_platform/data/raw/employee/*.parquet"
+      - name: department
+        meta:
+          external_location: "bramvel_platform/data/raw/department/*.parquet"

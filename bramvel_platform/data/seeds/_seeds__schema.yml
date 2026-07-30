@@ -1,0 +1,14 @@
+version: 2
+
+seeds:
+  - name: sales_channel
+    description: >
+      Controlled vocabulary of the 6 canonical sales/contact channels. No
+      source system emits a channel master, so this is maintained by hand.
+    columns:
+      - name: sales_channel_id
+        tests: [unique, not_null]
+      - name: channel_name
+        tests: [unique, not_null]
+      - name: raw_channel_code
+        description: Raw source channel code(s) that map to this canonical channel.

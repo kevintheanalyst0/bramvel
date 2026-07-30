@@ -25,6 +25,7 @@ bramvel_platform/warehouse/*.duckdb.wal
 target/
 dbt_packages/
 logs/
+.user.yml
 
 # Project outputs
 projects/*/outputs/

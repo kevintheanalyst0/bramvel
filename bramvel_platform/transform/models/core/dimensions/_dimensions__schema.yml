@@ -1,0 +1,322 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: >
+      One row per calendar day, 2020-01-01 to 2029-12-31, plus Unknown (-1)
+      and Not Applicable (-2). Type 1. Generated as a full calendar spine,
+      independent of the source system's 2021-2025 history window.
+    columns:
+      - name: date_key
+        description: Surrogate key. yyyymmdd integer for real dates.
+        tests: [unique, not_null]
+      - name: date_id
+        description: Natural key, ISO date string.
+        tests: [unique, not_null]
+      - name: calendar_date
+        description: The calendar date. Null for the special members.
+      - name: is_weekend
+        description: True for Saturday and Sunday.
+
+  - name: dim_currency
+    description: One row per currency (EUR, MXN, COP, CLP), plus special members. Type 1.
+    columns:
+      - name: currency_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: currency_id
+        description: Natural key (= currency_code).
+        tests: [unique, not_null]
+      - name: currency_code
+        description: ISO currency code.
+      - name: is_reporting_currency
+        description: True for EUR.
+
+  - name: dim_geography
+    description: >
+      One row per country, plus special members. Type 1. Deviation from the
+      catalog: documented at country -> region -> province -> city -> postal
+      code grain (~9,400 rows); no source system generates that hierarchy, so
+      building it would mean inventing geography backed by nothing. Built at
+      country grain (6 real rows) instead.
+    columns:
+      - name: geography_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: geography_id
+        description: Natural key (= country_code).
+        tests: [unique, not_null]
+      - name: country_code
+        description: ISO country code.
+      - name: country_name
+        description: Country name.
+
+  - name: dim_sales_channel
+    description: >
+      One row per channel, plus special members. Type 1. Controlled
+      vocabulary maintained as a seed — no source system emits a channel
+      master. raw_channel_code maps the 4 raw values actually seen in the
+      transactional data (store, ecommerce, click_and_collect, app) and the
+      service-case data (phone) back to their canonical channel; Marketplace
+      has no source mapping yet, and 'email' (service-case) has none of the
+      6 canonical channels to map to.
+    columns:
+      - name: sales_channel_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: sales_channel_id
+        description: Natural key.
+        tests: [unique, not_null]
+      - name: channel_name
+        description: Store, Web, App, Click&Collect, Marketplace or Telesales.
+      - name: raw_channel_code
+        description: The raw source channel code this canonical channel maps from, if any.
+
+  - name: dim_promotion
+    description: >
+      One row per promotion version, plus special members. Type 2. Known
+      gap: no source system generates promotion records (mechanic, funding,
+      period) — sales_line only has an is_promotional flag, no promotion_id.
+      Holds only its special members until EATP-000 is extended to emit real
+      promotions.
+    columns:
+      - name: promotion_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: promotion_id
+        description: Natural key.
+        tests: [not_null]
+      - name: is_current
+        description: True for the current version of each promotion_id.
+      - name: valid_from
+        description: Start of this version's validity.
+      - name: valid_to
+        description: End of this version's validity. 9999-12-31 when current.
+
+  - name: dim_store
+    description: >
+      One store version, plus special members. Type 2. Single source
+      extract — every real store bootstraps as version 1, current. No
+      selling_area figure in the source; not invented.
+    columns:
+      - name: store_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: store_id
+        description: Natural key.
+        tests: [not_null]
+      - name: store_format
+        description: hyper, market or express.
+      - name: country_code
+        description: Store's country.
+      - name: is_current
+        description: True for the current version of each store_id.
+      - name: valid_from
+        description: Start of this version's validity.
+      - name: valid_to
+        description: End of this version's validity. 9999-12-31 when current.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [store_id, valid_from]
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [store_id]
+          config:
+            where: "is_current"
+
+  - name: dim_warehouse
+    description: One location version, plus special members. Type 2. Same bootstrap note as dim_store.
+    columns:
+      - name: warehouse_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: warehouse_id
+        description: Natural key.
+        tests: [not_null]
+      - name: warehouse_type
+        description: distribution_centre or regional_warehouse.
+      - name: country_code
+        description: Warehouse's country.
+      - name: is_current
+        description: True for the current version of each warehouse_id.
+      - name: valid_from
+        description: Start of this version's validity.
+      - name: valid_to
+        description: End of this version's validity. 9999-12-31 when current.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [warehouse_id, valid_from]
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [warehouse_id]
+          config:
+            where: "is_current"
+
+  - name: dim_department
+    description: One department version, plus special members. Type 2. Same bootstrap note as dim_store.
+    columns:
+      - name: department_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: department_id
+        description: Natural key.
+        tests: [not_null]
+      - name: department_group
+        description: corporate, distribution_centre, regional_warehouse or store_operations.
+      - name: is_current
+        description: True for the current version of each department_id.
+      - name: valid_from
+        description: Start of this version's validity.
+      - name: valid_to
+        description: End of this version's validity. 9999-12-31 when current.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [department_id, valid_from]
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [department_id]
+          config:
+            where: "is_current"
+
+  - name: dim_supplier
+    description: >
+      One supplier version, plus special members. Type 2 on otif_rate (the
+      other attributes are static in the source). No payment_terms or
+      lead_time fields in the source, unlike the catalog's aspirational note.
+    columns:
+      - name: supplier_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: supplier_id
+        description: Natural key.
+        tests: [not_null]
+      - name: supplier_name
+        description: Supplier name.
+      - name: otif_rate
+        description: On-time-in-full delivery rate.
+      - name: is_current
+        description: True for the current version of each supplier_id.
+      - name: valid_from
+        description: Start of this version's validity.
+      - name: valid_to
+        description: End of this version's validity. 9999-12-31 when current.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [supplier_id, valid_from]
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [supplier_id]
+          config:
+            where: "is_current"
+
+  - name: dim_product
+    description: >
+      One SKU version, plus special members. Type 2 on category,
+      subcategory_id, brand_name, is_private_label, pos_category —
+      reconstructed by diffing monthly product-master snapshots.
+      base_price_eur and description are Type 1 (latest known value only).
+    columns:
+      - name: product_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: product_id
+        description: Natural key.
+        tests: [not_null]
+      - name: category
+        description: One of the 12 Bramvel categories.
+      - name: is_private_label
+        description: True for Bramvel private-label products.
+      - name: is_current
+        description: True for the current version of each product_id.
+      - name: valid_from
+        description: Start of this version's validity.
+      - name: valid_to
+        description: End of this version's validity. 9999-12-31 when current.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [product_id, valid_from]
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [product_id]
+          config:
+            where: "is_current"
+
+  - name: dim_customer
+    description: >
+      One customer version, plus special members. Type 2 on loyalty_tier,
+      registration_channel, marketing_consent, is_active — reconstructed by
+      diffing monthly customer-master snapshots. Duplicate CRM/e-commerce
+      registrations for the same physical person are a separate customer_id
+      each, NOT deduplicated here (EATP-005 scope).
+    columns:
+      - name: customer_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: customer_id
+        description: Natural key.
+        tests: [not_null]
+      - name: loyalty_tier
+        description: Bronze, Silver, Gold or Platinum.
+      - name: registration_channel
+        description: app, store or web.
+      - name: marketing_consent
+        description: True if the customer opted in to marketing.
+      - name: is_active
+        description: True if active as of this version.
+      - name: is_current
+        description: True for the current version of each customer_id.
+      - name: valid_from
+        description: Start of this version's validity.
+      - name: valid_to
+        description: End of this version's validity. 9999-12-31 when current.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [customer_id, valid_from]
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [customer_id]
+          config:
+            where: "is_current"
+
+  - name: dim_employee
+    description: >
+      One employee version, plus special members. Type 2 on department_id,
+      position, employment_type — reconstructed by diffing monthly
+      employee-master snapshots. base_salary_eur is Type 1; its month-by-
+      month history lives in fact_employee_snapshot instead. In this
+      generated data every employee_id has exactly one version — the source
+      simulates hiring/attrition (turnover), not in-tenure transfers.
+    columns:
+      - name: employee_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: employee_id
+        description: Natural key.
+        tests: [not_null]
+      - name: department_id
+        description: Employee's department as of this version.
+      - name: position
+        description: Job position/title as of this version.
+      - name: employment_type
+        description: full_time, part_time or seasonal.
+      - name: is_current
+        description: True for the current version of each employee_id.
+      - name: valid_from
+        description: Start of this version's validity.
+      - name: valid_to
+        description: End of this version's validity. 9999-12-31 when current.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [employee_id, valid_from]
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [employee_id]
+          config:
+            where: "is_current"

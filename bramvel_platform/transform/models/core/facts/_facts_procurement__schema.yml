@@ -1,0 +1,169 @@
+version: 2
+
+models:
+  - name: fact_purchase_order_line
+    description: >
+      Grain: one row per PO line, updated in place through its lifecycle.
+      Accumulating snapshot.
+    columns:
+      - name: purchase_order_line_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: order_date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: product_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: supplier_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_supplier')
+                field: supplier_key
+      - name: warehouse_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_warehouse')
+                field: warehouse_key
+      - name: buyer_employee_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_employee')
+                field: employee_key
+      - name: currency_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: status
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["OPEN", "RECEIVED", "CANCELLED"]
+      - name: ordered_quantity
+        description: Additive.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: ordered_amount_eur
+        description: Additive.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+  - name: fact_goods_receipt
+    description: >
+      Grain: one row per received PO line. Product, supplier and currency
+      come from the parent PO line/header.
+    columns:
+      - name: goods_receipt_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: product_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: supplier_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_supplier')
+                field: supplier_key
+      - name: warehouse_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_warehouse')
+                field: warehouse_key
+      - name: geography_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+      - name: currency_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: received_quantity
+        description: Additive.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+  - name: fact_ap_invoice
+    description: >
+      Grain: one row per supplier invoice, updated in place (OPEN -> PAID).
+      Accumulating snapshot. amount_eur is the only amount the source
+      gives — currency_key is always EUR.
+    columns:
+      - name: ap_invoice_key
+        description: Surrogate key.
+        tests: [unique, not_null]
+      - name: invoice_date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: supplier_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_supplier')
+                field: supplier_key
+      - name: currency_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: payment_status
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["OPEN", "PAID"]
+      - name: invoice_amount_eur
+        description: Additive.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0

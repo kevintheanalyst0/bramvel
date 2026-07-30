@@ -1,0 +1,9 @@
+bramvel_dwh:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', 'bramvel_platform/warehouse/bramvel.duckdb') }}"
+      threads: 4
+      extensions:
+        - parquet

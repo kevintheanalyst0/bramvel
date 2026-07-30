@@ -1,0 +1,89 @@
+{{
+    config(
+        materialized='incremental',
+        unique_key='shipment_key',
+        incremental_strategy='delete+insert'
+    )
+}}
+
+-- Grain: one row per shipment leg. origin is always a warehouse in this
+-- source, so warehouse_key represents the origin; destination resolves to
+-- exactly one of customer_key / store_key depending on destination_type.
+-- product_key is always -2: a leg can carry a mixed multi-SKU load, so no
+-- single product applies at this grain (a deliberate deviation from a
+-- literal reading of the bus matrix). carrier_id stays a degenerate
+-- attribute — no dim_carrier in the catalog's 12.
+
+with ship as (
+    select
+        shipment_id,
+        parent_shipment_id,
+        leg_number,
+        transaction_id,
+        origin_type,
+        origin_id,
+        destination_type,
+        destination_id,
+        carrier_id,
+        dispatch_date,
+        promised_delivery_date,
+        actual_delivery_date,
+        status,
+        weight_kg,
+        freight_cost_eur,
+        _source_system,
+        _batch_id
+    from {{ ref('stg_tms__shipment') }}
+    {% if is_incremental() %}
+    where cast(strftime(dispatch_date, '%Y%m%d') as integer)
+        >= (select coalesce(max(date_key), 0) - 7 from {{ this }})
+    {% endif %}
+)
+
+select
+    {{ surrogate_key(['shipment_id', 'leg_number']) }} as shipment_key,
+    cast(strftime(s.dispatch_date, '%Y%m%d') as integer) as dispatch_date_key,
+    case
+        when s.actual_delivery_date is not null
+            then cast(strftime(s.actual_delivery_date, '%Y%m%d') as integer)
+    end as delivery_date_key,
+    -2 as product_key,
+    case
+        when s.destination_type = 'customer'
+            then coalesce(dc.customer_key, -1)
+        else -2
+    end as customer_key,
+    case
+        when s.destination_type = 'store'
+            then coalesce(dst.store_key, -1)
+        else -2
+    end as store_key,
+    coalesce(dwh.warehouse_key, -1) as warehouse_key,
+    coalesce(dg.geography_key, -1) as geography_key,
+    s.shipment_id as shipment_number,
+    s.parent_shipment_id,
+    s.leg_number,
+    s.transaction_id,
+    s.carrier_id,
+    s.origin_type,
+    s.destination_type,
+    s.status,
+    s.weight_kg,
+    round(s.freight_cost_eur, 2) as freight_cost_eur,
+    current_timestamp as loaded_at,
+    s._source_system as source_system,
+    s._batch_id as batch_id
+from ship as s
+left join {{ ref('dim_warehouse') }} as dwh
+    on s.origin_id = dwh.warehouse_id
+    and s.dispatch_date between dwh.valid_from and dwh.valid_to
+left join {{ ref('dim_customer') }} as dc
+    on s.destination_type = 'customer'
+    and s.destination_id = dc.customer_id
+    and s.dispatch_date between dc.valid_from and dc.valid_to
+left join {{ ref('dim_store') }} as dst
+    on s.destination_type = 'store'
+    and s.destination_id = dst.store_id
+    and s.dispatch_date between dst.valid_from and dst.valid_to
+left join {{ ref('dim_geography') }} as dg
+    on coalesce(dst.country_code, dwh.country_code) = dg.country_code

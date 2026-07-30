@@ -1,0 +1,54 @@
+version: 2
+
+models:
+  - name: stg_hris__employee
+    description: >
+      One row per employee, per monthly extract. Monthly snapshot;
+      dim_employee reconstructs Type 2 history on department/position/
+      employment_type. base_salary_eur feeds fact_employee_snapshot.
+    columns:
+      - name: employee_id
+        description: Natural key. Not unique alone — unique with extract_month.
+        tests: [not_null]
+      - name: extract_month
+        description: First day of the month this snapshot represents.
+        tests: [not_null]
+      - name: employee_name
+        description: Employee name.
+      - name: department_id
+        description: Employee's department.
+      - name: position
+        description: Job position/title.
+      - name: employment_type
+        description: full_time, part_time or seasonal.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["full_time", "part_time", "seasonal"]
+      - name: base_salary_eur
+        description: Monthly base salary in EUR.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+              combination_of_columns: [employee_id, extract_month]
+
+  - name: stg_hris__department
+    description: One row per department. Single extract, no attribute history in source.
+    columns:
+      - name: department_id
+        description: Natural key.
+        tests: [unique, not_null]
+      - name: department_group
+        description: corporate, distribution_centre, regional_warehouse or store_operations.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["corporate", "distribution_centre", "regional_warehouse", "store_operations"]
+      - name: department_name
+        description: Department name.
+      - name: country_code
+        description: Department's country.
+      - name: store_format
+        description: Store format, when the department is store_operations.
+      - name: warehouse_id
+        description: Warehouse, when the department is a DC or regional warehouse.

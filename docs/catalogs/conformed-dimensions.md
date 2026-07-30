@@ -18,11 +18,11 @@ Twelve. Shared by every domain.
 | 3 | `dim_customer` | One customer version | 2 | Per scale profile | Loyalty tier, registration channel, consent flags |
 | 4 | `dim_store` | One store version | 2 | 412 current | Format, opening date, selling area, country |
 | 5 | `dim_warehouse` | One location version | 2 | 22 current | 8 DC + 14 regional |
-| 6 | `dim_employee` | One employee version | 2 | 31,400 current | Position and grade as Type 2 attributes |
-| 7 | `dim_supplier` | One supplier version | 2 | 2,840 current | Payment terms, lead time, country |
-| 8 | `dim_geography` | One location | 1 | ~9,400 | Country → region → province → city → postal code |
+| 6 | `dim_employee` | One employee version | 2 | 31,400 current | Position and grade as Type 2 attributes. EATP-001: the generated source has no `grade` field and simulates turnover, not in-tenure transfers — every employee has exactly one version |
+| 7 | `dim_supplier` | One supplier version | 2 | 2,840 current | Payment terms, lead time, country. EATP-001: the generated source has no `payment_terms` or `lead_time` field — not built |
+| 8 | `dim_geography` | One location | 1 | ~9,400 | Country → region → province → city → postal code. EATP-001: no source system generates below country level — built at country grain only (6 rows) until EATP-000 is extended |
 | 9 | `dim_sales_channel` | One channel | 1 | 6 | Store, Web, App, Click&Collect, Marketplace, Telesales |
-| 10 | `dim_promotion` | One promotion | 2 | ~4,800 | Mechanic, funding, period |
+| 10 | `dim_promotion` | One promotion | 2 | ~4,800 | Mechanic, funding, period. EATP-001: no source system generates promotion records (only a sales_line.is_promotional flag, no promotion_id) — built with special members only, 0 real rows, until EATP-000 is extended |
 | 11 | `dim_currency` | One currency | 1 | 4 | EUR, MXN, COP, CLP |
 | 12 | `dim_department` | One department version | 2 | ~180 | Organisational hierarchy |
 

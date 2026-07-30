@@ -1,0 +1,7 @@
+sales_channel_id,channel_name,raw_channel_code
+1,Store,store
+2,Web,ecommerce
+3,App,app
+4,Click&Collect,click_and_collect
+5,Marketplace,
+6,Telesales,phone

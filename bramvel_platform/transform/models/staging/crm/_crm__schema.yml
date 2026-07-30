@@ -1,0 +1,94 @@
+version: 2
+
+models:
+  - name: stg_crm__customer
+    description: >
+      One row per customer, per monthly extract. Monthly snapshot;
+      dim_customer reconstructs Type 2 history. Duplicate CRM/e-commerce
+      registrations for the same person are a documented defect resolved by
+      EATP-005 (MDM), not here.
+    columns:
+      - name: customer_id
+        description: Natural key. Not unique alone — unique with extract_month.
+        tests: [not_null]
+      - name: extract_month
+        description: First day of the month this snapshot represents.
+        tests: [not_null]
+      - name: customer_name
+        description: Customer name.
+      - name: email
+        description: Email address.
+      - name: phone
+        description: Phone number.
+      - name: address
+        description: Free-text address. ~12% inconsistently formatted by design.
+      - name: country_code
+        description: Customer's country.
+      - name: registration_channel
+        description: app, store or web.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["app", "store", "web"]
+      - name: registration_date
+        description: Date the customer registered.
+      - name: loyalty_tier
+        description: Bronze, Silver, Gold or Platinum.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["Bronze", "Silver", "Gold", "Platinum"]
+      - name: marketing_consent
+        description: True if the customer opted in to marketing.
+      - name: is_active
+        description: True if active in this extract month.
+      - name: registration_source_system
+        description: crm or ecommerce — which system originated the registration.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["crm", "ecommerce"]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+              combination_of_columns: [customer_id, extract_month]
+
+  - name: stg_crm__service_case
+    description: One row per customer service case.
+    columns:
+      - name: case_id
+        description: Natural key.
+        tests: [unique, not_null]
+      - name: customer_id
+        description: Customer who opened the case.
+      - name: related_transaction_id
+        description: Transaction the case relates to, if any.
+      - name: case_type
+        description: BILLING, DELIVERY, LOYALTY, OTHER, PRODUCT_QUALITY or RETURN.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["BILLING", "DELIVERY", "LOYALTY", "OTHER", "PRODUCT_QUALITY", "RETURN"]
+      - name: channel
+        description: app, email, phone or store.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["app", "email", "phone", "store"]
+      - name: opened_at
+        description: Case open timestamp.
+        tests: [not_null]
+      - name: closed_at
+        description: Case close timestamp, null while open.
+      - name: status
+        description: OPEN or CLOSED.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["OPEN", "CLOSED"]
+      - name: reopen_count
+        description: Number of times the case was reopened.
+      - name: handling_employee_id
+        description: Employee handling the case.
+      - name: satisfaction_score
+        description: Post-resolution satisfaction score.

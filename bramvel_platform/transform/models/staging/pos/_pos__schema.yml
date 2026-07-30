@@ -1,0 +1,88 @@
+version: 2
+
+models:
+  - name: stg_pos__sales_transaction
+    description: One row per receipt or order, store and e-commerce channels alike.
+    columns:
+      - name: transaction_id
+        description: Natural key.
+        tests: [unique, not_null]
+      - name: transaction_date
+        description: Date of sale.
+        tests: [not_null]
+      - name: channel
+        description: store, ecommerce or click_and_collect.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["store", "ecommerce", "click_and_collect"]
+      - name: store_id
+        description: Store of sale or fulfilment. Null only for pure e-commerce.
+      - name: customer_id
+        description: Identified customer. ~38% null by design (POS defect).
+      - name: country_code
+        description: Country of sale.
+      - name: currency_code
+        description: Transaction currency.
+
+  - name: stg_pos__sales_line
+    description: One row per line, per transaction.
+    columns:
+      - name: line_id
+        description: Natural key.
+        tests: [unique, not_null]
+      - name: transaction_id
+        description: Parent transaction.
+        tests: [not_null]
+      - name: line_number
+        description: Line sequence within the transaction.
+      - name: product_id
+        description: Sold SKU. ~0.05% reference a deleted product (documented defect).
+      - name: sold_quantity
+        description: Units sold.
+      - name: unit_price_eur
+        description: EUR catalog reference price at time of sale.
+      - name: gross_sales_amount_local
+        description: Gross amount, local currency.
+      - name: discount_amount_local
+        description: Discount amount, local currency.
+      - name: source_net_sales_amount_local
+        description: >
+          Net amount as reported by the source, for audit only. Can differ
+          from gross - discount by a few cents (source floating point
+          noise) — core derives the authoritative net amount instead.
+      - name: tax_amount_local
+        description: Tax amount, local currency.
+      - name: is_promotional
+        description: True if the line had a promotional discount applied.
+
+  - name: stg_pos__return
+    description: One row per returned line.
+    columns:
+      - name: return_id
+        description: Natural key.
+        tests: [unique, not_null]
+      - name: original_sales_line_id
+        description: The sales line being returned.
+      - name: original_transaction_id
+        description: The original transaction.
+      - name: product_id
+        description: Returned SKU.
+      - name: customer_id
+        description: Customer returning the item.
+      - name: channel
+        description: store, ecommerce or click_and_collect.
+      - name: return_date
+        description: Date of return.
+      - name: quantity_returned
+        description: Units returned.
+      - name: refund_amount
+        description: Refund amount, in the original transaction's currency.
+      - name: return_reason
+        description: Free-form reason category.
+      - name: disposition
+        description: RESTOCKED or WRITTEN_OFF.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["RESTOCKED", "WRITTEN_OFF"]

@@ -1,0 +1,91 @@
+version: 2
+
+models:
+  - name: stg_wms__inventory_position
+    description: >
+      One row per SKU, per location — the opening stock position at history
+      start. location_id resolves to a store or a warehouse depending on
+      location_type.
+    columns:
+      - name: product_id
+        description: SKU.
+        tests: [not_null]
+      - name: location_id
+        description: Store or warehouse identifier.
+        tests: [not_null]
+      - name: location_type
+        description: store or warehouse.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["store", "warehouse"]
+      - name: location_subtype
+        description: hyper, market, express, distribution_centre or regional_warehouse.
+      - name: standard_cost_eur
+        description: Standard EUR cost for the SKU at this location.
+      - name: on_hand_quantity
+        description: Opening on-hand quantity.
+      - name: position_date
+        description: The opening position date (history start).
+
+  - name: stg_wms__inventory_movement
+    description: One row per stock movement.
+    columns:
+      - name: movement_id
+        description: Natural key.
+        tests: [unique, not_null]
+      - name: movement_date
+        description: Date of the movement.
+        tests: [not_null]
+      - name: movement_type
+        description: ADJUSTMENT, RECEIPT, RETURN_IN, SALE, SHRINK, TRANSFER_IN, TRANSFER_OUT or WRITE_OFF.
+        tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - "ADJUSTMENT"
+                  - "RECEIPT"
+                  - "RETURN_IN"
+                  - "SALE"
+                  - "SHRINK"
+                  - "TRANSFER_IN"
+                  - "TRANSFER_OUT"
+                  - "WRITE_OFF"
+      - name: product_id
+        description: SKU moved.
+      - name: location_id
+        description: Store or warehouse where the movement occurred.
+      - name: quantity
+        description: Quantity moved.
+
+  - name: stg_wms__inventory_snapshot
+    description: One row per SKU, per location, per week.
+    columns:
+      - name: snapshot_id
+        description: Natural key.
+        tests: [unique, not_null]
+      - name: snapshot_date
+        description: Week-ending date of the snapshot.
+        tests: [not_null]
+      - name: product_id
+        description: SKU.
+      - name: location_id
+        description: Store or warehouse.
+      - name: on_hand_quantity
+        description: On-hand quantity as of the snapshot.
+
+  - name: stg_wms__goods_receipt
+    description: One row per received PO line.
+    columns:
+      - name: receipt_id
+        description: Natural key.
+        tests: [unique, not_null]
+      - name: po_line_id
+        description: The PO line received against.
+        tests: [not_null]
+      - name: warehouse_id
+        description: Receiving warehouse.
+      - name: receipt_date
+        description: Date received.
+      - name: received_quantity
+        description: Quantity received.

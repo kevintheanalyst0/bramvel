@@ -1,0 +1,54 @@
+version: 2
+
+models:
+  - name: stg_tms__shipment
+    description: One row per shipment leg.
+    columns:
+      - name: shipment_id
+        description: Natural key of the leg.
+        tests: [not_null]
+      - name: parent_shipment_id
+        description: Groups legs belonging to the same overall shipment.
+      - name: leg_number
+        description: Leg sequence within the shipment.
+      - name: transaction_id
+        description: Related sales transaction, when the leg is a customer delivery.
+      - name: origin_type
+        description: Always warehouse in this source.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["warehouse"]
+      - name: origin_id
+        description: Origin warehouse identifier.
+      - name: destination_type
+        description: customer, store or warehouse.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["customer", "store", "warehouse"]
+      - name: destination_id
+        description: Destination identifier — a customer_id, store_id or warehouse_id.
+      - name: carrier_id
+        description: Carrier identifier. No dim_carrier in the catalog — stays degenerate.
+      - name: dispatch_date
+        description: Date the leg was dispatched.
+        tests: [not_null]
+      - name: promised_delivery_date
+        description: Promised delivery date.
+      - name: actual_delivery_date
+        description: Actual delivery date, null until delivered.
+      - name: status
+        description: DELIVERED or FAILED.
+        tests:
+          - accepted_values:
+              arguments:
+                  values: ["DELIVERED", "FAILED"]
+      - name: weight_kg
+        description: Leg weight in kilograms.
+      - name: freight_cost_eur
+        description: Freight cost in EUR.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+              combination_of_columns: [shipment_id, leg_number]
