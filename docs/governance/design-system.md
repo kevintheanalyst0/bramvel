@@ -8,112 +8,130 @@ Every project whose charter lists a powerbi/ or app/ deliverable loads this file
 during Phase 1.
 
 ## Philosophy
-Dark, data-dense, module-color-coded. Each module is assigned one hue from a fixed
-7-color palette; that hue marks its icon, its section label, and its primary chart
-series everywhere it appears. Flat 2D rendering, soft area fills, restrained
-gridlines — no gradients, no 3D, no drop shadows beyond a soft area fill under
-line charts.
+Light, clean, premium enterprise SaaS -- closer to Stripe or Linear than to a
+dense BI dashboard. White canvas, one signature accent color for every
+interactive element, soft shadows instead of hard borders, generous padding.
+A separate small palette of muted hues exists only to color-code each module's
+icon badge -- it never appears on buttons, links, or active states.
 
 ## Colors
 
 ### Surfaces
 | Token | Hex | Use |
 |---|---|---|
-| App background | #0A0E1A | Page canvas |
-| Card surface | #12172A | Card / panel background |
-| Card border | #1D2436 | 1px card border |
-| Section border | #232A40 | 1px border grouping related cards |
+| Page background | #FFFFFF | Main content area |
+| Sidebar background | #FAFAFA | Left navigation panel, thin right border |
+| Card surface | #FFFFFF | Card background, soft shadow, thin border |
+| Card border | rgba(0,0,0,0.06) | Paired with card shadow |
+| Divider | #EAEAEC | Sidebar border, section dividers |
 
 ### Text
 | Token | Hex | Use |
 |---|---|---|
-| Text primary | #F2F4F9 | Titles, KPI numbers |
-| Text secondary | #8891A6 | Subtitles, labels |
-| Text muted | #5C6478 | Axis labels, tertiary text |
+| Text primary | #16181D | Titles, KPI numbers, nav labels |
+| Text secondary | #6B7280 | Subtitles, descriptions, inactive nav |
+| Text muted | #9CA3AF | Timestamps, placeholder, tertiary |
 
-### Module palette — 7 hues, fixed assignment
+### Primary accent -- ONE color, used everywhere interactive
+| Token | Hex | Use |
+|---|---|---|
+| Accent | #4F63E8 | Primary button, active nav item, tab underline, links, focus ring |
+| Accent tint | #EEF1FE | Active nav row background, selected states |
+
+Never substitute a module hue for the accent. The accent is the single color
+that says "this is clickable / active / brand".
+
+### Module palette -- 7 hues, icon badges only, fixed assignment
 | # | Hex | Name | Assigned to |
 |---|---|---|---|
-| 1 | #4C7EFF | Blue | Data Warehouse, Sales |
-| 2 | #2FBF9E | Teal | Semantic Layer, Inventory |
-| 3 | #F0A24B | Amber | KPI Catalog, Procurement |
-| 4 | #8B7CF0 | Violet | Metadata Catalog, Advanced Analytics |
-| 5 | #3ECF8E | Green | Data Quality, positive status |
-| 6 | #6C7AE0 | Indigo | Lineage, Executive |
-| 7 | #F0688A | Coral | Customer, secondary accent |
+| 1 | #4F63E8 | Blue | Data Warehouse, Sales |
+| 2 | #12B5A0 | Teal | Semantic Layer, Inventory |
+| 3 | #E8A33D | Amber | KPI Catalog, Procurement |
+| 4 | #7C5CE0 | Violet | Metadata Catalog, Executive, AI Copilot |
+| 5 | #1E8E3E | Green | Data Quality, Sales Forecasting |
+| 6 | #E8637A | Coral/Rose | Customer, Financial |
+| 7 | #F0688A | Pink | secondary accent, overflow |
 
-Assign the nearest unused hue to any module not listed; do not add an eighth hue
+Assign the nearest unused hue to any module not listed; do not add an eighth
 without an ADR.
 
-### Semantic
-| Token | Hex | Background tint |
-|---|---|---|
-| Success | #34D399 | rgba(52,211,153,0.12) |
-| Danger | #F87171 | rgba(248,113,113,0.12) |
-| Warning | #FBBF24 | rgba(251,191,36,0.12) |
+### Status pills -- map directly to roadmap/ROADMAP.md status values
+| Roadmap status | Pill label | Background | Text |
+|---|---|---|---|
+| Done | "Production ready" | #E7F7EE | #15803D |
+| In progress / In validation | "In progress" | #FEF3E2 | #B45309 |
+| Not started / In design | "Planned" | #F3F4F6 | #6B7280 |
+
+### Semantic (trend indicators, alerts)
+| Token | Hex |
+|---|---|
+| Positive | #16A34A |
+| Negative | #DC2626 |
+| Warning | #B45309 |
 
 ## Typography
-Font family: Inter (Google Fonts). Load via link to fonts.googleapis.com in web
-tools; install locally for Power BI authoring.
+Font family: Inter (Google Fonts).
 
 | Element | Size | Weight |
 |---|---|---|
-| Section label | 11px, uppercase, 0.06em tracking | 500 |
+| Page title | 22-24px | 600 |
 | Card title | 13-14px | 600 |
-| Card subtitle | 11px | 400 |
-| KPI number | 28-32px, tabular figures | 700 |
-| KPI label | 11px, uppercase | 400 |
-| Chart axis / legend | 11px | 400 |
+| Body / description | 13-14px | 400 |
+| Nav label | 13px | 400 (500 when active) |
+| KPI number | 24-28px, tabular figures | 600 |
+| KPI label | 11-12px, uppercase optional | 400 |
+| Meta row (owner, version, etc.) | 12px | 400, label in text-muted |
+| Trend text | 12px | 500, with a small up/down arrow icon |
+
+Never use a weight heavier than 600 anywhere.
 
 ## Spacing and shape
 | Token | Value |
 |---|---|
 | Card radius | 12px |
-| Section container radius | 16px |
-| Icon badge size / radius | 32px / 8px |
-| Card padding | 16-20px |
-| Grid gap | 16px |
-| Card border width | 1px |
+| Button / tab / icon-badge radius | 8-10px |
+| Pill radius | 999px |
+| Card padding | 20-24px |
+| Grid gap | 16-20px |
+| Sidebar width | 240-260px |
 
-## Iconography
-One icon per module, Tabler outline set, ~18px, white, centered inside a 32px
-square filled solid with the module's assigned hue. Never hand-draw icon glyphs.
-Power BI has no icon-font support; embed the module icon as a static SVG/PNG per
-report instead.
+Card shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.04).
 
-## Component patterns
+## Layout patterns
+
 | Component | Structure |
 |---|---|
-| KPI card | Icon badge + title/subtitle -> big number + trend pill -> optional mini chart |
-| Chart card | Icon badge + title/subtitle -> one primary chart filling the body |
-| Section container | Bordered wrapper (#232A40) grouping related cards; small uppercase label + icon top-left |
-| Status badge | Pill, semantic-color tint background + same-hue text |
-| Trend pill | Pill, success/danger tint + arrow + percentage |
-| Conversational card (AI projects only) | Question bubble (accent-tinted bg) + answer card (surface bg), may embed stat chips or a small chart inline |
+| App shell | Fixed left sidebar (sections: Platform, Capabilities, Management) + top bar (breadcrumb, search, notifications, avatar) + main content area |
+| Sidebar nav item | Icon + label; active = accent-tint background, accent text/icon; inactive = text-secondary |
+| Page header | Title + status pill -> description -> primary button (accent, solid, white text) -> meta row (owner / area / domain / last updated / version) in text-muted labels with text-primary values |
+| KPI row | 4-5 cards: small flat colored icon (no badge box) + label -> big number -> small trend text with arrow + comparison period |
+| Tab bar | Horizontal tabs, active tab has accent underline + accent text, inactive text-secondary |
+| Module/capability card | Icon badge (solid module hue, white icon, 10px radius) + title + one-line description -> status pill |
+| Data model / architecture diagram | Light gray boxes (#F3F4F6 fill, #16181D text, thin border), connecting lines in text-muted |
+| Code panel | Light editor background (#F8F8FA), syntax highlighting, monospace font |
+| Table (ETL pipelines, etc.) | White rows, thin dividers, status shown as small colored pill or icon per row |
 
 ## Chart rendering rules
-- Flat 2D only.
-- Line: smooth interpolation, area fill under the line at ~12% opacity of the
-  line's color, gridlines #1D2436 at 1px.
-- Bar: 4px radius on leading corners, moderate width, small gaps.
+- Flat 2D only. No gradients beyond a soft area-fill wash under line charts.
+- Line: smooth interpolation, area fill under the line at ~8% opacity of accent,
+  gridlines #F0F0F2 at 1px.
+- Bar: 6px radius on leading corners.
 - Donut: thin ring, segments from the module palette, centered total label.
-- Heatmap: single-hue intensity ramp (blue family), light-to-bright on dark bg.
-- Network / node diagram: circular nodes colored from the palette, thin
-  connecting lines at low opacity, hub node emphasized with larger radius.
-- Sankey: flowing bands, 60-70% fill opacity.
+- Heatmap: single-hue intensity ramp, pale tint (low) to deep hue (high).
+- Network / architecture / lineage diagram: light gray structural boxes, thin
+  muted connecting lines, module hue only on the specific node type it marks.
+- Sankey: flowing bands, 40-50% fill opacity.
 - Choropleth map: single-hue intensity ramp by magnitude.
-- Scatter / bubble: points colored by category from the palette.
+- Scatter / bubble: points colored by category from the module palette.
 - Gantt / timeline: horizontal rounded bars colored by status or category.
-- Waterfall: bars colored green (increase), red (decrease), gray (subtotal).
-- Org chart / architecture diagram / lineage graph: gray structural boxes/nodes,
-  connecting lines in text-secondary, module hue used only for the node type it
-  represents (source, transformation, destination).
+- Waterfall: green (increase), red (decrease), gray (subtotal).
 
 ## Implementation assets
 | Asset | For |
 |---|---|
-| platform/design/powerbi-theme.json | Import into every Power BI report via View -> Themes -> Browse for themes. Validate its schema against Power BI's current theme documentation the first time EATP-008 imports it. |
+| platform/design/powerbi-theme.json | Import into every Power BI report |
 | platform/design/tokens.css | CSS custom properties for every custom web tool |
-| platform/lib/viz_theme.py | matplotlib rcParams and a Plotly template for notebooks and reports |
+| platform/lib/viz_theme.py | matplotlib rcParams and a Plotly template |
+| platform/lib/screenshot.py | Automated visual verification, see methodology.md Phase 4 |
 
-No project defines its own colors, fonts, or chart styling. Import these assets.
+No project defines its own colors, fonts, or chart styling.

@@ -26,6 +26,7 @@ The only authoritative list of approved technologies. `docs/adr/` records why.
 | BI and dashboards | Power BI Desktop | Deliverable format: `.pbix` + documented model |
 | Ad-hoc visualisation | Plotly / matplotlib | Inside notebooks and reports |
 | APIs and services | FastAPI | Semantic layer, AI services |
+| Visual verification | Playwright (Python) | Headless-Chromium screenshot capture for methodology.md's Phase 4 visual verification step. See ADR-012. |
 | ML | scikit-learn | Default for tabular problems |
 | Forecasting | statsmodels, Prophet | Time series |
 | Gradient boosting | LightGBM | When linear models are insufficient |

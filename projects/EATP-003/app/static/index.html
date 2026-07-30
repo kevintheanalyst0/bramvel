@@ -11,7 +11,7 @@
   * { box-sizing: border-box; }
   html, body {
     margin: 0; padding: 0;
-    background: var(--bg-app);
+    background: var(--bg-page);
     color: var(--text-primary);
     font-family: var(--font-family);
   }
@@ -20,11 +20,11 @@
   header.top {
     display: flex; align-items: center; gap: 14px;
     padding: 24px 32px;
-    border-bottom: 1px solid var(--border-section);
+    border-bottom: 1px solid var(--border-divider);
   }
   .icon-badge {
-    width: var(--size-icon); height: var(--size-icon);
-    border-radius: var(--radius-icon);
+    width: 32px; height: 32px;
+    border-radius: var(--radius-control);
     background: var(--hue-amber);
     display: flex; align-items: center; justify-content: center;
     flex: none;
@@ -44,9 +44,11 @@
     background: var(--bg-card);
     border: 1px solid var(--border-card);
     border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
     padding: 10px 14px;
     display: flex; align-items: center; gap: 8px;
   }
+  .search-box:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
   .search-box svg { width: 16px; height: 16px; stroke: var(--text-muted); fill: none; stroke-width: 2; flex: none; }
   .search-box input {
     background: transparent; border: none; outline: none;
@@ -59,11 +61,13 @@
     background: var(--bg-card);
     border: 1px solid var(--border-card);
     border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
     color: var(--text-primary);
     font-family: var(--font-family);
     font-size: 12px;
     padding: 10px 12px;
   }
+  select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   .result-count { font-size: 11px; color: var(--text-muted); margin: 0 0 12px; text-transform: uppercase; letter-spacing: 0.06em; }
 
@@ -73,6 +77,7 @@
     background: var(--bg-card);
     border: 1px solid var(--border-card);
     border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
     padding: var(--pad-card);
     cursor: pointer;
   }
@@ -86,17 +91,17 @@
   .metric-domain { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
 
   .badge {
-    font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: var(--radius-pill);
     white-space: nowrap;
   }
-  .badge.certified { color: var(--success); background: var(--success-bg); }
-  .badge.blocked { color: var(--danger); background: var(--danger-bg); }
-  .badge.owner { color: var(--text-secondary); background: rgba(255,255,255,0.05); }
+  .badge.certified { color: var(--status-done-text); background: var(--status-done-bg); }
+  .badge.blocked { color: var(--status-planned-text); background: var(--status-planned-bg); }
+  .badge.owner { color: var(--text-secondary); background: var(--bg-sidebar); }
 
   .metric-detail {
     margin-top: 14px;
     padding-top: 14px;
-    border-top: 1px solid var(--border-section);
+    border-top: 1px solid var(--border-divider);
     display: none;
     font-size: 13px;
     color: var(--text-secondary);
@@ -105,8 +110,8 @@
 
   .formula-block {
     font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
-    background: rgba(255,255,255,0.04);
-    border: 1px solid var(--border-section);
+    background: #F8F8FA;
+    border: 1px solid var(--border-card);
     border-radius: 8px;
     padding: 10px 12px;
     color: var(--text-primary);
@@ -129,7 +134,8 @@
   .lineage-list { list-style: none; margin: 4px 0 0; padding: 0; }
   .lineage-list li {
     font-family: monospace; font-size: 12px; color: var(--text-primary);
-    background: rgba(255,255,255,0.03);
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border-divider);
     display: inline-block; padding: 3px 8px; border-radius: 6px;
     margin: 2px 6px 2px 0;
   }
@@ -180,8 +186,8 @@ const DOMAIN_LABELS = {
 };
 const DOMAIN_DOTS = {
   sales: "var(--hue-blue)", inventory: "var(--hue-teal)", procurement: "var(--hue-amber)",
-  finance: "var(--hue-green)", customer: "var(--hue-coral)", hr: "var(--hue-indigo)",
-  logistics: "var(--hue-violet)", customer_service: "var(--hue-coral)",
+  finance: "var(--hue-coral)", customer: "var(--hue-pink)", hr: "var(--hue-violet)",
+  logistics: "var(--hue-green)", customer_service: "var(--hue-pink)",
 };
 
 const state = { metrics: [], detailCache: {}, openName: null };

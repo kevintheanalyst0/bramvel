@@ -76,6 +76,23 @@ pytest -q
 
 Then verify every acceptance criterion in the charter, one by one, in writing.
 
+**Visual verification (mandatory for any project with a powerbi/ or app/
+deliverable):**
+
+1. Start the interface (local server or open the static HTML).
+2. Use platform/lib/screenshot.py to capture at least one full-page screenshot.
+3. Save it to projects/EATP-0XX/docs/screenshots/.
+4. Open the screenshot yourself and check it against docs/governance/
+   design-system.md -- correct background (white, not dark), correct accent
+   color, correct status pill colors, no leftover theme from a prior version.
+5. If it does not match, fix it and re-screenshot. Do not proceed with a
+   mismatch and describe it as a limitation instead of fixing it.
+6. Only after the screenshot matches does this phase's exit condition count as
+   met.
+
+This step exists so Kevin can open a saved image and confirm the result himself
+without running anything.
+
 **Exit condition:** all commands pass, all criteria checked.
 
 ---
