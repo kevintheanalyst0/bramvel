@@ -1,0 +1,2544 @@
+{
+  "harvested_at": "2026-07-30T22:34:10.092102+00:00",
+  "dbt_manifest_generated_at": "2026-07-30T04:51:14.165674Z",
+  "tables": [
+    {
+      "schema": "core",
+      "name": "dim_currency",
+      "kind": "dimension",
+      "description": "One row per currency (EUR, MXN, COP, CLP), plus special members. Type 1.",
+      "materialization": "table",
+      "owner_project": "EATP-001",
+      "row_count": 6,
+      "last_loaded_at": "2026-07-29T22:51:22.601223-06:00",
+      "columns": [
+        {
+          "name": "currency_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "currency_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key (= currency_code)."
+        },
+        {
+          "name": "currency_code",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "ISO currency code."
+        },
+        {
+          "name": "currency_name",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "is_reporting_currency",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True for EUR."
+        },
+        {
+          "name": "is_inferred",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True when this row was created by a late-arriving fact, not by a real source record."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "dim_customer",
+      "kind": "dimension",
+      "description": "One customer version, plus special members. Type 2 on loyalty_tier, registration_channel, marketing_consent, is_active \u2014 reconstructed by diffing monthly customer-master snapshots. Duplicate CRM/e-commerce registrations for the same physical person are a separate customer_id each, NOT deduplicated here (EATP-005 scope).\n",
+      "materialization": "table",
+      "owner_project": "EATP-001",
+      "row_count": 44489,
+      "last_loaded_at": "2026-07-29T22:51:21.274047-06:00",
+      "columns": [
+        {
+          "name": "customer_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "customer_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key."
+        },
+        {
+          "name": "customer_name",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "email",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "phone",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "address",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "country_code",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "registration_channel",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "app, store or web."
+        },
+        {
+          "name": "registration_date",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "loyalty_tier",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Bronze, Silver, Gold or Platinum."
+        },
+        {
+          "name": "marketing_consent",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True if the customer opted in to marketing."
+        },
+        {
+          "name": "is_active",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True if active as of this version."
+        },
+        {
+          "name": "registration_source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "valid_from",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": "Start of this version's validity."
+        },
+        {
+          "name": "valid_to",
+          "data_type": "TIMESTAMP",
+          "is_nullable": true,
+          "description": "End of this version's validity. 9999-12-31 when current."
+        },
+        {
+          "name": "is_current",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True for the current version of each customer_id."
+        },
+        {
+          "name": "version_number",
+          "data_type": "HUGEINT",
+          "is_nullable": true,
+          "description": "Type 2 version number, starting at 1."
+        },
+        {
+          "name": "is_inferred",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True when this row was created by a late-arriving fact, not by a real source record."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "dim_date",
+      "kind": "dimension",
+      "description": "One row per calendar day, 2020-01-01 to 2029-12-31, plus Unknown (-1) and Not Applicable (-2). Type 1. Generated as a full calendar spine, independent of the source system's 2021-2025 history window.\n",
+      "materialization": "table",
+      "owner_project": "EATP-001",
+      "row_count": 3655,
+      "last_loaded_at": "2026-07-29T22:51:15.010363-06:00",
+      "columns": [
+        {
+          "name": "date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Surrogate key. yyyymmdd integer for real dates."
+        },
+        {
+          "name": "date_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key, ISO date string."
+        },
+        {
+          "name": "calendar_date",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": "The calendar date. Null for the special members."
+        },
+        {
+          "name": "year",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "quarter",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "month",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "month_name",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "day",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "day_of_week_iso",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "day_name",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "is_weekend",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True for Saturday and Sunday."
+        },
+        {
+          "name": "iso_year",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "iso_week",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "fiscal_year",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "is_inferred",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True when this row was created by a late-arriving fact, not by a real source record."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "dim_department",
+      "kind": "dimension",
+      "description": "One department version, plus special members. Type 2. Same bootstrap note as dim_store.",
+      "materialization": "table",
+      "owner_project": "EATP-001",
+      "row_count": 182,
+      "last_loaded_at": "2026-07-29T22:51:22.386841-06:00",
+      "columns": [
+        {
+          "name": "department_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "department_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key."
+        },
+        {
+          "name": "department_group",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "corporate, distribution_centre, regional_warehouse or store_operations."
+        },
+        {
+          "name": "department_name",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "country_code",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "store_format",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "warehouse_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key from the source system."
+        },
+        {
+          "name": "valid_from",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": "Start of this version's validity."
+        },
+        {
+          "name": "valid_to",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": "End of this version's validity. 9999-12-31 when current."
+        },
+        {
+          "name": "is_current",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True for the current version of each department_id."
+        },
+        {
+          "name": "version_number",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Type 2 version number, starting at 1."
+        },
+        {
+          "name": "is_inferred",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True when this row was created by a late-arriving fact, not by a real source record."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "dim_employee",
+      "kind": "dimension",
+      "description": "One employee version, plus special members. Type 2 on department_id, position, employment_type \u2014 reconstructed by diffing monthly employee-master snapshots. base_salary_eur is Type 1; its month-by- month history lives in fact_employee_snapshot instead. In this generated data every employee_id has exactly one version \u2014 the source simulates hiring/attrition (turnover), not in-tenure transfers.\n",
+      "materialization": "table",
+      "owner_project": "EATP-001",
+      "row_count": 69629,
+      "last_loaded_at": "2026-07-29T22:51:22.521593-06:00",
+      "columns": [
+        {
+          "name": "employee_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "employee_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key."
+        },
+        {
+          "name": "employee_name",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "department_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Employee's department as of this version."
+        },
+        {
+          "name": "position",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Job position/title as of this version."
+        },
+        {
+          "name": "employment_type",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "full_time, part_time or seasonal."
+        },
+        {
+          "name": "base_salary_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "valid_from",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": "Start of this version's validity."
+        },
+        {
+          "name": "valid_to",
+          "data_type": "TIMESTAMP",
+          "is_nullable": true,
+          "description": "End of this version's validity. 9999-12-31 when current."
+        },
+        {
+          "name": "is_current",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True for the current version of each employee_id."
+        },
+        {
+          "name": "version_number",
+          "data_type": "HUGEINT",
+          "is_nullable": true,
+          "description": "Type 2 version number, starting at 1."
+        },
+        {
+          "name": "is_inferred",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True when this row was created by a late-arriving fact, not by a real source record."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "dim_geography",
+      "kind": "dimension",
+      "description": "One row per country, plus special members. Type 1. Deviation from the catalog: documented at country -> region -> province -> city -> postal code grain (~9,400 rows); no source system generates that hierarchy, so building it would mean inventing geography backed by nothing. Built at country grain (6 real rows) instead.\n",
+      "materialization": "table",
+      "owner_project": "EATP-001",
+      "row_count": 8,
+      "last_loaded_at": "2026-07-29T22:51:22.732014-06:00",
+      "columns": [
+        {
+          "name": "geography_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "geography_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key (= country_code)."
+        },
+        {
+          "name": "country_code",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "ISO country code."
+        },
+        {
+          "name": "country_name",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Country name."
+        },
+        {
+          "name": "currency_code",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "store_count",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "market_entry_year",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "is_inferred",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True when this row was created by a late-arriving fact, not by a real source record."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "dim_product",
+      "kind": "dimension",
+      "description": "One SKU version, plus special members. Type 2 on category, subcategory_id, brand_name, is_private_label, pos_category \u2014 reconstructed by diffing monthly product-master snapshots. base_price_eur and description are Type 1 (latest known value only).\n",
+      "materialization": "table",
+      "owner_project": "EATP-001",
+      "row_count": 90572,
+      "last_loaded_at": "2026-07-29T22:51:21.900643-06:00",
+      "columns": [
+        {
+          "name": "product_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "product_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key."
+        },
+        {
+          "name": "product_name",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "category",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "One of the 12 Bramvel categories."
+        },
+        {
+          "name": "subcategory_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key from the source system."
+        },
+        {
+          "name": "brand_name",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "is_private_label",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True for Bramvel private-label products."
+        },
+        {
+          "name": "pos_category",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "base_price_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "description",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "valid_from",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": "Start of this version's validity."
+        },
+        {
+          "name": "valid_to",
+          "data_type": "TIMESTAMP",
+          "is_nullable": true,
+          "description": "End of this version's validity. 9999-12-31 when current."
+        },
+        {
+          "name": "is_current",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True for the current version of each product_id."
+        },
+        {
+          "name": "version_number",
+          "data_type": "HUGEINT",
+          "is_nullable": true,
+          "description": "Type 2 version number, starting at 1."
+        },
+        {
+          "name": "is_inferred",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True when this row was created by a late-arriving fact, not by a real source record."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "dim_promotion",
+      "kind": "dimension",
+      "description": "One row per promotion version, plus special members. Type 2. Known gap: no source system generates promotion records (mechanic, funding, period) \u2014 sales_line only has an is_promotional flag, no promotion_id. Holds only its special members until EATP-000 is extended to emit real promotions.\n",
+      "materialization": "table",
+      "owner_project": "EATP-001",
+      "row_count": 2,
+      "last_loaded_at": "2026-07-29T22:51:15.019247-06:00",
+      "columns": [
+        {
+          "name": "promotion_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "promotion_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key."
+        },
+        {
+          "name": "mechanic",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "funding",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "period_start",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "period_end",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "valid_from",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": "Start of this version's validity."
+        },
+        {
+          "name": "valid_to",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": "End of this version's validity. 9999-12-31 when current."
+        },
+        {
+          "name": "is_current",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True for the current version of each promotion_id."
+        },
+        {
+          "name": "version_number",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Type 2 version number, starting at 1."
+        },
+        {
+          "name": "is_inferred",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True when this row was created by a late-arriving fact, not by a real source record."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "dim_sales_channel",
+      "kind": "dimension",
+      "description": "One row per channel, plus special members. Type 1. Controlled vocabulary maintained as a seed \u2014 no source system emits a channel master. raw_channel_code maps the 4 raw values actually seen in the transactional data (store, ecommerce, click_and_collect, app) and the service-case data (phone) back to their canonical channel; Marketplace has no source mapping yet, and 'email' (service-case) has none of the 6 canonical channels to map to.\n",
+      "materialization": "table",
+      "owner_project": "EATP-001",
+      "row_count": 8,
+      "last_loaded_at": "2026-07-29T22:51:23.127859-06:00",
+      "columns": [
+        {
+          "name": "sales_channel_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "sales_channel_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key."
+        },
+        {
+          "name": "channel_name",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Store, Web, App, Click&Collect, Marketplace or Telesales."
+        },
+        {
+          "name": "raw_channel_code",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "The raw source channel code this canonical channel maps from, if any."
+        },
+        {
+          "name": "is_inferred",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True when this row was created by a late-arriving fact, not by a real source record."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "dim_store",
+      "kind": "dimension",
+      "description": "One store version, plus special members. Type 2. Single source extract \u2014 every real store bootstraps as version 1, current. No selling_area figure in the source; not invented.\n",
+      "materialization": "table",
+      "owner_project": "EATP-001",
+      "row_count": 414,
+      "last_loaded_at": "2026-07-29T22:51:22.877176-06:00",
+      "columns": [
+        {
+          "name": "store_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "store_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key."
+        },
+        {
+          "name": "store_format",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "hyper, market or express."
+        },
+        {
+          "name": "country_code",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Store's country."
+        },
+        {
+          "name": "opened_date",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "valid_from",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": "Start of this version's validity."
+        },
+        {
+          "name": "valid_to",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": "End of this version's validity. 9999-12-31 when current."
+        },
+        {
+          "name": "is_current",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True for the current version of each store_id."
+        },
+        {
+          "name": "version_number",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Type 2 version number, starting at 1."
+        },
+        {
+          "name": "is_inferred",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True when this row was created by a late-arriving fact, not by a real source record."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "dim_supplier",
+      "kind": "dimension",
+      "description": "One supplier version, plus special members. Type 2 on otif_rate (the other attributes are static in the source). No payment_terms or lead_time fields in the source, unlike the catalog's aspirational note.\n",
+      "materialization": "table",
+      "owner_project": "EATP-001",
+      "row_count": 2842,
+      "last_loaded_at": "2026-07-29T22:51:22.139519-06:00",
+      "columns": [
+        {
+          "name": "supplier_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "supplier_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key."
+        },
+        {
+          "name": "supplier_name",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Supplier name."
+        },
+        {
+          "name": "country",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "address",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "otif_rate",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "On-time-in-full delivery rate."
+        },
+        {
+          "name": "valid_from",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": "Start of this version's validity."
+        },
+        {
+          "name": "valid_to",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": "End of this version's validity. 9999-12-31 when current."
+        },
+        {
+          "name": "is_current",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True for the current version of each supplier_id."
+        },
+        {
+          "name": "version_number",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Type 2 version number, starting at 1."
+        },
+        {
+          "name": "is_inferred",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True when this row was created by a late-arriving fact, not by a real source record."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "dim_warehouse",
+      "kind": "dimension",
+      "description": "One location version, plus special members. Type 2. Same bootstrap note as dim_store.",
+      "materialization": "table",
+      "owner_project": "EATP-001",
+      "row_count": 24,
+      "last_loaded_at": "2026-07-29T22:51:23.010237-06:00",
+      "columns": [
+        {
+          "name": "warehouse_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "warehouse_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key."
+        },
+        {
+          "name": "warehouse_type",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "distribution_centre or regional_warehouse."
+        },
+        {
+          "name": "country_code",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Warehouse's country."
+        },
+        {
+          "name": "valid_from",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": "Start of this version's validity."
+        },
+        {
+          "name": "valid_to",
+          "data_type": "DATE",
+          "is_nullable": true,
+          "description": "End of this version's validity. 9999-12-31 when current."
+        },
+        {
+          "name": "is_current",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True for the current version of each warehouse_id."
+        },
+        {
+          "name": "version_number",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Type 2 version number, starting at 1."
+        },
+        {
+          "name": "is_inferred",
+          "data_type": "BOOLEAN",
+          "is_nullable": true,
+          "description": "True when this row was created by a late-arriving fact, not by a real source record."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "fact_ap_invoice",
+      "kind": "fact",
+      "description": "Grain: one row per supplier invoice, updated in place (OPEN -> PAID). Accumulating snapshot. amount_eur is the only amount the source gives \u2014 currency_key is always EUR.\n",
+      "materialization": "incremental",
+      "owner_project": "EATP-001",
+      "row_count": 1265247,
+      "last_loaded_at": "2026-07-29T22:51:25.356163-06:00",
+      "columns": [
+        {
+          "name": "ap_invoice_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "invoice_date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_invoice_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "due_date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_due_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "payment_date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_payment_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "supplier_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_supplier. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "currency_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_currency. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "invoice_number",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Degenerate dimension: natural business document/line number from the source system."
+        },
+        {
+          "name": "payment_status",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "invoice_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Additive."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        },
+        {
+          "name": "batch_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "ETL batch identifier for this load."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "fact_employee_snapshot",
+      "kind": "fact",
+      "description": "Grain: one row per employee, per month. Unscaled. store_key is -1 (Unknown) for store_operations staff \u2014 departments are grouped by country and format (86 groups), not by individual store (412), so the source cannot say which specific store an employee works at. warehouse_key resolves only for DC/regional-warehouse departments.\n",
+      "materialization": "incremental",
+      "owner_project": "EATP-001",
+      "row_count": 1906152,
+      "last_loaded_at": "2026-07-29T22:51:28.769543-06:00",
+      "columns": [
+        {
+          "name": "employee_snapshot_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "employee_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_employee. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "department_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_department. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "store_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_store. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "warehouse_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_warehouse. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "geography_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_geography. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "currency_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_currency. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "position",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "employment_type",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "headcount",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Factless-style measure, always 1. Sums to headcount."
+        },
+        {
+          "name": "base_salary_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Additive (sums to total payroll cost)."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        },
+        {
+          "name": "batch_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "ETL batch identifier for this load."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "fact_gl_entry",
+      "kind": "fact",
+      "description": "Grain: one row per journal line. Already carries both local and EUR amounts. store_id/warehouse_id/supplier_id/department_id are optional in the source (a corporate overhead entry has none): null means -2 (Not Applicable), present-but-unresolvable means -1.\n",
+      "materialization": "incremental",
+      "owner_project": "EATP-001",
+      "row_count": 2972303,
+      "last_loaded_at": "2026-07-29T22:51:25.354896-06:00",
+      "columns": [
+        {
+          "name": "gl_entry_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "supplier_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_supplier. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "store_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_store. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "warehouse_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_warehouse. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "currency_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_currency. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "department_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_department. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "entry_number",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Degenerate dimension: natural business document/line number from the source system."
+        },
+        {
+          "name": "journal_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key from the source system."
+        },
+        {
+          "name": "account_code",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "account_name",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "account_type",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "debit_amount_local",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "credit_amount_local",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "debit_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Additive."
+        },
+        {
+          "name": "credit_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Additive."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        },
+        {
+          "name": "batch_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "ETL batch identifier for this load."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "fact_goods_receipt",
+      "kind": "fact",
+      "description": "Grain: one row per received PO line. Product, supplier and currency come from the parent PO line/header.\n",
+      "materialization": "incremental",
+      "owner_project": "EATP-001",
+      "row_count": 1265247,
+      "last_loaded_at": "2026-07-29T22:51:32.643171-06:00",
+      "columns": [
+        {
+          "name": "goods_receipt_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "product_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_product. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "supplier_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_supplier. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "warehouse_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_warehouse. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "geography_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_geography. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "currency_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_currency. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "po_line_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key from the source system."
+        },
+        {
+          "name": "received_quantity",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Additive."
+        },
+        {
+          "name": "received_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        },
+        {
+          "name": "batch_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "ETL batch identifier for this load."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "fact_inventory_movement",
+      "kind": "fact",
+      "description": "Grain: one row per stock movement. Same location resolution as fact_inventory_snapshot. supplier_key and employee_key are always -2.\n",
+      "materialization": "incremental",
+      "owner_project": "EATP-001",
+      "row_count": 15532894,
+      "last_loaded_at": "2026-07-29T22:51:43.206863-06:00",
+      "columns": [
+        {
+          "name": "inventory_movement_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "product_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_product. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "supplier_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Always -2 \u2014 not captured on a movement."
+        },
+        {
+          "name": "employee_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Always -2 \u2014 not captured on a movement."
+        },
+        {
+          "name": "store_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_store. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "warehouse_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_warehouse. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "currency_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_currency. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "movement_type",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "quantity",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Additive. Signed \u2014 positive for inbound movements, negative for outbound (transfers out, shrink, write-offs)."
+        },
+        {
+          "name": "movement_value_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        },
+        {
+          "name": "batch_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "ETL batch identifier for this load."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "fact_inventory_snapshot",
+      "kind": "fact",
+      "description": "Grain: one row per SKU, one location, one week. location_id resolves to a store or a warehouse \u2014 at most one of store_key/warehouse_key is ever real. supplier_key is always -2 (no primary-supplier attribute in the source).\n",
+      "materialization": "incremental",
+      "owner_project": "EATP-001",
+      "row_count": 9710807,
+      "last_loaded_at": "2026-07-29T22:51:46.486283-06:00",
+      "columns": [
+        {
+          "name": "inventory_snapshot_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "product_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_product. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "supplier_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Always -2 \u2014 the source has no primary-supplier attribute for a SKU."
+        },
+        {
+          "name": "store_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_store. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "warehouse_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_warehouse. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "currency_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_currency. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "on_hand_quantity",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Semi-additive \u2014 sums across product/location, not across time."
+        },
+        {
+          "name": "on_hand_value_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Additive. Derived as on_hand_quantity x average standard cost."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        },
+        {
+          "name": "batch_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "ETL batch identifier for this load."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "fact_promotion_coverage",
+      "kind": "fact",
+      "description": "Grain: one row per SKU, one store, one promotion, one day. Factless. Known gap: no promotion calendar exists in the source (see dim_promotion) \u2014 builds with the declared grain and zero rows.\n",
+      "materialization": "table",
+      "owner_project": "EATP-001",
+      "row_count": 0,
+      "last_loaded_at": null,
+      "columns": [
+        {
+          "name": "promotion_coverage_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "FK to dim_date. No rows to test relationships against yet."
+        },
+        {
+          "name": "product_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "FK to dim_product."
+        },
+        {
+          "name": "store_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "FK to dim_store."
+        },
+        {
+          "name": "promotion_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "FK to dim_promotion."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "fact_purchase_order_line",
+      "kind": "fact",
+      "description": "Grain: one row per PO line, updated in place through its lifecycle. Accumulating snapshot.\n",
+      "materialization": "incremental",
+      "owner_project": "EATP-001",
+      "row_count": 1195478,
+      "last_loaded_at": "2026-07-29T22:51:46.457387-06:00",
+      "columns": [
+        {
+          "name": "purchase_order_line_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "po_number",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Degenerate dimension: natural business document/line number from the source system."
+        },
+        {
+          "name": "line_number",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Degenerate dimension: natural line identifier from the source system."
+        },
+        {
+          "name": "order_date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_order_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "promised_date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_promised_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "receipt_date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_receipt_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "product_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_product. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "supplier_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_supplier. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "warehouse_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_warehouse. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "buyer_employee_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_buyer_employee. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "currency_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_currency. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "status",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "ordered_quantity",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Additive."
+        },
+        {
+          "name": "received_quantity",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "unit_cost_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "ordered_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Additive."
+        },
+        {
+          "name": "received_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        },
+        {
+          "name": "batch_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "ETL batch identifier for this load."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "fact_return_line",
+      "kind": "fact",
+      "description": "Grain: one row per returned line. Currency and country come from the original transaction.\n",
+      "materialization": "incremental",
+      "owner_project": "EATP-001",
+      "row_count": 78231,
+      "last_loaded_at": "2026-07-29T22:51:47.537687-06:00",
+      "columns": [
+        {
+          "name": "return_line_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "sales_line_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_sales_line. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "product_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_product. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "customer_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_customer. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "geography_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_geography. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "sales_channel_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_sales_channel. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "currency_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_currency. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "return_number",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Degenerate dimension: natural business document/line number from the source system."
+        },
+        {
+          "name": "original_sales_line_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key from the source system."
+        },
+        {
+          "name": "quantity_returned",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Additive."
+        },
+        {
+          "name": "refund_amount_local",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "refund_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "return_reason",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "disposition",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        },
+        {
+          "name": "batch_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "ETL batch identifier for this load."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "fact_sales_line",
+      "kind": "fact",
+      "description": "Grain: one row per line, per transaction, per store or fulfilment location, per day. The reference fact table \u2014 see docs/catalogs/conformed-dimensions.md.\n",
+      "materialization": "incremental",
+      "owner_project": "EATP-001",
+      "row_count": 4795205,
+      "last_loaded_at": "2026-07-29T22:51:50.859736-06:00",
+      "columns": [
+        {
+          "name": "sales_line_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "sales_transaction_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "FK to the parent transaction (fact_sales_transaction)."
+        },
+        {
+          "name": "date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "product_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_product. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "customer_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "-1 when the sale had no identified customer (~38% of lines by design)."
+        },
+        {
+          "name": "store_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "-2 for pure e-commerce lines."
+        },
+        {
+          "name": "warehouse_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Always -2 \u2014 the source captures no fulfilment warehouse on a sale."
+        },
+        {
+          "name": "employee_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Always -2 \u2014 the source captures no cashier/agent on a sale."
+        },
+        {
+          "name": "geography_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_geography. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "sales_channel_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_sales_channel. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "promotion_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "-1 (Unknown) when is_promotional, else -2. No promotion_id in the source."
+        },
+        {
+          "name": "currency_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_currency. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "transaction_number",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Degenerate dimension: natural transaction identifier from the source system."
+        },
+        {
+          "name": "line_number",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Degenerate dimension: natural line identifier from the source system."
+        },
+        {
+          "name": "sold_quantity",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Additive. Units sold."
+        },
+        {
+          "name": "gross_sales_amount_local",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Additive."
+        },
+        {
+          "name": "discount_amount_local",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Additive."
+        },
+        {
+          "name": "net_sales_amount_local",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Additive. Derived as gross - discount so the identity holds to the cent."
+        },
+        {
+          "name": "tax_amount_local",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Tax amount. Additive. In local (transaction) currency."
+        },
+        {
+          "name": "cost_amount_local",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Cost amount. Additive. In local (transaction) currency."
+        },
+        {
+          "name": "gross_sales_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Gross sales amount before discount. Additive. Converted to EUR."
+        },
+        {
+          "name": "discount_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Discount amount. Additive. Converted to EUR."
+        },
+        {
+          "name": "net_sales_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Net sales amount: gross_sales_amount - discount_amount. Additive. Converted to EUR."
+        },
+        {
+          "name": "tax_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Tax amount. Additive. Converted to EUR."
+        },
+        {
+          "name": "cost_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Additive. Derived from the SKU's average opening standard cost."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        },
+        {
+          "name": "batch_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "ETL batch identifier for this load."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "fact_sales_transaction",
+      "kind": "fact",
+      "description": "Grain: one row per receipt or order. Aggregated from fact_sales_line so currency conversion stays in exactly one place.\n",
+      "materialization": "incremental",
+      "owner_project": "EATP-001",
+      "row_count": 1042309,
+      "last_loaded_at": "2026-07-29T22:52:44.526063-06:00",
+      "columns": [
+        {
+          "name": "sales_transaction_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "customer_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_customer. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "store_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_store. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "geography_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_geography. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "sales_channel_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_sales_channel. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "currency_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_currency. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "transaction_number",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Degenerate dimension: natural transaction identifier from the source system."
+        },
+        {
+          "name": "line_count",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Number of sales lines on this transaction."
+        },
+        {
+          "name": "sold_quantity",
+          "data_type": "HUGEINT",
+          "is_nullable": true,
+          "description": "Quantity sold. Additive."
+        },
+        {
+          "name": "gross_sales_amount_local",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Gross sales amount before discount. Additive. In local (transaction) currency."
+        },
+        {
+          "name": "discount_amount_local",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Discount amount. Additive. In local (transaction) currency."
+        },
+        {
+          "name": "net_sales_amount_local",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Additive. Sum of the transaction's lines."
+        },
+        {
+          "name": "tax_amount_local",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Tax amount. Additive. In local (transaction) currency."
+        },
+        {
+          "name": "cost_amount_local",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Cost amount. Additive. In local (transaction) currency."
+        },
+        {
+          "name": "gross_sales_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Gross sales amount before discount. Additive. Converted to EUR."
+        },
+        {
+          "name": "discount_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Discount amount. Additive. Converted to EUR."
+        },
+        {
+          "name": "net_sales_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Net sales amount: gross_sales_amount - discount_amount. Additive. Converted to EUR."
+        },
+        {
+          "name": "tax_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Tax amount. Additive. Converted to EUR."
+        },
+        {
+          "name": "cost_amount_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Cost amount. Additive. Converted to EUR."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        },
+        {
+          "name": "batch_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "ETL batch identifier for this load."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "fact_service_case",
+      "kind": "fact",
+      "description": "Grain: one row per customer service case. Accumulating snapshot. product_key is always -2 \u2014 a case relates to a whole transaction, not a single SKU.\n",
+      "materialization": "incremental",
+      "owner_project": "EATP-001",
+      "row_count": 22028,
+      "last_loaded_at": "2026-07-29T22:51:32.089138-06:00",
+      "columns": [
+        {
+          "name": "service_case_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "opened_date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_opened_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "closed_date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_closed_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "product_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Always -2."
+        },
+        {
+          "name": "customer_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_customer. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "handling_employee_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_handling_employee. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "geography_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_geography. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "sales_channel_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "-1 for 'email' contacts \u2014 no match among the 6 canonical channels."
+        },
+        {
+          "name": "case_number",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Degenerate dimension: natural business document/line number from the source system."
+        },
+        {
+          "name": "related_transaction_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key from the source system."
+        },
+        {
+          "name": "case_type",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "status",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "reopen_count",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "satisfaction_score",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        },
+        {
+          "name": "batch_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "ETL batch identifier for this load."
+        }
+      ]
+    },
+    {
+      "schema": "core",
+      "name": "fact_shipment",
+      "kind": "fact",
+      "description": "Grain: one row per shipment leg. warehouse_key is the origin (always a warehouse in this source); destination resolves to exactly one of customer_key/store_key. product_key is always -2 \u2014 a leg can carry a mixed multi-SKU load.\n",
+      "materialization": "incremental",
+      "owner_project": "EATP-001",
+      "row_count": 141145,
+      "last_loaded_at": "2026-07-29T22:51:25.494422-06:00",
+      "columns": [
+        {
+          "name": "shipment_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Surrogate key."
+        },
+        {
+          "name": "dispatch_date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_dispatch_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "delivery_date_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Foreign key to dim_delivery_date. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "product_key",
+          "data_type": "INTEGER",
+          "is_nullable": true,
+          "description": "Always -2 \u2014 no single SKU applies at shipment-leg grain."
+        },
+        {
+          "name": "customer_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_customer. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "store_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_store. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "warehouse_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_warehouse. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "geography_key",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Foreign key to dim_geography. -1 (Unknown) or -2 (Not applicable) for special members."
+        },
+        {
+          "name": "shipment_number",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Degenerate dimension: natural business document/line number from the source system."
+        },
+        {
+          "name": "parent_shipment_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key from the source system."
+        },
+        {
+          "name": "leg_number",
+          "data_type": "BIGINT",
+          "is_nullable": true,
+          "description": "Degenerate dimension: natural business document/line number from the source system."
+        },
+        {
+          "name": "transaction_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key from the source system."
+        },
+        {
+          "name": "carrier_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Natural key from the source system."
+        },
+        {
+          "name": "origin_type",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "destination_type",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "status",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "weight_kg",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": ""
+        },
+        {
+          "name": "freight_cost_eur",
+          "data_type": "DOUBLE",
+          "is_nullable": true,
+          "description": "Additive."
+        },
+        {
+          "name": "loaded_at",
+          "data_type": "TIMESTAMP WITH TIME ZONE",
+          "is_nullable": true,
+          "description": "Timestamp this row was loaded by the pipeline."
+        },
+        {
+          "name": "source_system",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "Source system this row was loaded from."
+        },
+        {
+          "name": "batch_id",
+          "data_type": "VARCHAR",
+          "is_nullable": true,
+          "description": "ETL batch identifier for this load."
+        }
+      ]
+    }
+  ]
+}
