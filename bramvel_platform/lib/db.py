@@ -43,12 +43,16 @@ def get_postgres_engine(settings: Settings | None = None) -> Engine:
     return create_engine(get_postgres_dsn(settings))
 
 
-def get_duckdb_connection(settings: Settings | None = None) -> duckdb.DuckDBPyConnection:
+def get_duckdb_connection(
+    settings: Settings | None = None, read_only: bool = False
+) -> duckdb.DuckDBPyConnection:
     """A DuckDB connection at the configured warehouse path.
 
     Creates parent directories if needed; DuckDB creates the file itself.
+    `read_only=True` lets several consumers (e.g. the semantic layer API)
+    open the same warehouse file concurrently without taking its write lock.
     """
     settings = settings or get_settings()
     path = Path(settings.duckdb_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    return duckdb.connect(str(path))
+    return duckdb.connect(str(path), read_only=read_only)

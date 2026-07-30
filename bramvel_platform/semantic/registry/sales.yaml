@@ -1,0 +1,226 @@
+# Sales domain metrics. Formulas copied verbatim from docs/catalogs/kpi-catalog.md.
+# Schema: see bramvel_platform/semantic/engine/registry.py for the field reference.
+
+- name: gross_sales
+  display_name: Gross Sales
+  domain: sales
+  grain: any
+  status: available
+  type: base
+  terms:
+    - fact: fact_sales_line
+      expression: "SUM(gross_sales_amount_eur)"
+  notes: "Before discount, before tax."
+
+- name: discount
+  display_name: Discount
+  domain: sales
+  grain: any
+  status: available
+  type: base
+  terms:
+    - fact: fact_sales_line
+      expression: "SUM(discount_amount_eur)"
+  notes: "Includes promotional and loyalty discount."
+
+- name: net_sales
+  display_name: Net Sales
+  domain: sales
+  grain: any
+  status: available
+  type: base
+  terms:
+    - fact: fact_sales_line
+      expression: "SUM(net_sales_amount_eur)"
+  notes: "The headline revenue metric. Excludes tax."
+
+- name: units_sold
+  display_name: Units Sold
+  domain: sales
+  grain: any
+  status: available
+  type: base
+  terms:
+    - fact: fact_sales_line
+      expression: "SUM(sold_quantity)"
+  notes: >
+    Catalog note says "net of returns when the period includes them" — the
+    catalog's Formula column is nonetheless SUM(sold_quantity) exactly, so
+    that is what is implemented; returns are a separate metric (Return Rate %)
+    computed from fact_return_line, not netted into this one.
+
+- name: cost_of_goods_sold
+  display_name: Cost of Goods Sold
+  domain: sales
+  grain: any
+  status: available
+  type: base
+  terms:
+    - fact: fact_sales_line
+      expression: "SUM(cost_amount_eur)"
+  notes: "Standard cost at transaction date."
+
+- name: gross_profit
+  display_name: Gross Profit
+  domain: sales
+  grain: any
+  status: available
+  type: base
+  terms:
+    - fact: fact_sales_line
+      expression: "SUM(net_sales_amount_eur)"
+      sign: "+"
+    - fact: fact_sales_line
+      expression: "SUM(cost_amount_eur)"
+      sign: "-"
+  notes: "Net Sales - Cost of Goods Sold."
+
+- name: gross_margin_pct
+  display_name: Gross Margin %
+  domain: sales
+  grain: any
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_sales_line
+      expression: "SUM(net_sales_amount_eur)"
+      sign: "+"
+    - fact: fact_sales_line
+      expression: "SUM(cost_amount_eur)"
+      sign: "-"
+  denominator:
+    - fact: fact_sales_line
+      expression: "SUM(net_sales_amount_eur)"
+  notes: >
+    Non-additive. Gross Profit and Net Sales are each aggregated fresh at the
+    requested grain and only then divided, so line/store/country/total all
+    return the correct figure — never an average of pre-computed ratios.
+
+- name: transactions
+  display_name: Transactions
+  domain: sales
+  grain: any
+  status: available
+  type: base
+  terms:
+    - fact: fact_sales_line
+      expression: "COUNT(DISTINCT sales_transaction_key)"
+
+- name: average_ticket
+  display_name: Average Ticket
+  domain: sales
+  grain: any
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_sales_line
+      expression: "SUM(net_sales_amount_eur)"
+  denominator:
+    - fact: fact_sales_line
+      expression: "COUNT(DISTINCT sales_transaction_key)"
+
+- name: units_per_transaction
+  display_name: Units per Transaction
+  domain: sales
+  grain: any
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_sales_line
+      expression: "SUM(sold_quantity)"
+  denominator:
+    - fact: fact_sales_line
+      expression: "COUNT(DISTINCT sales_transaction_key)"
+
+- name: lines_per_transaction
+  display_name: Lines per Transaction
+  domain: sales
+  grain: any
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_sales_line
+      expression: "COUNT(sales_line_key)"
+  denominator:
+    - fact: fact_sales_line
+      expression: "COUNT(DISTINCT sales_transaction_key)"
+
+- name: discount_rate_pct
+  display_name: Discount Rate %
+  domain: sales
+  grain: any
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_sales_line
+      expression: "SUM(discount_amount_eur)"
+  denominator:
+    - fact: fact_sales_line
+      expression: "SUM(gross_sales_amount_eur)"
+
+- name: promotional_sales_share_pct
+  display_name: Promotional Sales Share %
+  domain: sales
+  grain: any
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_sales_line
+      expression: "SUM(net_sales_amount_eur) FILTER (WHERE promotion_key <> -2)"
+  denominator:
+    - fact: fact_sales_line
+      expression: "SUM(net_sales_amount_eur)"
+  notes: >
+    dim_promotion carries no real promotion rows (EATP-001 limitation) — every
+    promoted line has promotion_key = -1 (Unknown), never a real promotion
+    key. The ratio is still meaningful: it separates promoted from
+    non-promoted (-2) lines.
+
+- name: sales_growth_pct
+  display_name: Sales Growth %
+  domain: sales
+  grain: period
+  status: available
+  type: computed
+  computed: sales_growth_pct
+  notes: "(Net Sales - Net Sales PY) / NULLIF(Net Sales PY, 0). PY = same period, previous year."
+
+- name: like_for_like_sales_pct
+  display_name: Like-for-Like Sales %
+  domain: sales
+  grain: store, period
+  status: available
+  type: computed
+  computed: like_for_like_sales_pct
+  notes: >
+    Same as Sales Growth, restricted to stores open in both periods with no
+    format change. Store must have >= 365 days trading at period start:
+    dim_store.opened_date <= period_start - 365 days, and the store's
+    store_format version must not have changed between the two periods
+    (version_number stable over the window).
+
+- name: sales_per_sqm
+  display_name: Sales per m²
+  domain: sales
+  grain: store, period
+  status: blocked
+  blocked_reason: >
+    dim_store has no selling_area_sqm column. The physical table built by
+    EATP-001 carries store_key, store_id, store_format, country_code,
+    opened_date and SCD2 columns only — no selling-area attribute exists
+    anywhere in the warehouse. Adding it requires extending EATP-000's store
+    source and EATP-001's dim_store model; out of scope here.
+
+- name: return_rate_pct
+  display_name: Return Rate %
+  domain: sales
+  grain: any
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_return_line
+      expression: "SUM(quantity_returned)"
+  denominator:
+    - fact: fact_sales_line
+      expression: "SUM(sold_quantity)"
+  notes: "Cross-fact ratio: fact_return_line joined to fact_sales_line only through shared dimensions (product, date, geography, ...), not a direct key."

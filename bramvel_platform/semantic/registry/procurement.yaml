@@ -1,0 +1,125 @@
+# Procurement domain metrics. Formulas copied verbatim from docs/catalogs/kpi-catalog.md.
+
+- name: purchase_spend
+  display_name: Purchase Spend
+  domain: procurement
+  grain: any
+  status: available
+  type: base
+  terms:
+    - fact: fact_purchase_order_line
+      expression: "SUM(received_amount_eur)"
+  notes: "Received quantity x unit cost — received_amount_eur already carries this."
+
+- name: purchase_orders
+  display_name: Purchase Orders
+  domain: procurement
+  grain: any
+  status: available
+  type: base
+  terms:
+    - fact: fact_purchase_order_line
+      expression: "COUNT(DISTINCT po_number)"
+
+- name: otif_pct
+  display_name: OTIF %
+  domain: procurement
+  grain: period
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_purchase_order_line
+      expression: >
+        COUNT(*) FILTER (
+          WHERE receipt_date_key <= promised_date_key
+          AND received_quantity >= 0.98 * ordered_quantity
+        )
+  denominator:
+    - fact: fact_purchase_order_line
+      expression: "COUNT(*)"
+  notes: >
+    On time = receipt <= promised date; in full = >= 98% of ordered qty.
+    date_key is yyyymmdd, so integer <= comparison preserves chronological
+    order without a date join.
+
+- name: on_time_delivery_pct
+  display_name: On-Time Delivery %
+  domain: procurement
+  grain: period
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_purchase_order_line
+      expression: "COUNT(*) FILTER (WHERE receipt_date_key <= promised_date_key)"
+  denominator:
+    - fact: fact_purchase_order_line
+      expression: "COUNT(*)"
+
+- name: fill_rate_pct
+  display_name: Fill Rate %
+  domain: procurement
+  grain: period
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_purchase_order_line
+      expression: "SUM(received_quantity)"
+  denominator:
+    - fact: fact_purchase_order_line
+      expression: "SUM(ordered_quantity)"
+
+- name: supplier_lead_time
+  display_name: Supplier Lead Time
+  domain: procurement
+  grain: supplier, period
+  status: available
+  type: base
+  requires_dims:
+    - alias: order_date
+      dim: dim_date
+      fk: order_date_key
+    - alias: receipt_date
+      dim: dim_date
+      fk: receipt_date_key
+  terms:
+    - fact: fact_purchase_order_line
+      expression: "AVG(date_diff('day', order_date.calendar_date, receipt_date.calendar_date))"
+  notes: "AVG(receipt_date - order_date) in days."
+
+- name: lead_time_variability
+  display_name: Lead Time Variability
+  domain: procurement
+  grain: supplier, period
+  status: available
+  type: base
+  requires_dims:
+    - alias: order_date
+      dim: dim_date
+      fk: order_date_key
+    - alias: receipt_date
+      dim: dim_date
+      fk: receipt_date_key
+  terms:
+    - fact: fact_purchase_order_line
+      expression: "STDDEV(date_diff('day', order_date.calendar_date, receipt_date.calendar_date))"
+  notes: "STDDEV(receipt_date - order_date)."
+
+- name: purchase_price_variance
+  display_name: Purchase Price Variance
+  domain: procurement
+  grain: any
+  status: blocked
+  blocked_reason: >
+    Formula needs actual_unit_cost and standard_unit_cost as separate
+    figures. fact_purchase_order_line stores a single unit_cost_eur — the
+    warehouse keeps no standard-cost baseline for procurement (dim_product's
+    base_price_eur is a selling price, not a procurement standard cost).
+
+- name: supplier_concentration_pct
+  display_name: Supplier Concentration %
+  domain: procurement
+  grain: period
+  status: available
+  type: computed
+  computed: supplier_concentration_pct
+  notes: "Purchase Spend for top 10 suppliers / NULLIF(total Purchase Spend, 0)."

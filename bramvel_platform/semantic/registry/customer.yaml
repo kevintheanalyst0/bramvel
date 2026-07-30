@@ -1,0 +1,86 @@
+# Customer domain metrics. Formulas copied verbatim from docs/catalogs/kpi-catalog.md.
+# "Customer" is always an identified customer: customer_key = -1 is excluded
+# from every metric here (kpi-catalog contested-definitions table).
+
+- name: active_customers
+  display_name: Active Customers
+  domain: customer
+  grain: period
+  status: available
+  type: computed
+  computed: active_customers
+  notes: "COUNT(DISTINCT customer_key) with a purchase in the last 90 days, excluding -1. The 90-day window is trailing from the query period's end date."
+
+- name: identification_rate_pct
+  display_name: Identification Rate %
+  domain: customer
+  grain: period
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_sales_line
+      expression: "COUNT(DISTINCT sales_transaction_key) FILTER (WHERE customer_key <> -1)"
+  denominator:
+    - fact: fact_sales_line
+      expression: "COUNT(DISTINCT sales_transaction_key)"
+
+- name: purchase_frequency
+  display_name: Purchase Frequency
+  domain: customer
+  grain: period
+  status: available
+  type: computed
+  computed: purchase_frequency
+  notes: "Transactions / NULLIF(Active Customers, 0). Identified only."
+
+- name: average_customer_value
+  display_name: Average Customer Value
+  domain: customer
+  grain: period
+  status: available
+  type: computed
+  computed: average_customer_value
+  notes: "Net Sales identified / NULLIF(Active Customers, 0)."
+
+- name: retention_rate_pct
+  display_name: Retention Rate %
+  domain: customer
+  grain: period
+  status: available
+  type: computed
+  computed: retention_rate_pct
+  notes: "Customers active in both period and prior period / customers active in prior period."
+
+- name: churn_rate_pct
+  display_name: Churn Rate %
+  domain: customer
+  grain: period
+  status: available
+  type: computed
+  computed: churn_rate_pct
+  notes: "1 - Retention Rate."
+
+- name: customer_lifetime_value
+  display_name: Customer Lifetime Value
+  domain: customer
+  grain: customer
+  status: blocked
+  blocked_reason: >
+    Average Customer Value x Purchase Frequency x Expected Lifespan (years)
+    x Gross Margin %. "Expected Lifespan (years)" is a business parameter
+    that must come from docs/business/parameters.md per the hard rule against
+    inventing business figures — parameters.md has no such figure. The
+    catalog itself calls this "a simple model" pending EATP-012's refined
+    version; this one additionally needs a parameter that does not yet exist.
+
+- name: recency
+  display_name: Recency
+  domain: customer
+  grain: customer
+  status: available
+  type: computed
+  computed: recency
+  notes: >
+    DATEDIFF('day', last_purchase_date, current_date) per customer. Grain is
+    Customer, not an aggregate — returns one row per identified customer,
+    not a single scalar.

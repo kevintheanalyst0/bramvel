@@ -1,0 +1,139 @@
+# Inventory domain metrics. Formulas copied verbatim from docs/catalogs/kpi-catalog.md.
+
+- name: on_hand_units
+  display_name: On-Hand Units
+  domain: inventory
+  grain: sku-location
+  status: available
+  type: base
+  semi_additive: true
+  snapshot_key: date_key
+  terms:
+    - fact: fact_inventory_snapshot
+      expression: "SUM(on_hand_quantity)"
+      snapshot: latest
+  notes: "Semi-additive: never sum across time. Resolves to the latest snapshot date_key within the requested period, per group."
+
+- name: inventory_value
+  display_name: Inventory Value
+  domain: inventory
+  grain: sku-location
+  status: available
+  type: base
+  semi_additive: true
+  snapshot_key: date_key
+  terms:
+    - fact: fact_inventory_snapshot
+      expression: "SUM(on_hand_value_eur)"
+      snapshot: latest
+  notes: "Semi-additive."
+
+- name: average_inventory_value
+  display_name: Average Inventory Value
+  domain: inventory
+  grain: period
+  status: available
+  type: computed
+  computed: average_inventory_value
+  notes: >
+    AVG(Inventory Value) across snapshots in period. Computed as: sum
+    on_hand_value_eur per snapshot date (+ requested dims), then average
+    across the distinct snapshot dates in the period — not a row-wise AVG,
+    which would average per SKU-location rather than per snapshot total.
+
+- name: inventory_turnover
+  display_name: Inventory Turnover
+  domain: inventory
+  grain: period
+  status: available
+  type: computed
+  computed: inventory_turnover
+  notes: "Cost of Goods Sold / NULLIF(Average Inventory Value, 0), annualised by scaling to 365 days."
+
+- name: days_of_inventory
+  display_name: Days of Inventory
+  domain: inventory
+  grain: period
+  status: available
+  type: computed
+  computed: days_of_inventory
+  notes: "365 / NULLIF(Inventory Turnover, 0)."
+
+- name: stockout_rate_pct
+  display_name: Stockout Rate %
+  domain: inventory
+  grain: period
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_inventory_snapshot
+      expression: "COUNT(*) FILTER (WHERE on_hand_quantity = 0)"
+  denominator:
+    - fact: fact_inventory_snapshot
+      expression: "COUNT(*)"
+  notes: >
+    "Only active assortment" per the catalog note. There is no separate
+    active-assortment flag in dim_product or fact_inventory_snapshot, so
+    every SKU-location-snapshot row present is treated as active assortment —
+    the only definition the physical model supports. Approximated at the
+    weekly snapshot grain the warehouse stores, not SKU-location-day.
+
+- name: in_stock_rate_pct
+  display_name: In-Stock Rate %
+  domain: inventory
+  grain: period
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_inventory_snapshot
+      expression: "COUNT(*) FILTER (WHERE on_hand_quantity <> 0)"
+  denominator:
+    - fact: fact_inventory_snapshot
+      expression: "COUNT(*)"
+  notes: "1 - Stockout Rate, computed directly rather than as a subtraction of two queries."
+
+- name: excess_inventory_value
+  display_name: Excess Inventory Value
+  domain: inventory
+  grain: sku-location
+  status: available
+  type: computed
+  computed: excess_inventory_value
+  notes: >
+    Inventory Value WHERE days_of_supply > 90. days_of_supply is not a stored
+    column; computed as latest on_hand_quantity / average daily units sold
+    for that SKU over the trailing 90 days ending at the snapshot date.
+
+- name: shrinkage_pct
+  display_name: Shrinkage %
+  domain: inventory
+  grain: any
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_inventory_movement
+      expression: "-SUM(movement_value_eur) FILTER (WHERE movement_type = 'SHRINK')"
+  denominator:
+    - fact: fact_sales_line
+      expression: "SUM(net_sales_amount_eur)"
+  notes: >
+    From fact_inventory_movement, type SHRINK. movement_value_eur is stored
+    negative for SHRINK rows (it depletes inventory value); negated here so
+    the ratio is positive.
+
+- name: sell_through_pct
+  display_name: Sell-Through %
+  domain: inventory
+  grain: sku, period
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_sales_line
+      expression: "SUM(sold_quantity)"
+  denominator:
+    - fact: fact_sales_line
+      expression: "SUM(sold_quantity)"
+    - fact: fact_inventory_snapshot
+      expression: "SUM(on_hand_quantity)"
+      snapshot: latest
+  notes: "Units Sold / NULLIF(Units Sold + On-Hand Units, 0). The On-Hand term uses the latest snapshot in period, consistent with its semi-additive definition."

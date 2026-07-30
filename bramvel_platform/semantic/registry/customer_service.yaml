@@ -1,0 +1,61 @@
+# Customer Service domain metrics. Formulas copied verbatim from docs/catalogs/kpi-catalog.md.
+
+- name: cases
+  display_name: Cases
+  domain: customer_service
+  grain: any
+  status: available
+  type: base
+  terms:
+    - fact: fact_service_case
+      expression: "COUNT(DISTINCT service_case_key)"
+
+- name: first_contact_resolution_pct
+  display_name: First Contact Resolution %
+  domain: customer_service
+  grain: period
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_service_case
+      expression: "COUNT(*) FILTER (WHERE status = 'CLOSED' AND reopen_count = 0)"
+  denominator:
+    - fact: fact_service_case
+      expression: "COUNT(*) FILTER (WHERE status = 'CLOSED')"
+  notes: "Cases closed at first contact / total cases. 'Closed at first contact' = closed with reopen_count = 0."
+
+- name: average_resolution_time
+  display_name: Average Resolution Time
+  domain: customer_service
+  grain: period
+  status: available
+  type: base
+  requires_dims:
+    - alias: opened_date
+      dim: dim_date
+      fk: opened_date_key
+    - alias: closed_date
+      dim: dim_date
+      fk: closed_date_key
+  terms:
+    - fact: fact_service_case
+      expression: "AVG(date_diff('day', opened_date.calendar_date, closed_date.calendar_date)) FILTER (WHERE status = 'CLOSED') * 24"
+  notes: >
+    AVG(closed_at - opened_at) in hours, closed cases only. fact_service_case
+    stores day-grain date keys, not timestamps, so this is a day-grain
+    approximation (days x 24) rather than a true intra-day hour figure — the
+    warehouse records no case timestamps.
+
+- name: cases_per_1000_transactions
+  display_name: Cases per 1,000 Transactions
+  domain: customer_service
+  grain: period
+  status: available
+  type: ratio
+  numerator:
+    - fact: fact_service_case
+      expression: "COUNT(DISTINCT service_case_key) * 1000"
+  denominator:
+    - fact: fact_sales_line
+      expression: "COUNT(DISTINCT sales_transaction_key)"
+  notes: "Cross-fact ratio: fact_service_case joined to fact_sales_line only through shared dimensions, not a direct key."

@@ -1,0 +1,481 @@
+"""Metrics that don't reduce to a single grouped SUM/ratio query: period-over-
+period comparisons, snapshot-diffing, top-N concentration and per-customer
+listings. Each function's docstring repeats the exact kpi-catalog formula it
+implements.
+
+Every function has signature (con, request, registry) -> list[dict], the
+same shape resolver.resolve() returns for base/ratio metrics.
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+import duckdb
+
+from bramvel_platform.semantic.engine.builder import QueryRequest
+from bramvel_platform.semantic.engine.schema import (
+    DIMENSION_TABLES,
+    FACT_DIMENSIONS,
+    dim_key_column,
+)
+
+
+def _date_key(d: date) -> int:
+    return int(d.strftime("%Y%m%d"))
+
+
+def _parse(iso_date: str) -> date:
+    return date.fromisoformat(iso_date)
+
+
+def _shift_years(d: date, years: int) -> date:
+    try:
+        return d.replace(year=d.year + years)
+    except ValueError:  # Feb 29 on a non-leap target year
+        return d.replace(year=d.year + years, day=28)
+
+
+def _dim_joins(fact: str, dimensions: list[str]) -> tuple[str, list[str], list[str]]:
+    """(join SQL, GROUP BY column aliases, SELECT dimension expressions) for
+    plain "<dim>.<column>" GROUP BY dimensions on a single fact.
+    """
+    available = FACT_DIMENSIONS.get(fact, {})
+    joins, group_cols, select_exprs = [], [], []
+    for spec in dimensions:
+        dim, column = spec.split(".", 1)
+        fk = available.get(dim)
+        if fk is None:
+            continue
+        table = DIMENSION_TABLES[dim]
+        pk = dim_key_column(table.removeprefix("dim_"))
+        joins.append(f"LEFT JOIN core.{table} AS {dim} ON f.{fk} = {dim}.{pk}")
+        col_alias = f"{dim}_{column}"
+        group_cols.append(col_alias)
+        select_exprs.append(f"{dim}.{column} AS {col_alias}")
+    return "\n".join(joins), group_cols, select_exprs
+
+
+def _rows(con: duckdb.DuckDBPyConnection, sql: str) -> list[dict]:
+    cur = con.execute(sql)
+    columns = [d[0] for d in cur.description]
+    return [dict(zip(columns, row, strict=True)) for row in cur.fetchall()]
+
+
+def _net_sales_by_group(
+    con: duckdb.DuckDBPyConnection,
+    dimensions: list[str],
+    start_key: int,
+    end_key: int,
+    extra_where: str = "",
+) -> dict[tuple, float]:
+    join_sql, group_cols, select_exprs = _dim_joins("fact_sales_line", dimensions)
+    select_cols = ", ".join([*select_exprs, "SUM(net_sales_amount_eur) AS net_sales"])
+    group_by = f"GROUP BY {', '.join(group_cols)}" if group_cols else ""
+    where = f"WHERE f.date_key BETWEEN {start_key} AND {end_key} {extra_where}"
+    sql = f"SELECT {select_cols} FROM core.fact_sales_line AS f {join_sql} {where} {group_by}"
+    result = {}
+    for row in _rows(con, sql):
+        key = tuple(row[c] for c in group_cols)
+        result[key] = row["net_sales"] or 0.0
+    return result, group_cols
+
+
+def sales_growth_pct(
+    con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
+) -> list[dict]:
+    """(Net Sales - Net Sales PY) / NULLIF(Net Sales PY, 0). PY = same period, previous year."""
+    start, end = _parse(request.period_start), _parse(request.period_end)
+    py_start, py_end = _shift_years(start, -1), _shift_years(end, -1)
+
+    current, group_cols = _net_sales_by_group(
+        con, request.dimensions, _date_key(start), _date_key(end)
+    )
+    prior, _ = _net_sales_by_group(con, request.dimensions, _date_key(py_start), _date_key(py_end))
+
+    rows = []
+    for key in set(current) | set(prior):
+        cur_val = current.get(key, 0.0)
+        py_val = prior.get(key, 0.0)
+        growth = (cur_val - py_val) / py_val if py_val else None
+        row = dict(zip(group_cols, key, strict=True))
+        row["sales_growth_pct"] = growth
+        rows.append(row)
+    return rows
+
+
+def like_for_like_sales_pct(
+    con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
+) -> list[dict]:
+    """Sales Growth %, restricted to stores open >= 365 days at period start
+    with no format change between the two periods (dim_store SCD2 version
+    stable across both dates).
+    """
+    start = _parse(request.period_start)
+    threshold = start - timedelta(days=365)
+    eligible_sql = f"""
+        SELECT DISTINCT s1.store_key
+        FROM core.dim_store AS s1
+        WHERE s1.opened_date <= DATE '{threshold.isoformat()}'
+        AND s1.valid_from <= DATE '{start.isoformat()}'
+        AND s1.valid_to > DATE '{start.isoformat()}'
+        AND EXISTS (
+            SELECT 1 FROM core.dim_store AS s2
+            WHERE s2.store_id = s1.store_id
+            AND s2.store_format = s1.store_format
+            AND s2.valid_from <= DATE '{_parse(request.period_end).isoformat()}'
+            AND s2.valid_to > DATE '{_parse(request.period_end).isoformat()}'
+        )
+    """
+    eligible_stores = {row["store_key"] for row in _rows(con, eligible_sql)}
+    if not eligible_stores:
+        return []
+
+    dimensions = (
+        request.dimensions
+        if "store.store_key" in request.dimensions
+        else [*request.dimensions, "store.store_key"]
+    )
+    store_filter = f"AND store.store_key IN ({','.join(str(k) for k in eligible_stores)})"
+
+    start_d, end_d = _parse(request.period_start), _parse(request.period_end)
+    py_start, py_end = _shift_years(start_d, -1), _shift_years(end_d, -1)
+    current, group_cols = _net_sales_by_group(
+        con, dimensions, _date_key(start_d), _date_key(end_d), store_filter
+    )
+    prior, _ = _net_sales_by_group(
+        con, dimensions, _date_key(py_start), _date_key(py_end), store_filter
+    )
+
+    rows = []
+    for key in set(current) | set(prior):
+        cur_val, py_val = current.get(key, 0.0), prior.get(key, 0.0)
+        growth = (cur_val - py_val) / py_val if py_val else None
+        row = dict(zip(group_cols, key, strict=True))
+        row["like_for_like_sales_pct"] = growth
+        rows.append(row)
+    return rows
+
+
+def average_inventory_value(
+    con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
+) -> list[dict]:
+    """AVG(Inventory Value) across snapshots in period — averaged across
+    snapshot dates, not row-wise across SKU-locations.
+    """
+    join_sql, group_cols, select_exprs = _dim_joins("fact_inventory_snapshot", request.dimensions)
+    start_key = _date_key(_parse(request.period_start))
+    end_key = _date_key(_parse(request.period_end))
+    per_snapshot_cols = ", ".join(
+        [*select_exprs, "f.date_key", "SUM(f.on_hand_value_eur) AS snapshot_value"]
+    )
+    per_snapshot_group = ", ".join([*group_cols, "f.date_key"])
+    sql = f"""
+        WITH per_snapshot AS (
+            SELECT {per_snapshot_cols}
+            FROM core.fact_inventory_snapshot AS f
+            {join_sql}
+            WHERE f.date_key BETWEEN {start_key} AND {end_key}
+            GROUP BY {per_snapshot_group}
+        )
+        SELECT {", ".join(group_cols) + ", " if group_cols else ""}AVG(snapshot_value) AS average_inventory_value
+        FROM per_snapshot
+        {f"GROUP BY {', '.join(group_cols)}" if group_cols else ""}
+    """
+    return _rows(con, sql)
+
+
+def _cogs_by_group(con, dimensions: list[str], start_key: int, end_key: int) -> dict[tuple, float]:
+    join_sql, group_cols, select_exprs = _dim_joins("fact_sales_line", dimensions)
+    select_cols = ", ".join([*select_exprs, "SUM(cost_amount_eur) AS cogs"])
+    group_by = f"GROUP BY {', '.join(group_cols)}" if group_cols else ""
+    sql = f"""
+        SELECT {select_cols} FROM core.fact_sales_line AS f {join_sql}
+        WHERE f.date_key BETWEEN {start_key} AND {end_key} {group_by}
+    """
+    return {
+        tuple(row[c] for c in group_cols): row["cogs"] or 0.0 for row in _rows(con, sql)
+    }, group_cols
+
+
+def inventory_turnover(
+    con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
+) -> list[dict]:
+    """Cost of Goods Sold / NULLIF(Average Inventory Value, 0), annualised by
+    scaling COGS to 365 days.
+    """
+    start, end = _parse(request.period_start), _parse(request.period_end)
+    days_in_period = (end - start).days + 1
+    inv_rows = average_inventory_value(con, request, registry)
+    cogs_by_group, group_cols = _cogs_by_group(
+        con, request.dimensions, _date_key(start), _date_key(end)
+    )
+
+    rows = []
+    for inv_row in inv_rows:
+        key = tuple(inv_row[c] for c in group_cols)
+        avg_inv = inv_row["average_inventory_value"]
+        cogs_annualised = (cogs_by_group.get(key, 0.0)) * (365 / days_in_period)
+        turnover = cogs_annualised / avg_inv if avg_inv else None
+        row = dict(inv_row)
+        del row["average_inventory_value"]
+        row["inventory_turnover"] = turnover
+        rows.append(row)
+    return rows
+
+
+def days_of_inventory(
+    con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
+) -> list[dict]:
+    """365 / NULLIF(Inventory Turnover, 0)."""
+    rows = inventory_turnover(con, request, registry)
+    out = []
+    for row in rows:
+        turnover = row["inventory_turnover"]
+        new_row = {k: v for k, v in row.items() if k != "inventory_turnover"}
+        new_row["days_of_inventory"] = (365 / turnover) if turnover else None
+        out.append(new_row)
+    return out
+
+
+def excess_inventory_value(
+    con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
+) -> list[dict]:
+    """Inventory Value WHERE days_of_supply > 90. days_of_supply is derived
+    (not stored) as latest on_hand_quantity / average daily units sold over
+    the trailing 90 days ending at the snapshot date, per product-location.
+    """
+    end = _parse(request.period_end or request.period_start)
+    end_key = _date_key(end)
+    lookback_key = _date_key(end - timedelta(days=90))
+    sql = f"""
+        WITH latest_snapshot AS (
+            SELECT product_key, store_key, warehouse_key, on_hand_quantity, on_hand_value_eur
+            FROM core.fact_inventory_snapshot
+            WHERE date_key = (SELECT MAX(date_key) FROM core.fact_inventory_snapshot WHERE date_key <= {end_key})
+        ),
+        daily_usage AS (
+            SELECT product_key, store_key, SUM(sold_quantity) / 90.0 AS avg_daily_units
+            FROM core.fact_sales_line
+            WHERE date_key BETWEEN {lookback_key} AND {end_key}
+            GROUP BY product_key, store_key
+        )
+        SELECT SUM(ls.on_hand_value_eur) AS excess_inventory_value
+        FROM latest_snapshot AS ls
+        LEFT JOIN daily_usage AS du ON ls.product_key = du.product_key AND ls.store_key = du.store_key
+        WHERE ls.on_hand_quantity / NULLIF(du.avg_daily_units, 0) > 90
+    """
+    return _rows(con, sql)
+
+
+def supplier_concentration_pct(
+    con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
+) -> list[dict]:
+    """Purchase Spend for top 10 suppliers / NULLIF(total Purchase Spend, 0)."""
+    start_key = _date_key(_parse(request.period_start))
+    end_key = _date_key(_parse(request.period_end))
+    sql = f"""
+        WITH spend_by_supplier AS (
+            SELECT supplier_key, SUM(received_amount_eur) AS spend
+            FROM core.fact_purchase_order_line
+            WHERE order_date_key BETWEEN {start_key} AND {end_key}
+            GROUP BY supplier_key
+        ),
+        ranked AS (
+            SELECT spend, ROW_NUMBER() OVER (ORDER BY spend DESC) AS rnk
+            FROM spend_by_supplier
+        )
+        SELECT
+            SUM(spend) FILTER (WHERE rnk <= 10) / NULLIF(SUM(spend), 0) AS supplier_concentration_pct
+        FROM ranked
+    """
+    return _rows(con, sql)
+
+
+def _active_customers_key_set(con, start_key: int, end_key: int) -> set:
+    sql = f"""
+        SELECT DISTINCT customer_key FROM core.fact_sales_transaction
+        WHERE date_key BETWEEN {start_key} AND {end_key} AND customer_key <> -1
+    """
+    return {row["customer_key"] for row in _rows(con, sql)}
+
+
+def active_customers(
+    con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
+) -> list[dict]:
+    """COUNT(DISTINCT customer_key) with a purchase in the last 90 days,
+    excluding -1. The 90-day window trails from the query period's end date.
+    """
+    end = _parse(request.period_end)
+    start_key = _date_key(end - timedelta(days=90))
+    end_key = _date_key(end)
+    return [{"active_customers": len(_active_customers_key_set(con, start_key, end_key))}]
+
+
+def purchase_frequency(
+    con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
+) -> list[dict]:
+    """Transactions / NULLIF(Active Customers, 0). Identified only."""
+    end = _parse(request.period_end)
+    start_key = _date_key(end - timedelta(days=90))
+    end_key = _date_key(end)
+    active = len(_active_customers_key_set(con, start_key, end_key))
+    txn_sql = f"""
+        SELECT COUNT(DISTINCT sales_transaction_key) AS transactions
+        FROM core.fact_sales_line
+        WHERE date_key BETWEEN {start_key} AND {end_key} AND customer_key <> -1
+    """
+    transactions = _rows(con, txn_sql)[0]["transactions"]
+    return [{"purchase_frequency": (transactions / active) if active else None}]
+
+
+def average_customer_value(
+    con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
+) -> list[dict]:
+    """Net Sales identified / NULLIF(Active Customers, 0)."""
+    end = _parse(request.period_end)
+    start_key = _date_key(end - timedelta(days=90))
+    end_key = _date_key(end)
+    active = len(_active_customers_key_set(con, start_key, end_key))
+    sales_sql = f"""
+        SELECT SUM(net_sales_amount_eur) AS net_sales
+        FROM core.fact_sales_line
+        WHERE date_key BETWEEN {start_key} AND {end_key} AND customer_key <> -1
+    """
+    net_sales = _rows(con, sales_sql)[0]["net_sales"] or 0.0
+    return [{"average_customer_value": (net_sales / active) if active else None}]
+
+
+def retention_rate_pct(
+    con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
+) -> list[dict]:
+    """Customers active in both period and prior period / customers active in prior period."""
+    end = _parse(request.period_end)
+    prior_end = _parse(request.period_start) - timedelta(days=1)
+
+    current = _active_customers_key_set(con, _date_key(end - timedelta(days=90)), _date_key(end))
+    prior = _active_customers_key_set(
+        con, _date_key(prior_end - timedelta(days=90)), _date_key(prior_end)
+    )
+    retained = current & prior
+    return [{"retention_rate_pct": (len(retained) / len(prior)) if prior else None}]
+
+
+def churn_rate_pct(
+    con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
+) -> list[dict]:
+    """1 - Retention Rate."""
+    retention = retention_rate_pct(con, request, registry)[0]["retention_rate_pct"]
+    return [{"churn_rate_pct": (1 - retention) if retention is not None else None}]
+
+
+def recency(con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict) -> list[dict]:
+    """DATEDIFF('day', last_purchase_date, current_date) per identified customer."""
+    as_of = request.period_end or date.today().isoformat()
+    as_of_key = _date_key(_parse(as_of))
+    sql = f"""
+        SELECT
+            t.customer_key,
+            {as_of_key} - MAX(d.date_key) AS recency_days
+        FROM core.fact_sales_transaction AS t
+        JOIN core.dim_date AS d ON t.date_key = d.date_key
+        WHERE t.customer_key <> -1 AND t.date_key <= {as_of_key}
+        GROUP BY t.customer_key
+    """
+    return _rows(con, sql)
+
+
+def turnover_rate_pct(
+    con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
+) -> list[dict]:
+    """Leavers in period / NULLIF(Average Headcount, 0), annualised for
+    periods under a year. A leaver is an employee_key present in the last
+    snapshot before the period but absent from every snapshot in the period.
+    """
+    start_key = _date_key(_parse(request.period_start))
+    end_key = _date_key(_parse(request.period_end))
+    sql = f"""
+        WITH before_period AS (
+            SELECT DISTINCT employee_key FROM core.fact_employee_snapshot
+            WHERE date_key = (SELECT MAX(date_key) FROM core.fact_employee_snapshot WHERE date_key < {start_key})
+        ),
+        during_period AS (
+            SELECT DISTINCT employee_key FROM core.fact_employee_snapshot
+            WHERE date_key BETWEEN {start_key} AND {end_key}
+        ),
+        snapshot_dates AS (
+            SELECT DISTINCT date_key FROM core.fact_employee_snapshot
+            WHERE date_key BETWEEN {start_key} AND {end_key}
+        ),
+        headcount_per_snapshot AS (
+            SELECT date_key, COUNT(DISTINCT employee_key) AS headcount
+            FROM core.fact_employee_snapshot
+            WHERE date_key IN (SELECT date_key FROM snapshot_dates)
+            GROUP BY date_key
+        )
+        SELECT
+            (SELECT COUNT(*) FROM before_period WHERE employee_key NOT IN (SELECT employee_key FROM during_period))
+                AS leavers,
+            (SELECT AVG(headcount) FROM headcount_per_snapshot) AS average_headcount
+    """
+    row = _rows(con, sql)[0]
+    leavers, avg_headcount = row["leavers"], row["average_headcount"]
+    period_days = (_parse(request.period_end) - _parse(request.period_start)).days + 1
+    annualisation = 365 / period_days
+    rate = (leavers / avg_headcount) * annualisation if avg_headcount else None
+    return [{"turnover_rate_pct": rate}]
+
+
+def ebitda(con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict) -> list[dict]:
+    """Gross Profit - Operating Expenses. Excludes depreciation/amortisation."""
+    start_key = _date_key(_parse(request.period_start))
+    end_key = _date_key(_parse(request.period_end))
+    sql = f"""
+        WITH gross_profit AS (
+            SELECT SUM(net_sales_amount_eur) - SUM(cost_amount_eur) AS value
+            FROM core.fact_sales_line WHERE date_key BETWEEN {start_key} AND {end_key}
+        ),
+        opex AS (
+            SELECT SUM(debit_amount_eur) - SUM(credit_amount_eur) AS value
+            FROM core.fact_gl_entry
+            WHERE account_type = 'OPEX' AND date_key BETWEEN {start_key} AND {end_key}
+        )
+        SELECT (SELECT value FROM gross_profit) - (SELECT value FROM opex) AS ebitda
+    """
+    return _rows(con, sql)
+
+
+def ebitda_margin_pct(
+    con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
+) -> list[dict]:
+    """EBITDA / NULLIF(Revenue, 0)."""
+    ebitda_value = ebitda(con, request, registry)[0]["ebitda"]
+    start_key = _date_key(_parse(request.period_start))
+    end_key = _date_key(_parse(request.period_end))
+    revenue = _rows(
+        con,
+        f"SELECT SUM(net_sales_amount_eur) AS revenue FROM core.fact_sales_line WHERE date_key BETWEEN {start_key} AND {end_key}",
+    )[0]["revenue"]
+    return [{"ebitda_margin_pct": (ebitda_value / revenue) if revenue else None}]
+
+
+def days_payable_outstanding(
+    con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
+) -> list[dict]:
+    """Accounts Payable / NULLIF(Cost of Goods Sold, 0) * 365. Accounts
+    Payable = open (unpaid) invoice_amount_eur as of the period end.
+    """
+    end_key = _date_key(_parse(request.period_end))
+    start_key = _date_key(_parse(request.period_start))
+    ap_sql = f"""
+        SELECT SUM(invoice_amount_eur) AS ap
+        FROM core.fact_ap_invoice
+        WHERE payment_status = 'OPEN' AND invoice_date_key <= {end_key}
+    """
+    ap = _rows(con, ap_sql)[0]["ap"] or 0.0
+    cogs_sql = f"""
+        SELECT SUM(cost_amount_eur) AS cogs FROM core.fact_sales_line
+        WHERE date_key BETWEEN {start_key} AND {end_key}
+    """
+    cogs = _rows(con, cogs_sql)[0]["cogs"]
+    return [{"days_payable_outstanding": (ap / cogs * 365) if cogs else None}]
