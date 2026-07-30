@@ -12,6 +12,7 @@
 | ADR-008 | The semantic layer owns metric definitions | Accepted |
 | ADR-009 | Charter-driven context loading | Accepted |
 | ADR-010 | numpy and Faker for synthetic data generation | Accepted |
+| ADR-011 | Adopt a unified visual identity and per-project visualization strategy | Accepted |
 
 ## Rules
 

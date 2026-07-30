@@ -1,0 +1,14 @@
+{
+  "name": "Bramvel Dark",
+  "dataColors": ["#4C7EFF", "#2FBF9E", "#F0A24B", "#8B7CF0", "#3ECF8E", "#6C7AE0", "#F0688A", "#8891A6"],
+  "background": "#12172A",
+  "foreground": "#F2F4F9",
+  "tableAccent": "#4C7EFF",
+  "good": "#34D399",
+  "neutral": "#FBBF24",
+  "bad": "#F87171",
+  "maximum": "#4C7EFF",
+  "center": "#2FBF9E",
+  "minimum": "#1D2436",
+  "fontFamily": "Inter"
+}

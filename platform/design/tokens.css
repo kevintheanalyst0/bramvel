@@ -1,0 +1,29 @@
+:root {
+  --bg-app: #0A0E1A;
+  --bg-card: #12172A;
+  --border-card: #1D2436;
+  --border-section: #232A40;
+  --text-primary: #F2F4F9;
+  --text-secondary: #8891A6;
+  --text-muted: #5C6478;
+  --hue-blue: #4C7EFF;
+  --hue-teal: #2FBF9E;
+  --hue-amber: #F0A24B;
+  --hue-violet: #8B7CF0;
+  --hue-green: #3ECF8E;
+  --hue-indigo: #6C7AE0;
+  --hue-coral: #F0688A;
+  --success: #34D399;
+  --success-bg: rgba(52,211,153,0.12);
+  --danger: #F87171;
+  --danger-bg: rgba(248,113,113,0.12);
+  --warning: #FBBF24;
+  --warning-bg: rgba(251,191,36,0.12);
+  --font-family: 'Inter', system-ui, sans-serif;
+  --radius-card: 12px;
+  --radius-section: 16px;
+  --radius-icon: 8px;
+  --size-icon: 32px;
+  --pad-card: 18px;
+  --gap-grid: 16px;
+}

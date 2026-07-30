@@ -15,6 +15,8 @@ need to look something up outside a charter.
 | `governance/methodology.md` | The six phases of a project, with exit conditions and the closure checklist |
 | `governance/standards.md` | Code style, test requirements, quality commands, git conventions |
 | `governance/stack.md` | Approved technologies, versions, and what is explicitly not standard |
+| `governance/design-system.md` | Colors, typography, spacing and component patterns for every interface |
+| `governance/visualization-guide.md` | Which visualization each project uses and why |
 
 ## Business — what Bramvel is
 
