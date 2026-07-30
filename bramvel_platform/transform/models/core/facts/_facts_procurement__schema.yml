@@ -52,6 +52,10 @@ models:
                 to: ref('dim_currency')
                 field: currency_key
       - name: status
+        description: >
+          CANCELLED (1.5% of lines); OPEN if the simulated receipt date
+          would fall beyond the generator's history window; RECEIVED
+          otherwise.
         tests:
           - accepted_values:
               arguments:
@@ -68,6 +72,18 @@ models:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
+      - name: received_quantity
+        description: >
+          Additive. Sum of received_quantity across every goods receipt
+          against this PO line — can be a partial-delivery sum across
+          multiple receipt events (~8% of lines). 0 when nothing received yet.
+      - name: unit_cost_eur
+        description: >
+          Derived from the product's own selling price and Bramvel's
+          documented gross margin (docs/business/parameters.md), not an
+          independently sourced figure.
+      - name: received_amount_eur
+        description: Additive. received_quantity x unit_cost_eur.
 
   - name: fact_goods_receipt
     description: >
@@ -125,6 +141,10 @@ models:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
+      - name: received_amount_eur
+        description: >
+          Additive. received_quantity x unit_cost_eur, both taken from the
+          parent PO line — a goods receipt carries no cost of its own.
 
   - name: fact_ap_invoice
     description: >
@@ -157,6 +177,7 @@ models:
                 to: ref('dim_currency')
                 field: currency_key
       - name: payment_status
+        description: PAID for 90% of invoices, OPEN otherwise.
         tests:
           - accepted_values:
               arguments:

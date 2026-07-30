@@ -53,11 +53,28 @@ models:
               arguments:
                 to: ref('dim_department')
                 field: department_key
+      - name: account_code
+        description: >
+          Fixed chart-of-accounts code, e.g. "4000" (Net Sales Revenue),
+          "5000" (COGS), "6000" (Payroll Expense) — one of a small set of
+          hardcoded accounts, not a real chart of accounts.
+      - name: account_name
+        description: Name matching account_code, e.g. "Net Sales Revenue".
       - name: account_type
+        description: >
+          DEPRECIATION exists as its own type specifically so a downstream
+          EBITDA calculation can filter it out by type alone.
         tests:
           - accepted_values:
               arguments:
                 values: ["ASSET", "LIABILITY", "REVENUE", "COGS", "OPEX", "DEPRECIATION"]
+      - name: debit_amount_local
+        description: >
+          Additive. In local currency — equal to debit_amount_eur for
+          centrally-allocated postings (COGS, inventory, payroll, opex,
+          depreciation), which always post directly in EUR.
+      - name: credit_amount_local
+        description: Additive. Same local/EUR relationship as debit_amount_local.
       - name: debit_amount_eur
         description: Additive.
         tests:
@@ -91,6 +108,15 @@ models:
       - name: product_key
         description: Always -2 — no single SKU applies at shipment-leg grain.
         tests: [not_null]
+      - name: origin_type
+        description: >
+          Always "warehouse" — the source never originates a shipment leg
+          anywhere else.
+      - name: destination_type
+        description: >
+          "store" (click-and-collect leg), "warehouse" (DC-to-RW leg) or
+          "customer" (RW-to-customer last-mile leg) — also drives which of
+          customer_key/store_key resolves to a real value.
       - name: customer_key
         tests:
           - not_null
@@ -120,10 +146,18 @@ models:
                 to: ref('dim_geography')
                 field: geography_key
       - name: status
+        description: >
+          FAILED for 3% of legs; a failed leg's retry is a new shipment row
+          with parent_shipment_id pointing at the failed one. DELIVERED
+          otherwise.
         tests:
           - accepted_values:
               arguments:
                 values: ["DELIVERED", "FAILED"]
+      - name: weight_kg
+        description: >
+          Total weight for the leg: units on the linked transaction x a
+          per-unit weight factor. Not per-SKU — product_key is always -2.
       - name: freight_cost_eur
         description: Additive.
         tests:

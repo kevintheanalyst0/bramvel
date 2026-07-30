@@ -35,8 +35,11 @@ history, 2021-2025):
 - **25 tables**: 12 conformed dimensions + 13 fact tables. No `mart_*`
   schema exists yet — no downstream BI project (EATP-008 onward) has been
   built, so the catalog currently covers `core` only.
-- **373 columns**, **308 documented (83%)** — every table itself has a
-  description (100%).
+- **373 columns, 373 documented (100%)** — every table and every column has
+  a description. The initial harvest found 308/373 (83%); the remaining 65
+  were a genuine documentation gap in EATP-001's `schema.yml`, closed
+  directly in EATP-001 (see its README's "Post-closure fixes") rather than
+  invented here — this project only harvests, it doesn't author descriptions.
 - **40.1M rows** counted across all 25 tables (exact `COUNT(*)`, not an
   estimate).
 - Full harvest (manifest parse + 25 row counts + freshness queries against
@@ -48,11 +51,9 @@ history, 2021-2025):
 - [x] **Every table in `core` and `mart_*` appears with a description** —
   25/25 tables have a non-empty description, sourced from dbt's
   `manifest.json` (`schema.yml`).
-- [~] **Every column appears with a description** — 308/373 (83%). The
-  remaining 65 are genuine business columns EATP-001's own `schema.yml`
-  never documented (e.g. `dim_customer.email`, `fact_gl_entry.account_code`)
-  — see Limitations. This harvester surfaces what's on record; it doesn't
-  author new documentation for another project's models.
+- [x] **Every column appears with a description** — 373/373 (100%). 65 were
+  initially missing (a genuine `schema.yml` gap in EATP-001, not this
+  project's to invent); closed directly in EATP-001, then re-harvested here.
 - [x] **Row counts and last-loaded timestamps are current after a harvest**
   — both come from a live `COUNT(*)` and `MAX(loaded_at)` against the
   warehouse at harvest time, not a cached or estimated figure.
@@ -92,8 +93,8 @@ history, 2021-2025):
   `src/harvest/standard_columns.py` applies them only when dbt's manifest
   has no description at all, and only for the exact patterns that document
   names. This closed roughly two-thirds of the initial column-documentation
-  gap without inventing anything; the rest (genuine business columns with no
-  documented meaning anywhere) is left undocumented — see Limitations.
+  gap without inventing anything; the remaining genuine business columns
+  were documented directly in EATP-001 instead (see its README).
 - **`src/harvest/` and `src/store/` load under collision-safe module
   aliases, not their bare directory names.** The charter mandates those
   exact top-level paths (unlike EATP-003, which had freedom to nest
@@ -113,14 +114,6 @@ history, 2021-2025):
 
 ## Limitations
 
-- **65/373 columns (17%) have no description**, all genuine business
-  columns EATP-001's `schema.yml` never documented (e.g.
-  `dim_customer.email`, `dim_product.product_name`,
-  `fact_gl_entry.account_code`, most of `dim_date`'s calendar-part columns).
-  Authoring those descriptions is EATP-001's documentation debt, not this
-  project's to invent — `docs/engineering/etl.md` already requires every
-  column to be documented in `schema.yml`; closing this gap means adding
-  descriptions there, then re-running this harvest.
 - **No `mart_*` schema exists yet.** The catalog's `mart_<domain>` ownership
   mapping and `"mart"` `kind` classification are implemented and unit-tested
   but never exercised against real data until a BI project (EATP-008

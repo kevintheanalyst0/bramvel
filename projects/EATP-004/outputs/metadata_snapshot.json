@@ -1,6 +1,6 @@
 {
-  "harvested_at": "2026-07-30T22:34:10.092102+00:00",
-  "dbt_manifest_generated_at": "2026-07-30T04:51:14.165674Z",
+  "harvested_at": "2026-07-30T22:58:28.751343+00:00",
+  "dbt_manifest_generated_at": "2026-07-30T22:57:55.158934Z",
   "tables": [
     {
       "schema": "core",
@@ -10,7 +10,7 @@
       "materialization": "table",
       "owner_project": "EATP-001",
       "row_count": 6,
-      "last_loaded_at": "2026-07-29T22:51:22.601223-06:00",
+      "last_loaded_at": "2026-07-30T16:58:03.554015-06:00",
       "columns": [
         {
           "name": "currency_key",
@@ -34,7 +34,7 @@
           "name": "currency_name",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "ISO currency name (e.g. \"Euro\", \"Mexican Peso\") \u2014 real-world reference fact, not a Bramvel business figure.\n"
         },
         {
           "name": "is_reporting_currency",
@@ -70,7 +70,7 @@
       "materialization": "table",
       "owner_project": "EATP-001",
       "row_count": 44489,
-      "last_loaded_at": "2026-07-29T22:51:21.274047-06:00",
+      "last_loaded_at": "2026-07-30T16:58:02.229489-06:00",
       "columns": [
         {
           "name": "customer_key",
@@ -88,31 +88,31 @@
           "name": "customer_name",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Generated full name, free text."
         },
         {
           "name": "email",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Generated email address. ~3.2% of records (the CRM/e-commerce duplicate registrations, see this model's own description above) carry a deliberately \"messy\" variant (uppercased, dot-mangled or padded) \u2014 a known source data-quality issue.\n"
         },
         {
           "name": "phone",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Generated phone number, free text."
         },
         {
           "name": "address",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Generated postal address, free text. ~12% carry an inconsistent-formatting defect (known source data-quality issue)."
         },
         {
           "name": "country_code",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Customer's country, one of Bramvel's 6 operating countries."
         },
         {
           "name": "registration_channel",
@@ -124,7 +124,7 @@
           "name": "registration_date",
           "data_type": "DATE",
           "is_nullable": true,
-          "description": ""
+          "description": "Date the customer registered."
         },
         {
           "name": "loyalty_tier",
@@ -148,7 +148,7 @@
           "name": "registration_source_system",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Business attribute: which channel the customer registered through, \"crm\" or \"ecommerce\" \u2014 deliberately distinct from the `source_system` ETL audit column below, even though both happen to take the same values here.\n"
         },
         {
           "name": "valid_from",
@@ -202,7 +202,7 @@
       "materialization": "table",
       "owner_project": "EATP-001",
       "row_count": 3655,
-      "last_loaded_at": "2026-07-29T22:51:15.010363-06:00",
+      "last_loaded_at": "2026-07-30T16:57:56.217573-06:00",
       "columns": [
         {
           "name": "date_key",
@@ -226,43 +226,43 @@
           "name": "year",
           "data_type": "BIGINT",
           "is_nullable": true,
-          "description": ""
+          "description": "Calendar year, e.g. 2026."
         },
         {
           "name": "quarter",
           "data_type": "BIGINT",
           "is_nullable": true,
-          "description": ""
+          "description": "Calendar quarter, 1-4."
         },
         {
           "name": "month",
           "data_type": "BIGINT",
           "is_nullable": true,
-          "description": ""
+          "description": "Calendar month, 1-12."
         },
         {
           "name": "month_name",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Full month name, e.g. \"January\"."
         },
         {
           "name": "day",
           "data_type": "BIGINT",
           "is_nullable": true,
-          "description": ""
+          "description": "Day of month, 1-31."
         },
         {
           "name": "day_of_week_iso",
           "data_type": "BIGINT",
           "is_nullable": true,
-          "description": ""
+          "description": "ISO day of week, 1 (Monday) to 7 (Sunday)."
         },
         {
           "name": "day_name",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Full weekday name, e.g. \"Monday\"."
         },
         {
           "name": "is_weekend",
@@ -274,19 +274,19 @@
           "name": "iso_year",
           "data_type": "BIGINT",
           "is_nullable": true,
-          "description": ""
+          "description": "ISO 8601 week-numbering year \u2014 can differ from `year` for dates near year boundaries."
         },
         {
           "name": "iso_week",
           "data_type": "BIGINT",
           "is_nullable": true,
-          "description": ""
+          "description": "ISO 8601 week number within `iso_year`, 1-53."
         },
         {
           "name": "fiscal_year",
           "data_type": "BIGINT",
           "is_nullable": true,
-          "description": ""
+          "description": "Equal to `year` \u2014 Bramvel's fiscal year is the calendar year, no fiscal offset is applied."
         },
         {
           "name": "is_inferred",
@@ -316,7 +316,7 @@
       "materialization": "table",
       "owner_project": "EATP-001",
       "row_count": 182,
-      "last_loaded_at": "2026-07-29T22:51:22.386841-06:00",
+      "last_loaded_at": "2026-07-30T16:58:02.510192-06:00",
       "columns": [
         {
           "name": "department_key",
@@ -340,19 +340,19 @@
           "name": "department_name",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Free-text name, e.g. \"Merchandising (03)\" for corporate, \"Receiving \u2014 DC-02\" for a DC/RW function, or \"Store Operations \u2014 ES hyper (07)\" for store_operations. Not a controlled vocabulary.\n"
         },
         {
           "name": "country_code",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Country, for store_operations departments only \u2014 null for corporate and DC/RW."
         },
         {
           "name": "store_format",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "hyper, market or express \u2014 for store_operations departments only, same enum as dim_store.store_format. Null otherwise.\n"
         },
         {
           "name": "warehouse_id",
@@ -412,7 +412,7 @@
       "materialization": "table",
       "owner_project": "EATP-001",
       "row_count": 69629,
-      "last_loaded_at": "2026-07-29T22:51:22.521593-06:00",
+      "last_loaded_at": "2026-07-30T16:58:02.624796-06:00",
       "columns": [
         {
           "name": "employee_key",
@@ -430,7 +430,7 @@
           "name": "employee_name",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Generated full name, free text."
         },
         {
           "name": "department_id",
@@ -442,7 +442,7 @@
           "name": "position",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": "Job position/title as of this version."
+          "description": "Job title, free text (e.g. \"Store Associate\", \"Analyst\", \"Warehouse Manager\") drawn from a position list specific to the employee's department group.\n"
         },
         {
           "name": "employment_type",
@@ -454,7 +454,7 @@
           "name": "base_salary_eur",
           "data_type": "DOUBLE",
           "is_nullable": true,
-          "description": ""
+          "description": "Annual base salary in EUR (Type 1, latest known value) \u2014 drawn from a fixed band per position. Its month-by-month history lives in fact_employee_snapshot instead.\n"
         },
         {
           "name": "valid_from",
@@ -508,7 +508,7 @@
       "materialization": "table",
       "owner_project": "EATP-001",
       "row_count": 8,
-      "last_loaded_at": "2026-07-29T22:51:22.732014-06:00",
+      "last_loaded_at": "2026-07-30T16:58:03.639475-06:00",
       "columns": [
         {
           "name": "geography_key",
@@ -538,19 +538,19 @@
           "name": "currency_code",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "This country's operating currency (EUR, MXN, COP or CLP)."
         },
         {
           "name": "store_count",
           "data_type": "BIGINT",
           "is_nullable": true,
-          "description": ""
+          "description": "Number of Bramvel stores in this country, per docs/business/parameters.md."
         },
         {
           "name": "market_entry_year",
           "data_type": "BIGINT",
           "is_nullable": true,
-          "description": ""
+          "description": "Year Bramvel entered this country's market, per docs/business/parameters.md."
         },
         {
           "name": "is_inferred",
@@ -580,7 +580,7 @@
       "materialization": "table",
       "owner_project": "EATP-001",
       "row_count": 90572,
-      "last_loaded_at": "2026-07-29T22:51:21.900643-06:00",
+      "last_loaded_at": "2026-07-30T16:58:02.286898-06:00",
       "columns": [
         {
           "name": "product_key",
@@ -598,7 +598,7 @@
           "name": "product_name",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Generated as \"{brand} {category} item {sequence}\", free text."
         },
         {
           "name": "category",
@@ -616,7 +616,7 @@
           "name": "brand_name",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "One of 6 fixed Bramvel private-label brands when `is_private_label`, otherwise a generated external brand name.\n"
         },
         {
           "name": "is_private_label",
@@ -628,19 +628,19 @@
           "name": "pos_category",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Normally equal to `category`; ~1.1% of SKUs get a deliberately different value here, simulating a real POS/ERP category conflict (a known data-quality issue, not an error in this pipeline).\n"
         },
         {
           "name": "base_price_eur",
           "data_type": "DOUBLE",
           "is_nullable": true,
-          "description": ""
+          "description": "Current catalog price in EUR (Type 1, latest known value only \u2014 the price actually charged at sale time flows through fact_sales_line, not this column).\n"
         },
         {
           "name": "description",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Generated as \"{brand_name} {category}\". Null ~4% of the time (known source data-quality issue)."
         },
         {
           "name": "valid_from",
@@ -694,7 +694,7 @@
       "materialization": "table",
       "owner_project": "EATP-001",
       "row_count": 2,
-      "last_loaded_at": "2026-07-29T22:51:15.019247-06:00",
+      "last_loaded_at": "2026-07-30T16:57:56.360007-06:00",
       "columns": [
         {
           "name": "promotion_key",
@@ -712,25 +712,25 @@
           "name": "mechanic",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Always null \u2014 no source system generates promotion records (see this model's own description above).\n"
         },
         {
           "name": "funding",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Always null. Same gap as `mechanic`."
         },
         {
           "name": "period_start",
           "data_type": "DATE",
           "is_nullable": true,
-          "description": ""
+          "description": "Always null. Same gap as `mechanic`."
         },
         {
           "name": "period_end",
           "data_type": "DATE",
           "is_nullable": true,
-          "description": ""
+          "description": "Always null. Same gap as `mechanic`."
         },
         {
           "name": "valid_from",
@@ -784,7 +784,7 @@
       "materialization": "table",
       "owner_project": "EATP-001",
       "row_count": 8,
-      "last_loaded_at": "2026-07-29T22:51:23.127859-06:00",
+      "last_loaded_at": "2026-07-30T16:58:03.869400-06:00",
       "columns": [
         {
           "name": "sales_channel_key",
@@ -838,7 +838,7 @@
       "materialization": "table",
       "owner_project": "EATP-001",
       "row_count": 414,
-      "last_loaded_at": "2026-07-29T22:51:22.877176-06:00",
+      "last_loaded_at": "2026-07-30T16:58:03.709033-06:00",
       "columns": [
         {
           "name": "store_key",
@@ -868,7 +868,7 @@
           "name": "opened_date",
           "data_type": "DATE",
           "is_nullable": true,
-          "description": ""
+          "description": "Always January 1st of the opening year (the source only tracks `opened_year`, not a real day-level open date) \u2014 a random year between the country's market entry and 2021.\n"
         },
         {
           "name": "valid_from",
@@ -922,7 +922,7 @@
       "materialization": "table",
       "owner_project": "EATP-001",
       "row_count": 2842,
-      "last_loaded_at": "2026-07-29T22:51:22.139519-06:00",
+      "last_loaded_at": "2026-07-30T16:58:02.316247-06:00",
       "columns": [
         {
           "name": "supplier_key",
@@ -946,13 +946,13 @@
           "name": "country",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Supplier's country as free text (e.g. \"Germany\"), not an ISO code \u2014 suppliers are global, not limited to Bramvel's 6 operating countries. Distinct from the ISO `country_code` used elsewhere.\n"
         },
         {
           "name": "address",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Supplier's postal address, free text. ~12% carry an inconsistent-formatting defect (known source data-quality issue)."
         },
         {
           "name": "otif_rate",
@@ -1012,7 +1012,7 @@
       "materialization": "table",
       "owner_project": "EATP-001",
       "row_count": 24,
-      "last_loaded_at": "2026-07-29T22:51:23.010237-06:00",
+      "last_loaded_at": "2026-07-30T16:58:03.784110-06:00",
       "columns": [
         {
           "name": "warehouse_key",
@@ -1090,7 +1090,7 @@
       "materialization": "incremental",
       "owner_project": "EATP-001",
       "row_count": 1265247,
-      "last_loaded_at": "2026-07-29T22:51:25.356163-06:00",
+      "last_loaded_at": "2026-07-30T16:58:05.649571-06:00",
       "columns": [
         {
           "name": "ap_invoice_key",
@@ -1138,7 +1138,7 @@
           "name": "payment_status",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "PAID for 90% of invoices, OPEN otherwise."
         },
         {
           "name": "invoice_amount_eur",
@@ -1174,7 +1174,7 @@
       "materialization": "incremental",
       "owner_project": "EATP-001",
       "row_count": 1906152,
-      "last_loaded_at": "2026-07-29T22:51:28.769543-06:00",
+      "last_loaded_at": "2026-07-30T16:58:09.184789-06:00",
       "columns": [
         {
           "name": "employee_snapshot_key",
@@ -1228,13 +1228,13 @@
           "name": "position",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Job title as of this month. Same free-text values as dim_employee.position."
         },
         {
           "name": "employment_type",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "full_time, part_time or seasonal. Same enum as dim_employee.employment_type."
         },
         {
           "name": "headcount",
@@ -1276,7 +1276,7 @@
       "materialization": "incremental",
       "owner_project": "EATP-001",
       "row_count": 2972303,
-      "last_loaded_at": "2026-07-29T22:51:25.354896-06:00",
+      "last_loaded_at": "2026-07-30T16:58:05.863837-06:00",
       "columns": [
         {
           "name": "gl_entry_key",
@@ -1336,31 +1336,31 @@
           "name": "account_code",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Fixed chart-of-accounts code, e.g. \"4000\" (Net Sales Revenue), \"5000\" (COGS), \"6000\" (Payroll Expense) \u2014 one of a small set of hardcoded accounts, not a real chart of accounts.\n"
         },
         {
           "name": "account_name",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Name matching account_code, e.g. \"Net Sales Revenue\"."
         },
         {
           "name": "account_type",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "DEPRECIATION exists as its own type specifically so a downstream EBITDA calculation can filter it out by type alone.\n"
         },
         {
           "name": "debit_amount_local",
           "data_type": "DOUBLE",
           "is_nullable": true,
-          "description": ""
+          "description": "Additive. In local currency \u2014 equal to debit_amount_eur for centrally-allocated postings (COGS, inventory, payroll, opex, depreciation), which always post directly in EUR.\n"
         },
         {
           "name": "credit_amount_local",
           "data_type": "DOUBLE",
           "is_nullable": true,
-          "description": ""
+          "description": "Additive. Same local/EUR relationship as debit_amount_local."
         },
         {
           "name": "debit_amount_eur",
@@ -1402,7 +1402,7 @@
       "materialization": "incremental",
       "owner_project": "EATP-001",
       "row_count": 1265247,
-      "last_loaded_at": "2026-07-29T22:51:32.643171-06:00",
+      "last_loaded_at": "2026-07-30T16:58:10.727648-06:00",
       "columns": [
         {
           "name": "goods_receipt_key",
@@ -1462,7 +1462,7 @@
           "name": "received_amount_eur",
           "data_type": "DOUBLE",
           "is_nullable": true,
-          "description": ""
+          "description": "Additive. received_quantity x unit_cost_eur, both taken from the parent PO line \u2014 a goods receipt carries no cost of its own.\n"
         },
         {
           "name": "loaded_at",
@@ -1492,7 +1492,7 @@
       "materialization": "incremental",
       "owner_project": "EATP-001",
       "row_count": 15532894,
-      "last_loaded_at": "2026-07-29T22:51:43.206863-06:00",
+      "last_loaded_at": "2026-07-30T16:58:10.724265-06:00",
       "columns": [
         {
           "name": "inventory_movement_key",
@@ -1546,19 +1546,19 @@
           "name": "movement_type",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "docs/domains/inventory.md fixes the movement types. RECEIPT/SALE are reshaped from fact_goods_receipt/fact_sales_line; RETURN_IN is sampled from SALE using per-channel return rates; TRANSFER_IN/OUT model weekly DC-to-store replenishment; ADJUSTMENT/SHRINK/ WRITE_OFF follow a per-format cycle-count cadence.\n"
         },
         {
           "name": "quantity",
           "data_type": "DOUBLE",
           "is_nullable": true,
-          "description": "Additive. Signed \u2014 positive for inbound movements, negative for outbound (transfers out, shrink, write-offs)."
+          "description": "Additive. Signed \u2014 positive for inbound movements, negative for outbound (transfers out, shrink, write-offs).\n"
         },
         {
           "name": "movement_value_eur",
           "data_type": "DOUBLE",
           "is_nullable": true,
-          "description": ""
+          "description": "Additive. Derived the same way as fact_inventory_snapshot's on_hand_value_eur: quantity x the SKU's average standard cost."
         },
         {
           "name": "loaded_at",
@@ -1588,7 +1588,7 @@
       "materialization": "incremental",
       "owner_project": "EATP-001",
       "row_count": 9710807,
-      "last_loaded_at": "2026-07-29T22:51:46.486283-06:00",
+      "last_loaded_at": "2026-07-30T16:58:10.760771-06:00",
       "columns": [
         {
           "name": "inventory_snapshot_key",
@@ -1714,7 +1714,7 @@
       "materialization": "incremental",
       "owner_project": "EATP-001",
       "row_count": 1195478,
-      "last_loaded_at": "2026-07-29T22:51:46.457387-06:00",
+      "last_loaded_at": "2026-07-30T16:58:10.776342-06:00",
       "columns": [
         {
           "name": "purchase_order_line_key",
@@ -1786,7 +1786,7 @@
           "name": "status",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "CANCELLED (1.5% of lines); OPEN if the simulated receipt date would fall beyond the generator's history window; RECEIVED otherwise.\n"
         },
         {
           "name": "ordered_quantity",
@@ -1798,13 +1798,13 @@
           "name": "received_quantity",
           "data_type": "DOUBLE",
           "is_nullable": true,
-          "description": ""
+          "description": "Additive. Sum of received_quantity across every goods receipt against this PO line \u2014 can be a partial-delivery sum across multiple receipt events (~8% of lines). 0 when nothing received yet.\n"
         },
         {
           "name": "unit_cost_eur",
           "data_type": "DOUBLE",
           "is_nullable": true,
-          "description": ""
+          "description": "Derived from the product's own selling price and Bramvel's documented gross margin (docs/business/parameters.md), not an independently sourced figure.\n"
         },
         {
           "name": "ordered_amount_eur",
@@ -1816,7 +1816,7 @@
           "name": "received_amount_eur",
           "data_type": "DOUBLE",
           "is_nullable": true,
-          "description": ""
+          "description": "Additive. received_quantity x unit_cost_eur."
         },
         {
           "name": "loaded_at",
@@ -1846,7 +1846,7 @@
       "materialization": "incremental",
       "owner_project": "EATP-001",
       "row_count": 78231,
-      "last_loaded_at": "2026-07-29T22:51:47.537687-06:00",
+      "last_loaded_at": "2026-07-30T16:58:11.974692-06:00",
       "columns": [
         {
           "name": "return_line_key",
@@ -1918,25 +1918,25 @@
           "name": "refund_amount_local",
           "data_type": "DOUBLE",
           "is_nullable": true,
-          "description": ""
+          "description": "Additive. Equal to the original sale line's net_sales_amount_local \u2014 a full-line refund, no partial-refund modelling.\n"
         },
         {
           "name": "refund_amount_eur",
           "data_type": "DOUBLE",
           "is_nullable": true,
-          "description": ""
+          "description": "Additive. refund_amount_local converted at the return's own month exchange rate \u2014 not the original sale's month."
         },
         {
           "name": "return_reason",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Free text, one of 5 fixed values (\"Changed mind\", \"Wrong size or fit\", \"Defective or damaged\", \"Not as described\", \"Arrived late\") \u2014 an implementation choice, not a documented business figure.\n"
         },
         {
           "name": "disposition",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "RESTOCKED for 85% of returns, WRITTEN_OFF otherwise."
         },
         {
           "name": "loaded_at",
@@ -1966,7 +1966,7 @@
       "materialization": "incremental",
       "owner_project": "EATP-001",
       "row_count": 4795205,
-      "last_loaded_at": "2026-07-29T22:51:50.859736-06:00",
+      "last_loaded_at": "2026-07-30T16:58:12.672753-06:00",
       "columns": [
         {
           "name": "sales_line_key",
@@ -2146,7 +2146,7 @@
       "materialization": "incremental",
       "owner_project": "EATP-001",
       "row_count": 1042309,
-      "last_loaded_at": "2026-07-29T22:52:44.526063-06:00",
+      "last_loaded_at": "2026-07-30T16:58:19.213760-06:00",
       "columns": [
         {
           "name": "sales_transaction_key",
@@ -2296,7 +2296,7 @@
       "materialization": "incremental",
       "owner_project": "EATP-001",
       "row_count": 22028,
-      "last_loaded_at": "2026-07-29T22:51:32.089138-06:00",
+      "last_loaded_at": "2026-07-30T16:58:09.191778-06:00",
       "columns": [
         {
           "name": "service_case_key",
@@ -2362,25 +2362,25 @@
           "name": "case_type",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "docs/domains/customer-service.md fixes the case types."
         },
         {
           "name": "status",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "OPEN for 3% of cases (still unresolved at the end of the generator's history window); CLOSED otherwise.\n"
         },
         {
           "name": "reopen_count",
           "data_type": "BIGINT",
           "is_nullable": true,
-          "description": ""
+          "description": "0 normally; 1 or 2 for the ~6% of cases that were reopened after first being closed.\n"
         },
         {
           "name": "satisfaction_score",
           "data_type": "BIGINT",
           "is_nullable": true,
-          "description": ""
+          "description": "1-5. Only captured on ~22% of closed cases, self-selected toward the extremes (low: 1-2, high: 4-5) rather than uniformly distributed. Null on every case where it wasn't captured.\n"
         },
         {
           "name": "loaded_at",
@@ -2410,7 +2410,7 @@
       "materialization": "incremental",
       "owner_project": "EATP-001",
       "row_count": 141145,
-      "last_loaded_at": "2026-07-29T22:51:25.494422-06:00",
+      "last_loaded_at": "2026-07-30T16:58:06.512500-06:00",
       "columns": [
         {
           "name": "shipment_key",
@@ -2494,25 +2494,25 @@
           "name": "origin_type",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "Always \"warehouse\" \u2014 the source never originates a shipment leg anywhere else.\n"
         },
         {
           "name": "destination_type",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "\"store\" (click-and-collect leg), \"warehouse\" (DC-to-RW leg) or \"customer\" (RW-to-customer last-mile leg) \u2014 also drives which of customer_key/store_key resolves to a real value.\n"
         },
         {
           "name": "status",
           "data_type": "VARCHAR",
           "is_nullable": true,
-          "description": ""
+          "description": "FAILED for 3% of legs; a failed leg's retry is a new shipment row with parent_shipment_id pointing at the failed one. DELIVERED otherwise.\n"
         },
         {
           "name": "weight_kg",
           "data_type": "DOUBLE",
           "is_nullable": true,
-          "description": ""
+          "description": "Total weight for the leg: units on the linked transaction x a per-unit weight factor. Not per-SKU \u2014 product_key is always -2.\n"
         },
         {
           "name": "freight_cost_eur",

@@ -108,6 +108,12 @@ models:
                 to: ref('dim_currency')
                 field: currency_key
       - name: movement_type
+        description: >
+          docs/domains/inventory.md fixes the movement types. RECEIPT/SALE
+          are reshaped from fact_goods_receipt/fact_sales_line; RETURN_IN is
+          sampled from SALE using per-channel return rates; TRANSFER_IN/OUT
+          model weekly DC-to-store replenishment; ADJUSTMENT/SHRINK/
+          WRITE_OFF follow a per-format cycle-count cadence.
         tests:
           - accepted_values:
               arguments:
@@ -124,3 +130,7 @@ models:
         description: >
           Additive. Signed — positive for inbound movements, negative for
           outbound (transfers out, shrink, write-offs).
+      - name: movement_value_eur
+        description: >
+          Additive. Derived the same way as fact_inventory_snapshot's
+          on_hand_value_eur: quantity x the SKU's average standard cost.

@@ -191,6 +191,22 @@ defects, not semantic-layer scope:
   is_incremental() %}` is only true once the target table already exists),
   so it never showed up during this project's own closure, only on a later
   incremental `dbt build`. Fixed to reference `dispatch_date_key`.
+- **65 of 373 columns across `core` had no `schema.yml` description**,
+  found when EATP-004 (the metadata catalog) harvested this warehouse and
+  reported 83% column coverage — `docs/engineering/etl.md` requires every
+  column to be documented, and this project's own closure checklist had
+  missed it. Closed by tracing each column to its source model (dbt SQL)
+  and, where relevant, the generator entity that produces it
+  (`bramvel_platform/source_systems/entities/`), so every description is
+  grounded in the actual transformation rather than guessed — e.g.
+  `fact_service_case.satisfaction_score`'s "captured on ~22% of closed
+  cases, self-selected toward the extremes" came directly from
+  `entities/service_case.py`, not invented. No SQL, model logic or test
+  changed — description-only. Re-running `dbt build` after this fix still
+  passes all 334 tests unchanged. `dim_promotion.mechanic/funding/
+  period_start/period_end` were documented as permanently null by design
+  rather than backfilled — see this project's own Limitations below, they
+  were never a documentation gap to begin with.
 
 ## Limitations
 

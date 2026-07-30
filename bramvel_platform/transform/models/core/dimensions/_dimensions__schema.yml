@@ -17,6 +17,26 @@ models:
         description: The calendar date. Null for the special members.
       - name: is_weekend
         description: True for Saturday and Sunday.
+      - name: year
+        description: Calendar year, e.g. 2026.
+      - name: quarter
+        description: Calendar quarter, 1-4.
+      - name: month
+        description: Calendar month, 1-12.
+      - name: month_name
+        description: Full month name, e.g. "January".
+      - name: day
+        description: Day of month, 1-31.
+      - name: day_name
+        description: Full weekday name, e.g. "Monday".
+      - name: day_of_week_iso
+        description: ISO day of week, 1 (Monday) to 7 (Sunday).
+      - name: iso_year
+        description: ISO 8601 week-numbering year — can differ from `year` for dates near year boundaries.
+      - name: iso_week
+        description: ISO 8601 week number within `iso_year`, 1-53.
+      - name: fiscal_year
+        description: Equal to `year` — Bramvel's fiscal year is the calendar year, no fiscal offset is applied.
 
   - name: dim_currency
     description: One row per currency (EUR, MXN, COP, CLP), plus special members. Type 1.
@@ -29,6 +49,10 @@ models:
         tests: [unique, not_null]
       - name: currency_code
         description: ISO currency code.
+      - name: currency_name
+        description: >
+          ISO currency name (e.g. "Euro", "Mexican Peso") — real-world
+          reference fact, not a Bramvel business figure.
       - name: is_reporting_currency
         description: True for EUR.
 
@@ -50,6 +74,12 @@ models:
         description: ISO country code.
       - name: country_name
         description: Country name.
+      - name: currency_code
+        description: This country's operating currency (EUR, MXN, COP or CLP).
+      - name: store_count
+        description: Number of Bramvel stores in this country, per docs/business/parameters.md.
+      - name: market_entry_year
+        description: Year Bramvel entered this country's market, per docs/business/parameters.md.
 
   - name: dim_sales_channel
     description: >
@@ -86,6 +116,16 @@ models:
       - name: promotion_id
         description: Natural key.
         tests: [not_null]
+      - name: mechanic
+        description: >
+          Always null — no source system generates promotion records
+          (see this model's own description above).
+      - name: funding
+        description: Always null. Same gap as `mechanic`.
+      - name: period_start
+        description: Always null. Same gap as `mechanic`.
+      - name: period_end
+        description: Always null. Same gap as `mechanic`.
       - name: is_current
         description: True for the current version of each promotion_id.
       - name: valid_from
@@ -109,6 +149,11 @@ models:
         description: hyper, market or express.
       - name: country_code
         description: Store's country.
+      - name: opened_date
+        description: >
+          Always January 1st of the opening year (the source only tracks
+          `opened_year`, not a real day-level open date) — a random year
+          between the country's market entry and 2021.
       - name: is_current
         description: True for the current version of each store_id.
       - name: valid_from
@@ -165,6 +210,17 @@ models:
         tests: [not_null]
       - name: department_group
         description: corporate, distribution_centre, regional_warehouse or store_operations.
+      - name: department_name
+        description: >
+          Free-text name, e.g. "Merchandising (03)" for corporate,
+          "Receiving — DC-02" for a DC/RW function, or "Store Operations —
+          ES hyper (07)" for store_operations. Not a controlled vocabulary.
+      - name: country_code
+        description: Country, for store_operations departments only — null for corporate and DC/RW.
+      - name: store_format
+        description: >
+          hyper, market or express — for store_operations departments only,
+          same enum as dim_store.store_format. Null otherwise.
       - name: is_current
         description: True for the current version of each department_id.
       - name: valid_from
@@ -195,6 +251,13 @@ models:
         tests: [not_null]
       - name: supplier_name
         description: Supplier name.
+      - name: country
+        description: >
+          Supplier's country as free text (e.g. "Germany"), not an ISO
+          code — suppliers are global, not limited to Bramvel's 6 operating
+          countries. Distinct from the ISO `country_code` used elsewhere.
+      - name: address
+        description: Supplier's postal address, free text. ~12% carry an inconsistent-formatting defect (known source data-quality issue).
       - name: otif_rate
         description: On-time-in-full delivery rate.
       - name: is_current
@@ -226,10 +289,28 @@ models:
       - name: product_id
         description: Natural key.
         tests: [not_null]
+      - name: product_name
+        description: 'Generated as "{brand} {category} item {sequence}", free text.'
       - name: category
         description: One of the 12 Bramvel categories.
+      - name: pos_category
+        description: >
+          Normally equal to `category`; ~1.1% of SKUs get a deliberately
+          different value here, simulating a real POS/ERP category conflict
+          (a known data-quality issue, not an error in this pipeline).
+      - name: brand_name
+        description: >
+          One of 6 fixed Bramvel private-label brands when
+          `is_private_label`, otherwise a generated external brand name.
       - name: is_private_label
         description: True for Bramvel private-label products.
+      - name: base_price_eur
+        description: >
+          Current catalog price in EUR (Type 1, latest known value only —
+          the price actually charged at sale time flows through
+          fact_sales_line, not this column).
+      - name: description
+        description: 'Generated as "{brand_name} {category}". Null ~4% of the time (known source data-quality issue).'
       - name: is_current
         description: True for the current version of each product_id.
       - name: valid_from
@@ -260,6 +341,28 @@ models:
       - name: customer_id
         description: Natural key.
         tests: [not_null]
+      - name: customer_name
+        description: Generated full name, free text.
+      - name: email
+        description: >
+          Generated email address. ~3.2% of records (the CRM/e-commerce
+          duplicate registrations, see this model's own description above)
+          carry a deliberately "messy" variant (uppercased, dot-mangled or
+          padded) — a known source data-quality issue.
+      - name: phone
+        description: Generated phone number, free text.
+      - name: address
+        description: Generated postal address, free text. ~12% carry an inconsistent-formatting defect (known source data-quality issue).
+      - name: country_code
+        description: Customer's country, one of Bramvel's 6 operating countries.
+      - name: registration_date
+        description: Date the customer registered.
+      - name: registration_source_system
+        description: >
+          Business attribute: which channel the customer registered
+          through, "crm" or "ecommerce" — deliberately distinct from the
+          `source_system` ETL audit column below, even though both happen
+          to take the same values here.
       - name: loyalty_tier
         description: Bronze, Silver, Gold or Platinum.
       - name: registration_channel
@@ -299,12 +402,22 @@ models:
       - name: employee_id
         description: Natural key.
         tests: [not_null]
+      - name: employee_name
+        description: Generated full name, free text.
       - name: department_id
         description: Employee's department as of this version.
       - name: position
-        description: Job position/title as of this version.
+        description: >
+          Job title, free text (e.g. "Store Associate", "Analyst",
+          "Warehouse Manager") drawn from a position list specific to the
+          employee's department group.
       - name: employment_type
         description: full_time, part_time or seasonal.
+      - name: base_salary_eur
+        description: >
+          Annual base salary in EUR (Type 1, latest known value) — drawn
+          from a fixed band per position. Its month-by-month history lives
+          in fact_employee_snapshot instead.
       - name: is_current
         description: True for the current version of each employee_id.
       - name: valid_from

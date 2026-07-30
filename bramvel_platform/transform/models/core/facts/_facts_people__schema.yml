@@ -61,6 +61,10 @@ models:
               arguments:
                 to: ref('dim_currency')
                 field: currency_key
+      - name: position
+        description: Job title as of this month. Same free-text values as dim_employee.position.
+      - name: employment_type
+        description: full_time, part_time or seasonal. Same enum as dim_employee.employment_type.
       - name: headcount
         description: Factless-style measure, always 1. Sums to headcount.
       - name: base_salary_eur
@@ -119,15 +123,28 @@ models:
                 to: ref('dim_sales_channel')
                 field: sales_channel_key
       - name: case_type
+        description: docs/domains/customer-service.md fixes the case types.
         tests:
           - accepted_values:
               arguments:
                 values: ["BILLING", "DELIVERY", "LOYALTY", "OTHER", "PRODUCT_QUALITY", "RETURN"]
       - name: status
+        description: >
+          OPEN for 3% of cases (still unresolved at the end of the
+          generator's history window); CLOSED otherwise.
         tests:
           - accepted_values:
               arguments:
                 values: ["OPEN", "CLOSED"]
+      - name: reopen_count
+        description: >
+          0 normally; 1 or 2 for the ~6% of cases that were reopened after
+          first being closed.
+      - name: satisfaction_score
+        description: >
+          1-5. Only captured on ~22% of closed cases, self-selected toward
+          the extremes (low: 1-2, high: 4-5) rather than uniformly
+          distributed. Null on every case where it wasn't captured.
 
   - name: fact_promotion_coverage
     description: >
