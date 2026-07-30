@@ -1,0 +1,700 @@
+absenteeism_rate_pct:
+  owner: HR
+  certification_status: blocked
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+active_customers:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+average_customer_value:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+average_inventory_value:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+average_resolution_time:
+  owner: Operations
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+average_tenure:
+  owner: HR
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+average_ticket:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+budget_variance:
+  owner: Finance
+  certification_status: blocked
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+budget_variance_pct:
+  owner: Finance
+  certification_status: blocked
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+cases:
+  owner: Operations
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+cases_per_1000_transactions:
+  owner: Operations
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+cash_conversion_cycle:
+  owner: Finance
+  certification_status: blocked
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+churn_rate_pct:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+cost_of_goods_sold:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+cost_per_shipment:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+cost_per_unit_shipped:
+  owner: Supply Chain
+  certification_status: blocked
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+customer_lifetime_value:
+  owner: Commercial
+  certification_status: blocked
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+days_of_inventory:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+days_payable_outstanding:
+  owner: Finance
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+discount:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+discount_rate_pct:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+ebitda:
+  owner: Finance
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+ebitda_margin_pct:
+  owner: Finance
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+excess_inventory_value:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+fill_rate_pct:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+first_contact_resolution_pct:
+  owner: Operations
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+full_time_equivalent:
+  owner: HR
+  certification_status: blocked
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+gross_margin_pct:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+gross_margin_pct_finance:
+  owner: Finance
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+gross_profit:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+gross_sales:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+headcount:
+  owner: HR
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+identification_rate_pct:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+in_stock_rate_pct:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+inventory_turnover:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+inventory_value:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+labour_cost_ratio_pct:
+  owner: HR
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+lead_time_variability:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+like_for_like_sales_pct:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+lines_per_transaction:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+net_sales:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+on_hand_units:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+on_time_delivery_pct:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+on_time_delivery_pct_logistics:
+  owner: Supply Chain
+  certification_status: blocked
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+operating_expenses:
+  owner: Finance
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+otif_pct:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+perfect_order_rate_pct:
+  owner: Supply Chain
+  certification_status: blocked
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+promotional_sales_share_pct:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+purchase_frequency:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+purchase_orders:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+purchase_price_variance:
+  owner: Supply Chain
+  certification_status: blocked
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+purchase_spend:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+recency:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+retention_rate_pct:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+return_rate_pct:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+revenue:
+  owner: Finance
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+sales_growth_pct:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+sales_per_fte:
+  owner: HR
+  certification_status: blocked
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+sales_per_sqm:
+  owner: Commercial
+  certification_status: blocked
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+sell_through_pct:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+shipments:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+shrinkage_pct:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+stockout_rate_pct:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+supplier_concentration_pct:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+supplier_lead_time:
+  owner: Supply Chain
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+transactions:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+turnover_rate_pct:
+  owner: HR
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+units_per_transaction:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+units_sold:
+  owner: Commercial
+  certification_status: certified
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.
+voluntary_turnover_pct:
+  owner: HR
+  certification_status: blocked
+  review_date: '2026-07-29'
+  change_history:
+  - date: '2026-07-29'
+    change: initial certification
+    reason: EATP-003 catalog build. Certification status taken from the metric's availability
+      in the semantic registry (EATP-002); owner assigned from its domain's business
+      unit (docs/catalogs/glossary.md) — no per-metric owner exists in any other document.

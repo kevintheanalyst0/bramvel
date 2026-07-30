@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bramvel — Enterprise KPI Catalog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/design/tokens.css" />
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg-app);
+    color: var(--text-primary);
+    font-family: var(--font-family);
+  }
+  body { min-height: 100vh; }
+
+  header.top {
+    display: flex; align-items: center; gap: 14px;
+    padding: 24px 32px;
+    border-bottom: 1px solid var(--border-section);
+  }
+  .icon-badge {
+    width: var(--size-icon); height: var(--size-icon);
+    border-radius: var(--radius-icon);
+    background: var(--hue-amber);
+    display: flex; align-items: center; justify-content: center;
+    flex: none;
+  }
+  .icon-badge svg { width: 18px; height: 18px; stroke: white; fill: none; stroke-width: 2; }
+  header.top h1 { font-size: 16px; font-weight: 600; margin: 0; }
+  header.top p { font-size: 12px; color: var(--text-secondary); margin: 2px 0 0; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 32px 64px; }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: var(--gap-grid);
+    margin-bottom: 20px;
+  }
+  .search-box {
+    flex: 1 1 320px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius-card);
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .search-box svg { width: 16px; height: 16px; stroke: var(--text-muted); fill: none; stroke-width: 2; flex: none; }
+  .search-box input {
+    background: transparent; border: none; outline: none;
+    color: var(--text-primary); font-family: var(--font-family);
+    font-size: 13px; width: 100%;
+  }
+  .search-box input::placeholder { color: var(--text-muted); }
+
+  select {
+    background: var(--bg-card);
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius-card);
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    font-size: 12px;
+    padding: 10px 12px;
+  }
+
+  .result-count { font-size: 11px; color: var(--text-muted); margin: 0 0 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+  .catalog-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .metric-row {
+    background: var(--bg-card);
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius-card);
+    padding: var(--pad-card);
+    cursor: pointer;
+  }
+  .metric-row .head {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .domain-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex: none;
+  }
+  .metric-title { font-size: 14px; font-weight: 600; flex: 1 1 auto; min-width: 160px; }
+  .metric-domain { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .badge {
+    font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge.certified { color: var(--success); background: var(--success-bg); }
+  .badge.blocked { color: var(--danger); background: var(--danger-bg); }
+  .badge.owner { color: var(--text-secondary); background: rgba(255,255,255,0.05); }
+
+  .metric-detail {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-section);
+    display: none;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .metric-row.open .metric-detail { display: block; }
+
+  .formula-block {
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border-section);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text-primary);
+    font-size: 12.5px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 6px 0 12px;
+  }
+
+  .detail-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px; margin-bottom: 12px;
+  }
+  .detail-field .label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--text-muted); margin-bottom: 4px;
+  }
+  .detail-field .value { font-size: 13px; color: var(--text-primary); }
+
+  .lineage-list { list-style: none; margin: 4px 0 0; padding: 0; }
+  .lineage-list li {
+    font-family: monospace; font-size: 12px; color: var(--text-primary);
+    background: rgba(255,255,255,0.03);
+    display: inline-block; padding: 3px 8px; border-radius: 6px;
+    margin: 2px 6px 2px 0;
+  }
+
+  .change-history { list-style: none; margin: 4px 0 0; padding: 0; }
+  .change-history li { margin-bottom: 8px; }
+  .change-history .date { color: var(--text-muted); font-size: 11px; margin-right: 8px; }
+
+  .empty-state { text-align: center; color: var(--text-muted); padding: 60px 0; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="icon-badge">
+    <svg viewBox="0 0 24 24"><path d="M4 19h16M4 15h16M4 11h10M4 7h16" stroke-linecap="round"/></svg>
+  </div>
+  <div>
+    <h1>Enterprise KPI Catalog</h1>
+    <p id="subtitle">Loading…</p>
+  </div>
+</header>
+
+<main>
+  <div class="toolbar">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="search" type="text" placeholder="Search by name, domain, owner or formula…" />
+    </div>
+    <select id="domain-filter"><option value="">All domains</option></select>
+    <select id="owner-filter"><option value="">All owners</option></select>
+    <select id="status-filter">
+      <option value="">All certification statuses</option>
+      <option value="certified">Certified</option>
+      <option value="blocked">Blocked</option>
+    </select>
+  </div>
+
+  <p class="result-count" id="result-count"></p>
+  <div class="catalog-list" id="catalog-list"></div>
+</main>
+
+<script>
+const DOMAIN_LABELS = {
+  sales: "Sales", inventory: "Inventory", procurement: "Procurement",
+  finance: "Finance", customer: "Customer", hr: "Human Resources",
+  logistics: "Logistics", customer_service: "Customer Service",
+};
+const DOMAIN_DOTS = {
+  sales: "var(--hue-blue)", inventory: "var(--hue-teal)", procurement: "var(--hue-amber)",
+  finance: "var(--hue-green)", customer: "var(--hue-coral)", hr: "var(--hue-indigo)",
+  logistics: "var(--hue-violet)", customer_service: "var(--hue-coral)",
+};
+
+const state = { metrics: [], detailCache: {}, openName: null };
+
+async function loadFacets() {
+  const facets = await fetch("/api/facets").then(r => r.json());
+  const domainSelect = document.getElementById("domain-filter");
+  for (const d of facets.domains) {
+    const opt = document.createElement("option");
+    opt.value = d;
+    opt.textContent = DOMAIN_LABELS[d] || d;
+    domainSelect.appendChild(opt);
+  }
+  const ownerSelect = document.getElementById("owner-filter");
+  for (const o of facets.owners) {
+    const opt = document.createElement("option");
+    opt.value = o;
+    opt.textContent = o;
+    ownerSelect.appendChild(opt);
+  }
+}
+
+function currentParams() {
+  const q = document.getElementById("search").value.trim();
+  const domain = document.getElementById("domain-filter").value;
+  const owner = document.getElementById("owner-filter").value;
+  const certification_status = document.getElementById("status-filter").value;
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (domain) params.set("domain", domain);
+  if (owner) params.set("owner", owner);
+  if (certification_status) params.set("certification_status", certification_status);
+  return params;
+}
+
+async function refresh() {
+  const params = currentParams();
+  const metrics = await fetch("/api/metrics?" + params.toString()).then(r => r.json());
+  state.metrics = metrics;
+  render();
+}
+
+function badge(text, cls) {
+  return `<span class="badge ${cls}">${text}</span>`;
+}
+
+function render() {
+  const list = document.getElementById("catalog-list");
+  const count = document.getElementById("result-count");
+  count.textContent = `${state.metrics.length} metric${state.metrics.length === 1 ? "" : "s"}`;
+
+  if (state.metrics.length === 0) {
+    list.innerHTML = `<div class="empty-state">No metrics match this filter.</div>`;
+    return;
+  }
+
+  list.innerHTML = state.metrics.map(m => `
+    <div class="metric-row" data-name="${m.name}">
+      <div class="head">
+        <span class="domain-dot" style="background:${DOMAIN_DOTS[m.domain] || "var(--text-muted)"}"></span>
+        <span class="metric-title">${m.display_name}</span>
+        <span class="metric-domain">${DOMAIN_LABELS[m.domain] || m.domain}</span>
+        ${badge(m.owner, "owner")}
+        ${badge(m.certification_status === "certified" ? "Certified" : "Blocked", m.certification_status)}
+      </div>
+      <div class="metric-detail" id="detail-${m.name}"></div>
+    </div>
+  `).join("");
+
+  list.querySelectorAll(".metric-row").forEach(row => {
+    row.addEventListener("click", () => toggleDetail(row));
+  });
+}
+
+async function toggleDetail(row) {
+  const name = row.dataset.name;
+  const isOpen = row.classList.contains("open");
+  document.querySelectorAll(".metric-row.open").forEach(r => { if (r !== row) r.classList.remove("open"); });
+
+  if (isOpen) {
+    row.classList.remove("open");
+    return;
+  }
+  row.classList.add("open");
+
+  const detailEl = document.getElementById(`detail-${name}`);
+  if (!state.detailCache[name]) {
+    detailEl.textContent = "Loading…";
+    state.detailCache[name] = await fetch(`/api/metrics/${name}`).then(r => r.json());
+  }
+  const d = state.detailCache[name];
+
+  const lineageItems = d.lineage.columns.length
+    ? d.lineage.columns.map(c => `<li>${c.table}.${c.column}</li>`).join("")
+    : "";
+  const lineageBlock = d.lineage.kind === "blocked"
+    ? `<div class="value">Not implemented — ${d.blocked_reason || "no lineage."}</div>`
+    : `<ul class="lineage-list">${lineageItems}</ul>` +
+      (d.lineage.computed_function ? `<div class="value" style="margin-top:6px;font-family:monospace;font-size:12px;">${d.lineage.computed_function}</div>` : "");
+
+  const historyItems = d.change_history.map(h => `
+    <li><span class="date">${h.date}</span><strong>${h.change}</strong><br>${h.reason}</li>
+  `).join("");
+
+  detailEl.innerHTML = `
+    ${d.formula ? `<div class="formula-block">${d.formula}${d.formula_annotation ? "  — " + d.formula_annotation : ""}</div>` : ""}
+    <div class="detail-grid">
+      <div class="detail-field"><div class="label">Grain</div><div class="value">${d.grain}</div></div>
+      <div class="detail-field"><div class="label">Status</div><div class="value">${d.status}</div></div>
+      <div class="detail-field"><div class="label">Owner</div><div class="value">${d.owner}</div></div>
+      <div class="detail-field"><div class="label">Reviewed</div><div class="value">${d.review_date}</div></div>
+    </div>
+    ${d.notes ? `<div class="detail-field" style="margin-bottom:12px;"><div class="label">Notes</div><div class="value">${d.notes}</div></div>` : ""}
+    <div class="detail-field" style="margin-bottom:12px;"><div class="label">Lineage</div>${lineageBlock}</div>
+    <div class="detail-field"><div class="label">Change history</div><ul class="change-history">${historyItems}</ul></div>
+  `;
+}
+
+document.getElementById("search").addEventListener("input", refresh);
+document.getElementById("domain-filter").addEventListener("change", refresh);
+document.getElementById("owner-filter").addEventListener("change", refresh);
+document.getElementById("status-filter").addEventListener("change", refresh);
+
+(async function init() {
+  await loadFacets();
+  await refresh();
+  document.getElementById("subtitle").textContent =
+    `${state.metrics.length} metrics · governed by ADR-008 · one definition per name`;
+})();
+</script>
+</body>
+</html>
