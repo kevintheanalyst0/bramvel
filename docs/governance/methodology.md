@@ -18,18 +18,25 @@ The single, canonical lifecycle for every EATP project. No other document define
 
 ## Phase 2 — Design
 
-Produce a design proposal containing:
+Kevin gives direction and judges outcomes. He does not write or review
+implementation.
 
-- Restated objective in one paragraph
-- Data model changes (tables, columns, grain) if any
-- Component list with file paths
-- Dependencies on existing platform code
-- Anything in the charter you believe is wrong or missing
-- Open questions
+Decide every technical or architectural question yourself, using docs/ and
+engineering judgement — modelling, structure, algorithms, thresholds, naming,
+libraries, file layout, everything. This rule holds in every phase of the project,
+not only here.
 
-**Exit condition:** Kevin writes an explicit approval.
+Present a summary of at most 12 lines: what will be produced in business terms, how
+long it takes and how much data it produces, anything in the charter that looks
+wrong, and any assumption made. Then wait for approval.
 
-**Forbidden:** writing any code or creating any file.
+The only thing you may ask Kevin is a simple, non-technical preference — colors,
+layout, wording, which of two visual styles he likes better. Ask at most one, in
+plain language, with your own recommendation included. Never ask anything that
+requires technical understanding to answer.
+
+Forbidden: writing code before approval; asking more than one question; asking
+anything resolvable from docs/ or by engineering judgement.
 
 ---
 
