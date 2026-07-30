@@ -162,6 +162,36 @@ in EATP-000's generator, not in this project's transformations.
   the generator's actual output (see Results) — the original planning
   estimates disagreed with reality by up to 3x on some facts.
 
+## Post-closure fixes
+
+Found while building and testing EATP-002 against this warehouse, after this
+project's own closure — fixed here since both are warehouse/generator
+defects, not semantic-layer scope:
+
+- **Non-EUR sales lines were never converted to local currency.**
+  `source_systems/entities/sales_transaction.py` computed
+  `gross_amount`/`discount_amount`/`net_amount`/`tax_amount` directly from
+  the product's EUR catalog price for every country — correct only for
+  Spain/Portugal/France (EUR) by coincidence, since their `rate_to_eur` is
+  1.0. For Mexico/Colombia/Chile this left "local-currency" amounts that
+  were still numerically EUR-scale; `core.fact_sales_line` then divided by
+  the real (small) `rate_to_eur` a second time to derive the EUR columns,
+  producing net sales roughly `1/rate_to_eur` too small — e.g. Colombia's
+  Gross Margin % came out around -3,180% instead of a sane ~36%. Fixed by
+  threading `exchange_rate_snapshots` into the generator and converting the
+  EUR catalog price to that month's local currency before computing line
+  amounts (`unit_price_eur` stays the un-converted reference, per
+  `stg_pos__sales_line`'s documented contract). Regenerating data and running
+  `dbt build --full-refresh` reprocesses all history — row counts are
+  unaffected (still an exact match to the source), only monetary values for
+  MX/CO/CL changed.
+- **`fact_shipment`'s incremental filter referenced a non-existent
+  `date_key` column** (it has `dispatch_date_key`/`delivery_date_key`
+  instead, no plain `date_key`) — invisible on the very first build (`{% if
+  is_incremental() %}` is only true once the target table already exists),
+  so it never showed up during this project's own closure, only on a later
+  incremental `dbt build`. Fixed to reference `dispatch_date_key`.
+
 ## Limitations
 
 - **`dim_geography` is country grain only (6 rows)**, not the

@@ -43,7 +43,7 @@
     order without a date join.
 
 - name: on_time_delivery_pct
-  display_name: On-Time Delivery %
+  display_name: On-Time Delivery % (Purchase Orders)
   domain: procurement
   grain: period
   status: available

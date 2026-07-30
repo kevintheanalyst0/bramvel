@@ -11,13 +11,14 @@ _CASE_TYPES = {"DELIVERY", "PRODUCT_QUALITY", "RETURN", "BILLING", "LOYALTY", "O
 
 
 @pytest.fixture(scope="module")
-def sales_generated(store_df, customer_snapshots, product_snapshots):
+def sales_generated(store_df, customer_snapshots, product_snapshots, exchange_rate_snapshots):
     return sales_transaction.generate(
         rng_for("sales_transaction"),
         _PROFILE.factor,
         store_df,
         customer_snapshots,
         product_snapshots,
+        exchange_rate_snapshots,
     )
 
 

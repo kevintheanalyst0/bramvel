@@ -12,7 +12,7 @@
 //   - Sales per FTE (hr): Depends on full_time_equivalent — see above.
 //   - Voluntary Turnover % (hr): Requires distinguishing voluntary from involuntary leavers. fact_employee_snapshot / dim_employee carry no separation-reason field — the source simulates attrition without a reason code.
 //   - Cost per Unit Shipped (logistics): SUM(freight_cost_eur) / NULLIF(SUM(shipped_quantity), 0). fact_shipment has no quantity column at all (only weight_kg) — a shipment leg relates to a whole transaction, which can span several SKUs and units, and the source captures no per-shipment unit count.
-//   - On-Time Delivery % (logistics): Shipments delivered <= promised_date / total shipments. fact_shipment has dispatch_date_key and delivery_date_key but no promised_date_key — there is no promise-date concept captured anywhere for shipments (unlike fact_purchase_order_line, which does have one, see procurement.yaml:on_time_delivery_pct).
+//   - On-Time Delivery % (Shipments) (logistics): Shipments delivered <= promised_date / total shipments. fact_shipment has dispatch_date_key and delivery_date_key but no promised_date_key — there is no promise-date concept captured anywhere for shipments (unlike fact_purchase_order_line, which does have one, see procurement.yaml:on_time_delivery_pct).
 //   - Perfect Order Rate % (logistics): Orders on time AND complete AND undamaged / total orders. Beyond the missing promised_date (see on_time_delivery_pct_logistics above), fact_shipment has no completeness or damage flag of any kind.
 //   - Purchase Price Variance (procurement): Formula needs actual_unit_cost and standard_unit_cost as separate figures. fact_purchase_order_line stores a single unit_cost_eur — the warehouse keeps no standard-cost baseline for procurement (dim_product's base_price_eur is a selling price, not a procurement standard cost).
 //   - Sales per m² (sales): dim_store has no selling_area_sqm column. The physical table built by EATP-001 carries store_key, store_id, store_format, country_code, opened_date and SCD2 columns only — no selling-area attribute exists anywhere in the warehouse. Adding it requires extending EATP-000's store source and EATP-001's dim_store model; out of scope here.
@@ -145,7 +145,7 @@ Fill Rate % = DIVIDE(
 
 Lead Time Variability = /* MANUAL: mirror kpi-catalog formula — SQL was: STDDEV(date_diff('day', order_date.calendar_date, receipt_date.calendar_date)) */ BLANK()
 
-On-Time Delivery % = DIVIDE(
+On-Time Delivery % (Purchase Orders) = DIVIDE(
     /* MANUAL: mirror kpi-catalog formula — SQL was: COUNT(*) FILTER (WHERE receipt_date_key <= promised_date_key) */ BLANK(),
     COUNTROWS(fact_purchase_order_line)
 )

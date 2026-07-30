@@ -16,7 +16,7 @@
   notes: "COUNT(DISTINCT shipment_id) in the catalog — fact_shipment's natural shipment identifier is its first leg."
 
 - name: on_time_delivery_pct_logistics
-  display_name: On-Time Delivery %
+  display_name: On-Time Delivery % (Shipments)
   domain: logistics
   grain: period
   status: blocked

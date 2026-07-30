@@ -9,13 +9,14 @@ _PROFILE = parameters.get_scale_profile("test")
 
 
 @pytest.fixture(scope="module")
-def generated(store_df, customer_snapshots, product_snapshots):
+def generated(store_df, customer_snapshots, product_snapshots, exchange_rate_snapshots):
     return sales_transaction.generate(
         rng_for("sales_transaction"),
         _PROFILE.factor,
         store_df,
         customer_snapshots,
         product_snapshots,
+        exchange_rate_snapshots,
     )
 
 
@@ -97,7 +98,79 @@ def test_transaction_ids_are_unique_within_a_month(generated):
     assert last_month["transaction_id"].n_unique() == last_month.height
 
 
-def test_deterministic_across_runs(store_df, customer_snapshots, product_snapshots, generated):
+def test_non_eur_line_amounts_are_converted_to_local_currency(generated, exchange_rate_snapshots):
+    """Regression test for the bug found in EATP-002: gross/discount/net/tax
+    amounts used to be computed directly from unit_price_eur for every
+    country, correct only for EUR ones by coincidence. A Colombia/Mexico/
+    Chile line's gross_amount must equal quantity times the EUR price
+    converted to the rate as of its transaction's own month — not the raw
+    EUR price. The rate lookup is keyed by transaction_date's month, not the
+    batch/file month: late-arriving transactions (see module docstring) land
+    in a later file than the month they actually occurred in, so the file
+    month is the wrong key for the rate that was actually applied.
+    """
+    transactions, lines = generated
+    currency_by_country = {c.code: c.currency for c in parameters.COUNTRIES}
+    rate_by_currency_and_month = {
+        (currency, rate_month): rate
+        for rate_month, rate_df in exchange_rate_snapshots.items()
+        for currency, rate in zip(rate_df["currency_code"], rate_df["rate_to_eur"], strict=True)
+    }
+    checked_any = False
+
+    for month, txn_df in transactions.items():
+        line_df = lines[month]
+        joined = line_df.join(
+            txn_df.select(["transaction_id", "country_code", "transaction_date"]),
+            on="transaction_id",
+            how="left",
+        )
+        non_eur = joined.filter(pl.col("country_code").is_in(["MX", "CO", "CL"]))
+        if non_eur.height == 0:
+            continue
+
+        sample = non_eur.sample(n=min(50, non_eur.height), seed=1)
+        for row in sample.iter_rows(named=True):
+            txn_date = row["transaction_date"]
+            rate_month = txn_date.replace(day=1)
+            rate = rate_by_currency_and_month[
+                (currency_by_country[row["country_code"]], rate_month)
+            ]
+            expected_gross = round(row["quantity"] * (row["unit_price_eur"] / rate), 2)
+            assert abs(row["gross_amount"] - expected_gross) < 0.06
+            checked_any = True
+
+    assert checked_any, "no non-EUR (MX/CO/CL) lines were generated to check"
+
+
+def test_eur_country_line_amounts_are_unchanged_by_conversion(generated):
+    """ES/PT/FR use rate_to_eur = 1.0, so this is the case the original bug
+    was invisible in: local amount must still equal quantity x unit_price_eur.
+    """
+    transactions, lines = generated
+    checked_any = False
+
+    for month, txn_df in transactions.items():
+        line_df = lines[month]
+        joined = line_df.join(
+            txn_df.select(["transaction_id", "country_code"]), on="transaction_id", how="left"
+        )
+        eur_country = joined.filter(pl.col("country_code").is_in(["ES", "PT", "FR"]))
+        if eur_country.height == 0:
+            continue
+
+        sample = eur_country.sample(n=min(50, eur_country.height), seed=1)
+        for row in sample.iter_rows(named=True):
+            expected_gross = round(row["quantity"] * row["unit_price_eur"], 2)
+            assert abs(row["gross_amount"] - expected_gross) < 0.06
+            checked_any = True
+
+    assert checked_any, "no EUR-country lines were generated to check"
+
+
+def test_deterministic_across_runs(
+    store_df, customer_snapshots, product_snapshots, exchange_rate_snapshots, generated
+):
     txn_a, lines_a = generated
     txn_b, lines_b = sales_transaction.generate(
         rng_for("sales_transaction"),
@@ -105,6 +178,7 @@ def test_deterministic_across_runs(store_df, customer_snapshots, product_snapsho
         store_df,
         customer_snapshots,
         product_snapshots,
+        exchange_rate_snapshots,
     )
     for month in txn_a:
         assert txn_a[month].equals(txn_b[month])

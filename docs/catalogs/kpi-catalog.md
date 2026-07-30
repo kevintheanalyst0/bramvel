@@ -60,7 +60,7 @@ Columns referenced here are defined in `docs/catalogs/conformed-dimensions.md`.
 | Purchase Spend | `SUM(purchase_amount_eur)` | Any | Received quantity × unit cost |
 | Purchase Orders | `COUNT(DISTINCT purchase_order_id)` | Any | |
 | OTIF % | `PO lines delivered on time AND in full / total PO lines` | Period | On time = receipt ≤ promised date; in full = ≥ 98% of ordered qty |
-| On-Time Delivery % | `PO lines with receipt_date <= promised_date / total PO lines` | Period | |
+| On-Time Delivery % (Purchase Orders) | `PO lines with receipt_date <= promised_date / total PO lines` | Period | |
 | Fill Rate % | `SUM(received_quantity) / NULLIF(SUM(ordered_quantity), 0)` | Period | |
 | Supplier Lead Time | `AVG(receipt_date - order_date)` in days | Supplier, period | |
 | Lead Time Variability | `STDDEV(receipt_date - order_date)` | Supplier, period | |
@@ -112,7 +112,7 @@ Columns referenced here are defined in `docs/catalogs/conformed-dimensions.md`.
 | Metric | Formula | Grain | Notes |
 |---|---|---|---|
 | Shipments | `COUNT(DISTINCT shipment_id)` | Any | |
-| On-Time Delivery % | `Shipments delivered <= promised_date / total shipments` | Period | |
+| On-Time Delivery % (Shipments) | `Shipments delivered <= promised_date / total shipments` | Period | |
 | Cost per Shipment | `SUM(freight_cost_eur) / NULLIF(Shipments, 0)` | Period | |
 | Cost per Unit Shipped | `SUM(freight_cost_eur) / NULLIF(SUM(shipped_quantity), 0)` | Period | |
 | Perfect Order Rate % | `Orders on time AND complete AND undamaged / total orders` | Period | |
@@ -140,3 +140,4 @@ These caused conflicts in the previous repository. Settled here, once.
 | "Customer" | Identified customer only. `customer_key = -1` is excluded from all customer metrics |
 | "Active" | Purchased within the last 90 days |
 | "Turnover" | Inventory Turnover in the Inventory domain; employee Turnover Rate in HR. Never abbreviated |
+| "On-Time Delivery %" | Two distinct metrics, not one shared definition like Revenue/Gross Margin % above: `On-Time Delivery % (Purchase Orders)` in Procurement and `On-Time Delivery % (Shipments)` in Logistics. Found reusing the bare name for both during EATP-002; disambiguated here rather than merged, since the two measure different things (PO lines vs. shipments) on different grains |

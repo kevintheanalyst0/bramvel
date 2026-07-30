@@ -229,6 +229,7 @@ def run_stage_7(master_seed: int, profile_factor: float, context: dict) -> dict:
         context["store"],
         context["customer_snapshots"],
         context["product_snapshots"],
+        context["exchange_rate_snapshots"],
     )
     for period, df in transactions.items():
         io.write_parquet(

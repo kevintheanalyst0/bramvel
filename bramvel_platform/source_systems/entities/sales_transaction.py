@@ -35,6 +35,16 @@ behind them and are implementation choices.
 Injects "late-arriving transactions" (0.8% of store transactions, landing
 in the file for a later month than they occurred) and "currency rounding
 differences" (0.1%, non-EUR only) per docs/engineering/synthetic-data.md.
+
+Line amounts (gross/discount/net/tax) are in the transaction's local
+currency, per stg_pos__sales_line's documented contract — computed by
+converting the product's EUR catalog price with that transaction month's
+rate_to_eur (1.0 for EUR countries, so ES/PT/FR are unaffected). unit_price_eur
+stays the un-converted EUR reference price. Found and fixed during EATP-002:
+this conversion was missing entirely — gross/discount/net/tax were computed
+directly from the EUR price for every country, correct only for EUR ones by
+coincidence, and silently ~1/rate_to_eur too small once core's fact_sales_line
+divided by that same rate a second time to derive the EUR columns.
 """
 
 from datetime import date, timedelta
@@ -91,6 +101,7 @@ def generate(
     store_df: pl.DataFrame,
     customer_snapshots: dict[date, pl.DataFrame],
     product_snapshots: dict[date, pl.DataFrame],
+    exchange_rate_snapshots: dict[date, pl.DataFrame],
 ) -> tuple[dict[date, pl.DataFrame], dict[date, pl.DataFrame]]:
     months = _months(parameters.HISTORY_START, parameters.HISTORY_END)
 
@@ -115,6 +126,11 @@ def generate(
         days_in_month = [month + timedelta(days=i) for i in range((month_end - month).days + 1)]
         day_w = np.array([day_weight(d) for d in days_in_month])
         day_w = day_w / day_w.sum()
+
+        rate_snapshot = exchange_rate_snapshots[month]
+        rate_by_currency = dict(
+            zip(rate_snapshot["currency_code"], rate_snapshot["rate_to_eur"], strict=True)
+        )
 
         store_revenue, ecommerce_revenue = channel_revenue_for_year(month.year)
         m_weight = month_weight(month.month)
@@ -202,6 +218,7 @@ def generate(
                 countries,
                 _STORE_QUANTITY_RANGE,
                 next_line_seq,
+                rate_by_currency,
             )
         )
         next_line_seq += int(lines_per_txn.sum())
@@ -267,6 +284,7 @@ def generate(
                 countries,
                 _ECOMMERCE_QUANTITY_RANGE,
                 next_line_seq,
+                rate_by_currency,
             )
         )
         next_line_seq += int(lines_per_txn.sum())
@@ -312,6 +330,7 @@ def _build_lines(
     txn_countries: list[str],
     quantity_range: tuple[int, int],
     line_seq_start: int,
+    rate_by_currency: dict[str, float],
 ) -> pl.DataFrame:
     total_lines = int(lines_per_txn.sum())
     if total_lines == 0 or not len(product_ids):
@@ -366,9 +385,17 @@ def _build_lines(
         .replace_strict(_TAX_RATE_BY_COUNTRY, default=_DEFAULT_TAX_RATE)
         .alias("_tax_rate")
     )
-    lines_df = lines_df.with_columns(tax_rate_expr)
+    rate_to_eur_expr = (
+        pl.col("_country_code")
+        .replace_strict(_CURRENCY_BY_COUNTRY, default=parameters.REPORTING_CURRENCY)
+        .replace_strict(rate_by_currency, default=1.0)
+        .alias("_rate_to_eur")
+    )
+    lines_df = lines_df.with_columns(tax_rate_expr, rate_to_eur_expr).with_columns(
+        (pl.col("base_price_eur") / pl.col("_rate_to_eur")).alias("_base_price_local")
+    )
 
-    gross = pl.col("quantity") * pl.col("base_price_eur")
+    gross = pl.col("quantity") * pl.col("_base_price_local")
     discount = gross * pl.col("_discount_pct")
     net = gross - discount + pl.col("_rounding_noise")
 

@@ -13,6 +13,7 @@ from bramvel_platform.source_systems.entities import (
     customer,
     department,
     employee,
+    exchange_rate,
     product,
     store,
     supplier,
@@ -81,3 +82,8 @@ def customer_snapshots(customer_generated):
 @pytest.fixture(scope="session")
 def customer_conflicts(customer_generated):
     return customer_generated[1]
+
+
+@pytest.fixture(scope="session")
+def exchange_rate_snapshots():
+    return exchange_rate.generate(rng_for("exchange_rate"))

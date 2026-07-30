@@ -145,26 +145,23 @@ the source doesn't generate (13 metrics):
 | Budget Variance, Budget Variance % | No budget source anywhere — no `fact_budget`, no budget source system in EATP-000. |
 | Cash Conversion Cycle | Needs Days Sales Outstanding, which needs Accounts Receivable — no AR fact table exists (only `fact_ap_invoice`, for payables). |
 
-Two smaller findings surfaced while building and testing this engine, worth
-carrying forward rather than fixing here (both are EATP-001/EATP-000 concerns,
-out of this charter's scope):
+Two smaller findings surfaced while building and testing this engine — both
+fixed as a follow-up rather than left open:
 
-- **`fact_sales_line`'s local-currency cost looks miscalibrated for Colombia,
-  Chile and Mexico.** For those three countries, `cost_amount_local` is
-  hundreds to thousands of times larger than `gross_sales_amount_local` on
-  the same line — e.g. a CO line with `gross_sales_amount_local = 59.03` and
-  `cost_amount_local = 355,914.81` (COP). This is visible before any EUR
-  conversion, so it isn't an exchange-rate bug; it makes Gross Margin % wildly
-  negative for CO/CL/MX at country grain (correctly computed by this engine
-  from what's stored — the number is right given the input, the input looks
-  wrong). Worth a follow-up ticket against EATP-000/EATP-001's cost
-  generation for non-EUR markets.
-- **kpi-catalog.md reuses the display name "On-Time Delivery %" for two
+- **Gross Margin % at country grain was wildly negative for Colombia, Chile
+  and Mexico** (e.g. Colombia around -3,180%) even though this engine's
+  arithmetic was correct given what the warehouse stored. Root cause: the
+  EATP-000 generator never converted non-EUR sales amounts to local
+  currency, so `core.fact_sales_line` divided by the exchange rate a second
+  time deriving the EUR columns. Fixed in `source_systems/entities/
+  sales_transaction.py` — see `projects/EATP-001/README.md`'s "Post-closure
+  fixes". All countries now show a consistent ~36% Gross Margin %.
+- **kpi-catalog.md reused the display name "On-Time Delivery %" for two
   genuinely different metrics** — Procurement (PO lines) and Logistics
   (shipments) — without treating them as one shared definition the way
-  Revenue/Gross Margin % explicitly are. Harmless today since the Logistics
-  one is blocked, but worth disambiguating in the catalog if it's ever
-  unblocked.
+  Revenue/Gross Margin % explicitly are. Disambiguated to `On-Time Delivery %
+  (Purchase Orders)` and `On-Time Delivery % (Shipments)` in the catalog and
+  in this registry.
 
 ## Nothing else changed permanently
 

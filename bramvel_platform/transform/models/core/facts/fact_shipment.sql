@@ -36,7 +36,7 @@ with ship as (
     from {{ ref('stg_tms__shipment') }}
     {% if is_incremental() %}
     where cast(strftime(dispatch_date, '%Y%m%d') as integer)
-        >= (select coalesce(max(date_key), 0) - 7 from {{ this }})
+        >= (select coalesce(max(dispatch_date_key), 0) - 7 from {{ this }})
     {% endif %}
 )
 
