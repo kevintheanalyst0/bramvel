@@ -27,6 +27,7 @@ The only authoritative list of approved technologies. `docs/adr/` records why.
 | Ad-hoc visualisation | Plotly / matplotlib | Inside notebooks and reports |
 | APIs and services | FastAPI | Semantic layer, AI services |
 | Visual verification | Playwright (Python) | Headless-Chromium screenshot capture for methodology.md's Phase 4 visual verification step. See ADR-012. |
+| SQL parsing | sqlglot | Column-level lineage parsing from compiled dbt SQL (EATP-007). See ADR-014. |
 | ML | scikit-learn | Default for tabular problems |
 | Forecasting | statsmodels, Prophet | Time series |
 | Gradient boosting | LightGBM | When linear models are insufficient |
@@ -39,6 +40,13 @@ The only authoritative list of approved technologies. `docs/adr/` records why.
 |---|---|---|
 | Statistical sampling | numpy | Seeded `numpy.random.Generator`. See ADR-010 |
 | Realistic free text | Faker | Names, addresses. See ADR-010 |
+
+## Master data management and lineage (EATP-005, EATP-007 only)
+
+| Purpose | Technology | Notes |
+|---|---|---|
+| Probabilistic string matching | rapidfuzz | Fuzzy name/address matching. See ADR-013 |
+| Column-level lineage | sqlglot | Parses compiled dbt SQL. See ADR-014 |
 
 ## Explicitly not standard
 

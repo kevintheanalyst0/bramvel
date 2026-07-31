@@ -15,6 +15,7 @@
 | ADR-011 | Adopt a unified visual identity and per-project visualization strategy | Accepted |
 | ADR-012 | Playwright for automated visual verification | Accepted |
 | ADR-013 | rapidfuzz for probabilistic record matching | Accepted |
+| ADR-014 | sqlglot for column-level SQL lineage | Accepted |
 
 ## Rules
 
