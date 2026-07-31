@@ -3,6 +3,8 @@ import pytest
 from bramvel_platform.lib import io
 from bramvel_platform.source_systems import generate
 
+pytestmark = pytest.mark.slow
+
 
 @pytest.fixture(scope="session")
 def raw_root(tmp_path_factory):

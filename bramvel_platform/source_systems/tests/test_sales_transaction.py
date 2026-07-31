@@ -7,6 +7,8 @@ from bramvel_platform.source_systems.seeds import rng_for
 
 _PROFILE = parameters.get_scale_profile("test")
 
+pytestmark = pytest.mark.slow
+
 
 @pytest.fixture(scope="module")
 def generated(store_df, customer_snapshots, product_snapshots, exchange_rate_snapshots):

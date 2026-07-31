@@ -1,6 +1,10 @@
+import pytest
+
 from bramvel_platform.lib import parameters
 from bramvel_platform.source_systems.entities import product
 from bramvel_platform.source_systems.seeds import rng_for
+
+pytestmark = pytest.mark.slow
 
 
 def test_one_snapshot_per_month_of_history(product_generated):

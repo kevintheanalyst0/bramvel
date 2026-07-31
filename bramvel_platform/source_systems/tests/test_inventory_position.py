@@ -4,6 +4,8 @@ from bramvel_platform.lib import parameters
 from bramvel_platform.source_systems.entities import inventory_position
 from bramvel_platform.source_systems.seeds import rng_for
 
+pytestmark = pytest.mark.slow
+
 
 @pytest.fixture(scope="module")
 def generated(store_df, warehouse_df, opening_product_df):

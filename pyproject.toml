@@ -45,7 +45,10 @@ known-first-party = ["bramvel_platform", "projects"]
 
 [tool.pytest.ini_options]
 testpaths = ["bramvel_platform", "projects"]
-addopts = "-q --strict-markers"
+addopts = "-q --strict-markers -m 'not slow'"
+markers = [
+    "slow: pruebas lentas o pesadas en memoria (correrlas con -m slow)",
+]
 
 [tool.coverage.run]
 omit = ["*/tests/*", "*/notebooks/*"]

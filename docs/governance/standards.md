@@ -30,6 +30,15 @@ Test expectations:
 | SQL models | Row count, uniqueness and referential integrity assertions |
 | Notebooks | Not tested, never a deliverable |
 
+- Never run a bare `uv run pytest` at the repository root during project
+  development. Scope every test run explicitly to the project being
+  validated: `uv run pytest projects/EATP-0XX/tests -q`. The synthetic data
+  generator's heavy tests are marked `slow` and excluded by default, but
+  explicit scoping is still the correct habit -- it is what keeps memory use
+  bounded on a 16GB machine with no swap headroom to spare.
+- Never start a new test run while a previous one from this session is still
+  running. Wait for it to finish first.
+
 ## SQL
 
 - `snake_case` for every identifier. See `docs/engineering/naming.md`.

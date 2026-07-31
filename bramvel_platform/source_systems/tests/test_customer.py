@@ -1,8 +1,12 @@
 from datetime import date
 
+import pytest
+
 from bramvel_platform.lib import parameters
 from bramvel_platform.source_systems.entities import customer
 from bramvel_platform.source_systems.seeds import rng_for
+
+pytestmark = pytest.mark.slow
 
 _PROFILE_CUSTOMERS = parameters.get_scale_profile("test").customers
 

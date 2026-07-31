@@ -7,6 +7,8 @@ from bramvel_platform.source_systems.seeds import rng_for
 
 _PROFILE = parameters.get_scale_profile("test")
 
+pytestmark = pytest.mark.slow
+
 _CASE_TYPES = {"DELIVERY", "PRODUCT_QUALITY", "RETURN", "BILLING", "LOYALTY", "OTHER"}
 
 
