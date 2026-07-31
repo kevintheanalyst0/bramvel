@@ -54,6 +54,7 @@ Only these may appear in identifiers.
 | `po` | Purchase Order |
 | `pos` | Point of Sale |
 | `qty` | Quantity |
+| `mdm` | Master Data Management |
 | `sku` | Stock Keeping Unit |
 | `ytd` | Year to Date |
 
@@ -61,10 +62,15 @@ Only these may appear in identifiers.
 
 | Term | Meaning |
 |---|---|
+| Blocking | Grouping records by a cheap key (country, surname initial) before scoring similarity, so a matching engine compares candidates only within a block instead of every record against every other (EATP-005) |
 | Conformed dimension | A dimension shared identically across fact tables |
+| Crosswalk | The audit table mapping every source record touched by a match to its golden record, with the method and confidence that found it (EATP-005) |
 | Degenerate dimension | A dimension attribute stored on the fact with no dimension table |
+| Golden record | The single surviving version of an entity after MDM matching and survivorship resolve every duplicate into one canonical record (EATP-005) |
 | Grain | What one row of a fact table represents |
+| MDM | Master Data Management — matching duplicate records across source systems and resolving them into golden records (EATP-005) |
 | Role-playing dimension | One dimension referenced multiple times in different roles |
 | SCD | Slowly Changing Dimension |
 | Semi-additive | A measure that sums across some dimensions but not time |
 | Surrogate key | A warehouse-generated key with no business meaning |
+| Survivorship | The rule set deciding which value wins for each attribute of a golden record when matched sources disagree (EATP-005) |
