@@ -21,6 +21,7 @@ dependencies = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
     "playwright>=1.61.0",
+    "rapidfuzz>=3.14",
 ]
 
 [dependency-groups]

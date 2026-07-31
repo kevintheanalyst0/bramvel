@@ -82,3 +82,24 @@ sources:
       - name: department
         meta:
           external_location: "bramvel_platform/data/raw/department/*.parquet"
+
+  - name: mdm
+    description: >
+      Computed match/golden-record outputs from EATP-005's Python matching
+      engines (projects/EATP-005/src/matching/, src/survivorship/), rebuilt
+      by `projects/EATP-005/run_pipeline.py`. Not a source-system extract —
+      an MDM-specific extraction step that plays the same role for these
+      three tables that bramvel_platform/source_systems/ plays for raw data
+      (ADR-004: dbt transforms it, Python computes it).
+    meta:
+      raw_data_path: "bramvel_platform/data/mdm"
+    tables:
+      - name: customer_crosswalk
+        meta:
+          external_location: "bramvel_platform/data/mdm/customer_crosswalk/*.parquet"
+      - name: customer_golden_attribute
+        meta:
+          external_location: "bramvel_platform/data/mdm/customer_golden_attribute/*.parquet"
+      - name: supplier_crosswalk
+        meta:
+          external_location: "bramvel_platform/data/mdm/supplier_crosswalk/*.parquet"

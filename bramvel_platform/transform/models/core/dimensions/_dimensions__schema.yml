@@ -242,6 +242,9 @@ models:
       One supplier version, plus special members. Type 2 on otif_rate (the
       other attributes are static in the source). No payment_terms or
       lead_time fields in the source, unlike the catalog's aspirational note.
+      Deduplicated by EATP-005 (MDM) — a structural no-op today since the
+      source injects no duplicate-supplier defect, see
+      core/mdm/mdm_supplier_crosswalk.sql.
     columns:
       - name: supplier_key
         description: Surrogate key.
@@ -297,7 +300,11 @@ models:
         description: >
           Normally equal to `category`; ~1.1% of SKUs get a deliberately
           different value here, simulating a real POS/ERP category conflict
-          (a known data-quality issue, not an error in this pipeline).
+          (a known data-quality issue, not an error in this pipeline). This
+          column already carries the raw POS-observed value; EATP-005's
+          survivorship rule (ERP wins) and per-SKU audit live in
+          core/mdm/mdm_product_attribute_resolution.sql — `category` above
+          is that rule's resolved value.
       - name: brand_name
         description: >
           One of 6 fixed Bramvel private-label brands when
@@ -332,8 +339,9 @@ models:
       One customer version, plus special members. Type 2 on loyalty_tier,
       registration_channel, marketing_consent, is_active — reconstructed by
       diffing monthly customer-master snapshots. Duplicate CRM/e-commerce
-      registrations for the same physical person are a separate customer_id
-      each, NOT deduplicated here (EATP-005 scope).
+      registrations for the same physical person are deduplicated by
+      EATP-005 (MDM) — see core/mdm/mdm_customer_crosswalk.sql for the audit
+      trail of every merge.
     columns:
       - name: customer_key
         description: Surrogate key.
@@ -345,10 +353,11 @@ models:
         description: Generated full name, free text.
       - name: email
         description: >
-          Generated email address. ~3.2% of records (the CRM/e-commerce
-          duplicate registrations, see this model's own description above)
-          carry a deliberately "messy" variant (uppercased, dot-mangled or
-          padded) — a known source data-quality issue.
+          Generated email address. Before EATP-005's deduplication, ~3.2% of
+          raw records (the CRM/e-commerce duplicate registrations) carried a
+          deliberately "messy" variant (uppercased, dot-mangled or padded) —
+          those rows are now excluded, so this column always reflects the
+          surviving canonical record's clean value.
       - name: phone
         description: Generated phone number, free text.
       - name: address

@@ -3,6 +3,14 @@
 -- carries only the attributes the source actually has. otif_rate is kept as
 -- a Type 2 attribute since supplier reliability is exactly the kind of
 -- change that should be visible in history.
+--
+-- Deduplicated per EATP-005 (MDM): any supplier_id EATP-005's matching
+-- engine flagged as a non-canonical duplicate (mdm_supplier_crosswalk.
+-- is_canonical = false) is excluded here. Expected to be a no-op at the
+-- generator's current behaviour — see
+-- projects/EATP-005/src/matching/supplier_matching.py — kept for structural
+-- symmetry with dim_customer and to hold if the generator ever starts
+-- injecting a duplicate-supplier defect.
 
 with src as (
     select
@@ -13,6 +21,11 @@ with src as (
         otif_rate,
         _source_system
     from {{ ref('stg_erp__supplier') }}
+    where supplier_id not in (
+        select source_supplier_id
+        from {{ ref('mdm_supplier_crosswalk') }}
+        where not is_canonical
+    )
 ),
 
 real_members as (

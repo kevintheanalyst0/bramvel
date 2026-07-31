@@ -14,6 +14,7 @@
 | ADR-010 | numpy and Faker for synthetic data generation | Accepted |
 | ADR-011 | Adopt a unified visual identity and per-project visualization strategy | Accepted |
 | ADR-012 | Playwright for automated visual verification | Accepted |
+| ADR-013 | rapidfuzz for probabilistic record matching | Accepted |
 
 ## Rules
 

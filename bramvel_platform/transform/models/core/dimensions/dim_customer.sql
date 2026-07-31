@@ -1,9 +1,17 @@
 -- Grain: one customer version. Type 2 on loyalty_tier, registration_channel,
 -- marketing_consent, is_active (per the catalog note plus churn state) —
 -- reconstructed by diffing the monthly customer-master snapshots. Duplicate
--- CRM/e-commerce registrations for the same physical person are a separate
--- customer_id each and are NOT deduplicated here — that resolution is
--- EATP-005 (MDM), which depends on this project.
+-- CRM/e-commerce registrations for the same physical person are resolved by
+-- EATP-005 (MDM): every customer_id EATP-005's matching engine flagged as a
+-- non-canonical duplicate (mdm_customer_crosswalk.is_canonical = false) is
+-- excluded here entirely, so the golden (canonical) member's own snapshot
+-- history is this customer's only source of Type 2 history. The one
+-- attribute that can't just take the canonical member's own value —
+-- marketing_consent, drawn independently per registration in the source —
+-- is overridden below from mdm_customer_golden_attribute's conservative
+-- (AND) rule. The merge itself is audited in mdm_customer_crosswalk, not
+-- here — see that model for the "no customer merged without an audit
+-- record" trail.
 
 with monthly as (
     select
@@ -22,6 +30,11 @@ with monthly as (
         extract_month,
         _source_system
     from {{ ref('stg_crm__customer') }}
+    where customer_id not in (
+        select source_customer_id
+        from {{ ref('mdm_customer_crosswalk') }}
+        where not is_canonical
+    )
 ),
 
 change_flags as (
@@ -81,27 +94,31 @@ with_bounds as (
 
 real_members as (
     select
-        {{ surrogate_key(['customer_id', 'version_number']) }} as customer_key,
-        customer_id,
-        customer_name,
-        email,
-        phone,
-        address,
-        country_code,
-        registration_channel,
-        registration_date,
-        loyalty_tier,
-        marketing_consent,
-        is_active,
-        registration_source_system,
-        valid_from,
-        coalesce(next_valid_from - interval 1 day, date '9999-12-31') as valid_to,
-        version_number = max_version as is_current,
-        version_number,
+        {{ surrogate_key(['with_bounds.customer_id', 'with_bounds.version_number']) }}
+            as customer_key,
+        with_bounds.customer_id,
+        with_bounds.customer_name,
+        with_bounds.email,
+        with_bounds.phone,
+        with_bounds.address,
+        with_bounds.country_code,
+        with_bounds.registration_channel,
+        with_bounds.registration_date,
+        with_bounds.loyalty_tier,
+        coalesce(golden.marketing_consent, with_bounds.marketing_consent) as marketing_consent,
+        with_bounds.is_active,
+        with_bounds.registration_source_system,
+        with_bounds.valid_from,
+        coalesce(with_bounds.next_valid_from - interval 1 day, date '9999-12-31') as valid_to,
+        with_bounds.version_number = with_bounds.max_version as is_current,
+        with_bounds.version_number,
         false as is_inferred,
         current_timestamp as loaded_at,
-        source_system
+        with_bounds.source_system
     from with_bounds
+    left join
+        {{ ref('mdm_customer_golden_attribute') }} as golden
+        on with_bounds.customer_id = golden.golden_customer_id
 ),
 
 special_members as (

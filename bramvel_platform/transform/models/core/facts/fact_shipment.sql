@@ -13,6 +13,9 @@
 -- single product applies at this grain (a deliberate deviation from a
 -- literal reading of the bus matrix). carrier_id stays a degenerate
 -- attribute — no dim_carrier in the catalog's 12.
+--
+-- customer_key resolves through mdm_customer_crosswalk (EATP-005) before
+-- joining dim_customer — see fact_sales_line.sql's header for why.
 
 with ship as (
     select
@@ -77,9 +80,12 @@ from ship as s
 left join {{ ref('dim_warehouse') }} as dwh
     on s.origin_id = dwh.warehouse_id
     and s.dispatch_date between dwh.valid_from and dwh.valid_to
+left join {{ ref('mdm_customer_crosswalk') }} as cw
+    on s.destination_type = 'customer'
+    and s.destination_id = cw.source_customer_id
 left join {{ ref('dim_customer') }} as dc
     on s.destination_type = 'customer'
-    and s.destination_id = dc.customer_id
+    and coalesce(cw.golden_customer_id, s.destination_id) = dc.customer_id
     and s.dispatch_date between dc.valid_from and dc.valid_to
 left join {{ ref('dim_store') }} as dst
     on s.destination_type = 'store'

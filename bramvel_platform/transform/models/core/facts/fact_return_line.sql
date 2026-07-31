@@ -10,6 +10,9 @@
 -- original transaction (returns carry no currency of their own).
 -- return_reason and disposition stay degenerate — no dimension for them
 -- in the catalog.
+--
+-- customer_key resolves through mdm_customer_crosswalk (EATP-005) before
+-- joining dim_customer — see fact_sales_line.sql's header for why.
 
 with returns as (
     select
@@ -59,8 +62,10 @@ resolved as (
     left join {{ ref('dim_product') }} as dp
         on rt.product_id = dp.product_id
         and rt.return_date between dp.valid_from and dp.valid_to
+    left join {{ ref('mdm_customer_crosswalk') }} as cw
+        on rt.customer_id = cw.source_customer_id
     left join {{ ref('dim_customer') }} as dc
-        on rt.customer_id = dc.customer_id
+        on coalesce(cw.golden_customer_id, rt.customer_id) = dc.customer_id
         and rt.return_date between dc.valid_from and dc.valid_to
     left join {{ ref('dim_geography') }} as dg
         on rt.country_code = dg.country_code

@@ -1,0 +1,102 @@
+version: 2
+
+models:
+  - name: mdm_customer_crosswalk
+    description: >
+      Customer match audit — one row per customer_id touched by a match.
+      EATP-005's matching output (Python), passed through unchanged. This is
+      the audit record for every merge ("No customer is merged without an
+      audit record" — the charter's acceptance criterion).
+    columns:
+      - name: source_customer_id
+        description: The customer_id this row is about.
+        tests: [unique, not_null]
+      - name: golden_customer_id
+        description: The surviving customer_id after the merge.
+        tests: [not_null]
+      - name: is_canonical
+        description: True when source_customer_id is the golden record itself.
+        tests: [not_null]
+      - name: match_method
+        description: How the match was found.
+        tests:
+          - accepted_values:
+              values:
+                [
+                  "canonical",
+                  "deterministic_phone",
+                  "deterministic_email",
+                  "probabilistic",
+                ]
+      - name: matched_on
+        description: Which fields drove the match ("phone,name", "email", "name,address", or "-" for the golden row itself).
+      - name: match_confidence
+        description: >
+          1.0 for deterministic matches and the golden row itself; the
+          similarity score (0-1) for probabilistic matches.
+
+  - name: mdm_customer_golden_attribute
+    description: >
+      Per-golden-customer attribute overrides that need a value-level merge
+      rule rather than surviving structurally through the canonical member's
+      own history. Today this is only marketing_consent (conservative AND
+      across the cluster) — see
+      projects/EATP-005/src/survivorship/customer_survivorship.py.
+    columns:
+      - name: golden_customer_id
+        description: Natural key of the golden customer this override applies to.
+        tests: [unique, not_null]
+      - name: marketing_consent
+        description: Conservative (AND) consent across every merged registration.
+        tests: [not_null]
+      - name: cluster_size
+        description: Number of raw customer_ids merged into this golden record.
+        tests: [not_null]
+
+  - name: mdm_supplier_crosswalk
+    description: >
+      Supplier match audit, same shape and role as mdm_customer_crosswalk.
+      Expected empty at the generator's current behaviour — see
+      projects/EATP-005/src/matching/supplier_matching.py.
+    columns:
+      - name: source_supplier_id
+        description: The supplier_id this row is about.
+        tests: [unique, not_null]
+      - name: golden_supplier_id
+        description: The surviving supplier_id after the merge.
+      - name: is_canonical
+        description: True when source_supplier_id is the golden record itself.
+      - name: match_method
+        description: How the match was found.
+      - name: matched_on
+        description: Which fields drove the match.
+      - name: match_confidence
+        description: Similarity score (0-1), or 1.0 for the golden row itself.
+
+  - name: mdm_product_attribute_resolution
+    description: >
+      Product category conflict detection + ERP-wins resolution, computed
+      directly in SQL (no record-linkage problem — see the model's own
+      header). Covers every product_id in the current assortment, not just
+      conflicting ones; has_conflict distinguishes them.
+    columns:
+      - name: product_id
+        description: Natural key.
+        tests: [unique, not_null]
+      - name: erp_category
+        description: Category as recorded by ERP (the merchandising hierarchy's system of record).
+        tests: [not_null]
+      - name: pos_category
+        description: Category as observed at POS (register/tax mapping — can drift from ERP).
+        tests: [not_null]
+      - name: resolved_category
+        description: The golden value — always erp_category.
+        tests: [not_null]
+      - name: winning_source
+        description: Which system's value survived.
+        tests:
+          - accepted_values:
+              values: ["erp"]
+      - name: has_conflict
+        description: True when erp_category and pos_category disagree.
+        tests: [not_null]

@@ -13,6 +13,9 @@
 -- fact_shipment. sales_channel_key resolves via the shared channel seed;
 -- 'email' has no match in the catalog's 6 canonical channels, so it
 -- resolves to -1 (Unknown) rather than inventing a 7th value.
+--
+-- customer_key resolves through mdm_customer_crosswalk (EATP-005) before
+-- joining dim_customer — see fact_sales_line.sql's header for why.
 
 with cases as (
     select
@@ -54,8 +57,10 @@ select
     c._source_system as source_system,
     c._batch_id as batch_id
 from cases as c
+left join {{ ref('mdm_customer_crosswalk') }} as cw
+    on c.customer_id = cw.source_customer_id
 left join {{ ref('dim_customer') }} as dc
-    on c.customer_id = dc.customer_id
+    on coalesce(cw.golden_customer_id, c.customer_id) = dc.customer_id
     and cast(c.opened_at as date) between dc.valid_from and dc.valid_to
 left join {{ ref('dim_employee') }} as demp
     on c.handling_employee_id = demp.employee_id

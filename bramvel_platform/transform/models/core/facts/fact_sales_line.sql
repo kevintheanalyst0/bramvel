@@ -24,6 +24,12 @@
 --                  differ by a few cents in the raw data (floating point
 --                  noise), which would break the identity this warehouse
 --                  guarantees to the cent.
+--
+-- customer_key resolves through mdm_customer_crosswalk (EATP-005) before
+-- joining dim_customer: a sale made under a customer_id that turned out to
+-- be a duplicate registration must attribute to the golden customer, not
+-- fall back to -1 Unknown just because its own customer_id no longer has a
+-- row in dim_customer.
 
 with product_cost as (
     select
@@ -94,8 +100,10 @@ resolved as (
     left join {{ ref('dim_product') }} as dp
         on l.product_id = dp.product_id
         and l.transaction_date between dp.valid_from and dp.valid_to
+    left join {{ ref('mdm_customer_crosswalk') }} as cw
+        on l.customer_id = cw.source_customer_id
     left join {{ ref('dim_customer') }} as dc
-        on l.customer_id = dc.customer_id
+        on coalesce(cw.golden_customer_id, l.customer_id) = dc.customer_id
         and l.transaction_date between dc.valid_from and dc.valid_to
     left join {{ ref('dim_store') }} as ds
         on l.store_id = ds.store_id
