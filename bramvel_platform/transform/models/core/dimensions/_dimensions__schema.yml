@@ -99,8 +99,28 @@ models:
         tests: [unique, not_null]
       - name: channel_name
         description: Store, Web, App, Click&Collect, Marketplace or Telesales.
+        tests:
+          - accepted_values:
+              arguments:
+                values:
+                  [
+                    "Store",
+                    "Web",
+                    "App",
+                    "Click&Collect",
+                    "Marketplace",
+                    "Telesales",
+                    "Unknown",
+                    "Not Applicable",
+                  ]
       - name: raw_channel_code
         description: The raw source channel code this canonical channel maps from, if any.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["store", "ecommerce", "click_and_collect", "app", "phone"]
+              config:
+                where: "raw_channel_code is not null"
 
   - name: dim_promotion
     description: >
@@ -132,6 +152,10 @@ models:
         description: Start of this version's validity.
       - name: valid_to
         description: End of this version's validity. 9999-12-31 when current.
+    tests:
+      - exactly_one_current:
+          arguments:
+            natural_key_column: promotion_id
 
   - name: dim_store
     description: >
@@ -147,6 +171,10 @@ models:
         tests: [not_null]
       - name: store_format
         description: hyper, market or express.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["hyper", "market", "express", "Unknown", "Not Applicable"]
       - name: country_code
         description: Store's country.
       - name: opened_date
@@ -169,6 +197,9 @@ models:
             combination_of_columns: [store_id]
           config:
             where: "is_current"
+      - exactly_one_current:
+          arguments:
+            natural_key_column: store_id
 
   - name: dim_warehouse
     description: One location version, plus special members. Type 2. Same bootstrap note as dim_store.
@@ -181,6 +212,10 @@ models:
         tests: [not_null]
       - name: warehouse_type
         description: distribution_centre or regional_warehouse.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["distribution_centre", "regional_warehouse", "Unknown", "Not Applicable"]
       - name: country_code
         description: Warehouse's country.
       - name: is_current
@@ -198,6 +233,9 @@ models:
             combination_of_columns: [warehouse_id]
           config:
             where: "is_current"
+      - exactly_one_current:
+          arguments:
+            natural_key_column: warehouse_id
 
   - name: dim_department
     description: One department version, plus special members. Type 2. Same bootstrap note as dim_store.
@@ -210,6 +248,18 @@ models:
         tests: [not_null]
       - name: department_group
         description: corporate, distribution_centre, regional_warehouse or store_operations.
+        tests:
+          - accepted_values:
+              arguments:
+                values:
+                  [
+                    "corporate",
+                    "distribution_centre",
+                    "regional_warehouse",
+                    "store_operations",
+                    "Unknown",
+                    "Not Applicable",
+                  ]
       - name: department_name
         description: >
           Free-text name, e.g. "Merchandising (03)" for corporate,
@@ -221,6 +271,10 @@ models:
         description: >
           hyper, market or express — for store_operations departments only,
           same enum as dim_store.store_format. Null otherwise.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["hyper", "market", "express"]
       - name: is_current
         description: True for the current version of each department_id.
       - name: valid_from
@@ -236,6 +290,9 @@ models:
             combination_of_columns: [department_id]
           config:
             where: "is_current"
+      - exactly_one_current:
+          arguments:
+            natural_key_column: department_id
 
   - name: dim_supplier
     description: >
@@ -278,6 +335,9 @@ models:
             combination_of_columns: [supplier_id]
           config:
             where: "is_current"
+      - exactly_one_current:
+          arguments:
+            natural_key_column: supplier_id
 
   - name: dim_product
     description: >
@@ -296,6 +356,26 @@ models:
         description: 'Generated as "{brand} {category} item {sequence}", free text.'
       - name: category
         description: One of the 12 Bramvel categories.
+        tests:
+          - accepted_values:
+              arguments:
+                values:
+                  [
+                    "Baby",
+                    "Bakery",
+                    "Beverages",
+                    "Dairy",
+                    "Fresh Food",
+                    "Frozen",
+                    "General Merchandise",
+                    "Grocery",
+                    "Health & Beauty",
+                    "Home & Living",
+                    "Household",
+                    "Pet",
+                  ]
+              config:
+                where: "category is not null"
       - name: pos_category
         description: >
           Normally equal to `category`; ~1.1% of SKUs get a deliberately
@@ -333,6 +413,9 @@ models:
             combination_of_columns: [product_id]
           config:
             where: "is_current"
+      - exactly_one_current:
+          arguments:
+            natural_key_column: product_id
 
   - name: dim_customer
     description: >
@@ -374,8 +457,16 @@ models:
           to take the same values here.
       - name: loyalty_tier
         description: Bronze, Silver, Gold or Platinum.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["Bronze", "Silver", "Gold", "Platinum"]
       - name: registration_channel
         description: app, store or web.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["app", "store", "web"]
       - name: marketing_consent
         description: True if the customer opted in to marketing.
       - name: is_active
@@ -395,6 +486,9 @@ models:
             combination_of_columns: [customer_id]
           config:
             where: "is_current"
+      - exactly_one_current:
+          arguments:
+            natural_key_column: customer_id
 
   - name: dim_employee
     description: >
@@ -422,6 +516,10 @@ models:
           employee's department group.
       - name: employment_type
         description: full_time, part_time or seasonal.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["full_time", "part_time", "seasonal"]
       - name: base_salary_eur
         description: >
           Annual base salary in EUR (Type 1, latest known value) — drawn
@@ -442,3 +540,6 @@ models:
             combination_of_columns: [employee_id]
           config:
             where: "is_current"
+      - exactly_one_current:
+          arguments:
+            natural_key_column: employee_id

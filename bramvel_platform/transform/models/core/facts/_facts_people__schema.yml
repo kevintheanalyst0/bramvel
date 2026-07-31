@@ -67,6 +67,10 @@ models:
         description: full_time, part_time or seasonal. Same enum as dim_employee.employment_type.
       - name: headcount
         description: Factless-style measure, always 1. Sums to headcount.
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1]
       - name: base_salary_eur
         description: Additive (sums to total payroll cost).
         tests:
@@ -92,7 +96,12 @@ models:
                 field: date_key
       - name: product_key
         description: Always -2.
-        tests: [not_null]
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
       - name: customer_key
         tests:
           - not_null
@@ -154,12 +163,36 @@ models:
     columns:
       - name: promotion_coverage_key
         description: Surrogate key.
-        tests: [unique]
+        tests: [unique, not_null]
       - name: date_key
-        description: FK to dim_date. No rows to test relationships against yet.
+        description: FK to dim_date. No rows to test relationships against yet — 0-row table, see model description.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
       - name: product_key
         description: FK to dim_product.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
       - name: store_key
         description: FK to dim_store.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_key
       - name: promotion_key
         description: FK to dim_promotion.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_promotion')
+                field: promotion_key

@@ -84,6 +84,10 @@ models:
           independently sourced figure.
       - name: received_amount_eur
         description: Additive. received_quantity x unit_cost_eur.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
 
   - name: fact_goods_receipt
     description: >
@@ -145,6 +149,10 @@ models:
         description: >
           Additive. received_quantity x unit_cost_eur, both taken from the
           parent PO line — a goods receipt carries no cost of its own.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
 
   - name: fact_ap_invoice
     description: >

@@ -45,10 +45,20 @@ models:
                 field: store_key
       - name: warehouse_key
         description: Always -2 — the source captures no fulfilment warehouse on a sale.
-        tests: [not_null]
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_warehouse')
+                field: warehouse_key
       - name: employee_key
         description: Always -2 — the source captures no cashier/agent on a sale.
-        tests: [not_null]
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_employee')
+                field: employee_key
       - name: geography_key
         tests:
           - not_null
@@ -65,7 +75,12 @@ models:
                 field: sales_channel_key
       - name: promotion_key
         description: -1 (Unknown) when is_promotional, else -2. No promotion_id in the source.
-        tests: [not_null]
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_promotion')
+                field: promotion_key
       - name: currency_key
         tests:
           - not_null
@@ -161,6 +176,10 @@ models:
         description: Number of sales lines on this transaction.
       - name: net_sales_amount_local
         description: Additive. Sum of the transaction's lines.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
     tests:
       - dbt_utils.expression_is_true:
           arguments:
@@ -240,7 +259,15 @@ models:
         description: >
           Additive. Equal to the original sale line's net_sales_amount_local
           — a full-line refund, no partial-refund modelling.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
       - name: refund_amount_eur
         description: >
           Additive. refund_amount_local converted at the return's own
           month exchange rate — not the original sale's month.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0

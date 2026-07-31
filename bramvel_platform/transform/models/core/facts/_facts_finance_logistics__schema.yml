@@ -73,8 +73,16 @@ models:
           Additive. In local currency — equal to debit_amount_eur for
           centrally-allocated postings (COGS, inventory, payroll, opex,
           depreciation), which always post directly in EUR.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
       - name: credit_amount_local
         description: Additive. Same local/EUR relationship as debit_amount_local.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
       - name: debit_amount_eur
         description: Additive.
         tests:
@@ -107,7 +115,12 @@ models:
                 field: date_key
       - name: product_key
         description: Always -2 — no single SKU applies at shipment-leg grain.
-        tests: [not_null]
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
       - name: origin_type
         description: >
           Always "warehouse" — the source never originates a shipment leg
@@ -158,6 +171,10 @@ models:
         description: >
           Total weight for the leg: units on the linked transaction x a
           per-unit weight factor. Not per-SKU — product_key is always -2.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
       - name: freight_cost_eur
         description: Additive.
         tests:

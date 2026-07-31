@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bramvel — Enterprise Data Quality Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/design/tokens.css" />
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg-page);
+    color: var(--text-primary);
+    font-family: var(--font-family);
+  }
+  body { min-height: 100vh; }
+
+  header.top {
+    display: flex; align-items: center; gap: 14px;
+    padding: 24px 32px;
+    border-bottom: 1px solid var(--border-divider);
+  }
+  .icon-badge {
+    width: 36px; height: 36px;
+    border-radius: var(--radius-control);
+    background: var(--hue-green);
+    display: flex; align-items: center; justify-content: center;
+    flex: none;
+  }
+  .icon-badge svg { width: 20px; height: 20px; stroke: white; fill: none; stroke-width: 2; }
+  header.top .titles { flex: 1 1 auto; }
+  header.top h1 { font-size: 18px; font-weight: 600; margin: 0; }
+  header.top p { font-size: 12.5px; color: var(--text-secondary); margin: 2px 0 0; }
+  .meta-row { display: flex; gap: 22px; flex-wrap: wrap; font-size: 12px; }
+  .meta-row .item { display: flex; flex-direction: column; gap: 2px; }
+  .meta-row .label { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; font-size: 10.5px; }
+  .meta-row .value { color: var(--text-primary); font-weight: 500; }
+
+  main { max-width: 1200px; margin: 0 auto; padding: 24px 32px 64px; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gap-grid); margin-bottom: 20px; }
+  .kpi-card {
+    background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card); padding: var(--pad-card);
+  }
+  .kpi-card .kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .kpi-card .kpi-value { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .kpi-card .kpi-value.pass { color: var(--positive); }
+  .kpi-card .kpi-value.warn { color: var(--status-progress-text); }
+  .kpi-card .kpi-value.fail { color: var(--negative); }
+
+  .grid-2 { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
+  .grid-2b { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
+
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card); padding: var(--pad-card);
+  }
+  .card h2 { font-size: 13.5px; font-weight: 600; margin: 0 0 4px; }
+  .card .sub { font-size: 12px; color: var(--text-secondary); margin: 0 0 14px; }
+
+  .pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 500; }
+  .pill.pass { background: var(--status-done-bg); color: var(--status-done-text); }
+  .pill.warn { background: var(--status-progress-bg); color: var(--status-progress-text); }
+  .pill.fail { background: #FEECEC; color: var(--negative); }
+
+  table.enterprise { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.enterprise th {
+    text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--text-muted); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--border-divider);
+  }
+  table.enterprise td { padding: 9px 10px; border-bottom: 1px solid var(--border-divider); vertical-align: middle; }
+  table.enterprise tr:last-child td { border-bottom: none; }
+  table.enterprise .mono { font-family: 'SFMono-Regular', Consolas, monospace; font-size: 12px; }
+  .dim-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 3px; }
+  .dim-dot.pass { background: var(--positive); }
+  .dim-dot.warn { background: var(--status-progress-text); }
+  .dim-dot.fail { background: var(--negative); }
+  .dim-dots { white-space: nowrap; }
+
+  .domain-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12px; }
+  .domain-bar-row .name { width: 90px; flex: none; color: var(--text-secondary); }
+  .domain-bar-track { flex: 1 1 auto; background: #F3F4F6; border-radius: 6px; height: 14px; overflow: hidden; }
+  .domain-bar-fill { height: 100%; border-radius: 6px 0 0 6px; background: var(--accent); }
+  .domain-bar-row .score { width: 46px; flex: none; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-primary); font-weight: 500; }
+
+  .issue-row { padding: 10px 0; border-bottom: 1px solid var(--border-divider); font-size: 12.5px; }
+  .issue-row:last-child { border-bottom: none; }
+  .issue-row .head { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+  .issue-row .table-name { font-family: monospace; font-weight: 600; font-size: 12.5px; }
+  .issue-row .detail { color: var(--text-secondary); font-size: 12px; }
+  .empty-state { color: var(--text-muted); font-size: 12.5px; padding: 8px 0; }
+
+  footer.legend { display: flex; gap: 16px; font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  footer.legend .item { display: flex; align-items: center; gap: 5px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="icon-badge">
+    <svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4z"/></svg>
+  </div>
+  <div class="titles">
+    <h1>Enterprise Data Quality Platform</h1>
+    <p>Bramvel Retail Group — EATP-006 — scorecard, trend and issue log across every core table</p>
+  </div>
+  <div class="meta-row" id="meta-row"></div>
+</header>
+
+<main>
+  <div class="kpi-row" id="kpi-row"></div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>Overall quality score</h2>
+      <p class="sub">Average of all seven dimensions, across every table</p>
+      <div id="gauge"></div>
+    </div>
+    <div class="card">
+      <h2>Dimension radar</h2>
+      <p class="sub">Platform average per quality dimension</p>
+      <div id="radar"></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2 id="trend-title">12-week trend — platform overview</h2>
+      <p class="sub" id="trend-sub">Overall score, averaged across every table, reconstructed from real weekly data cutoffs. Click a row in the Tables list below to see that table's own trend — <a href="#" id="trend-reset" style="color:var(--accent);">reset to platform overview</a>.</p>
+      <div id="trend"></div>
+    </div>
+    <div class="card">
+      <h2>Quality by domain</h2>
+      <p class="sub">Average overall score per business domain</p>
+      <div id="domains"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom: var(--gap-grid);">
+    <h2>Failed rules</h2>
+    <p class="sub">Open issues — genuine, unexplained threshold breaches. See issue_log.md for the full log including accepted/known conditions.</p>
+    <div id="issues"></div>
+  </div>
+
+  <div class="card">
+    <h2>Tables</h2>
+    <p class="sub">Every core and mdm table, with a status per dimension</p>
+    <div style="overflow-x:auto;">
+      <table class="enterprise" id="tables-table">
+        <thead>
+          <tr>
+            <th>Table</th><th>Domain</th><th>Rows</th><th>Overall</th><th>Dimensions</th>
+          </tr>
+        </thead>
+        <tbody id="tables-body"></tbody>
+      </table>
+    </div>
+    <footer class="legend">
+      <span class="item"><span class="dim-dot pass"></span>completeness</span>
+      <span class="item"><span class="dim-dot pass"></span>uniqueness</span>
+      <span class="item"><span class="dim-dot pass"></span>validity</span>
+      <span class="item"><span class="dim-dot pass"></span>referential integrity</span>
+      <span class="item"><span class="dim-dot pass"></span>consistency</span>
+      <span class="item"><span class="dim-dot pass"></span>timeliness</span>
+      <span class="item"><span class="dim-dot pass"></span>accuracy</span>
+      <span style="margin-left:auto;">dot color = pass / warn / fail, in dimension order</span>
+    </footer>
+  </div>
+</main>
+
+<script>
+const DIMS = ["completeness","uniqueness","validity","referential_integrity","consistency","timeliness","accuracy"];
+const DIM_LABELS = {completeness:"Completeness", uniqueness:"Uniqueness", validity:"Validity",
+  referential_integrity:"Referential integrity", consistency:"Consistency", timeliness:"Timeliness", accuracy:"Accuracy"};
+const ACCENT = "#4F63E8"; // docs/governance/design-system.md: the one accent, used for every interactive/data element. The green module hue is reserved for this project's icon badge only.
+const GRID = "#F0F0F2";
+const POSITIVE = "#16A34A", WARNING = "#B45309", NEGATIVE = "#DC2626";
+
+function statusColor(s) { return s === "pass" ? POSITIVE : s === "warn" ? WARNING : NEGATIVE; }
+function scoreClass(overall) { return overall >= 99 ? "pass" : overall >= 95 ? "warn" : "fail"; }
+function fmt(n, d=1) { return Number(n).toFixed(d); }
+function fmtDate(iso) { return new Date(iso).toISOString().slice(0,10); }
+
+async function getJSON(url) { const r = await fetch(url); return r.json(); }
+
+function renderGauge(score) {
+  const el = document.getElementById("gauge");
+  const cx = 130, cy = 120, r = 100;
+  const pct = Math.max(0, Math.min(100, score)) / 100;
+  const startAngle = Math.PI, endAngle = Math.PI - pct * Math.PI;
+  const x1 = cx + r * Math.cos(Math.PI), y1 = cy + r * Math.sin(Math.PI);
+  const x2 = cx + r * Math.cos(0), y2 = cy + r * Math.sin(0);
+  const xp = cx + r * Math.cos(endAngle), yp = cy + r * Math.sin(endAngle);
+  const largeArc = pct > 0.5 ? 1 : 0;
+  const color = score >= 99 ? POSITIVE : score >= 95 ? WARNING : NEGATIVE;
+  el.innerHTML = `
+    <svg width="260" height="150" viewBox="0 0 260 150">
+      <path d="M ${x1} ${y1} A ${r} ${r} 0 1 1 ${x2} ${y2}" stroke="${GRID}" stroke-width="18" fill="none" stroke-linecap="round"/>
+      <path d="M ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${xp} ${yp}" stroke="${color}" stroke-width="18" fill="none" stroke-linecap="round"/>
+      <text x="${cx}" y="${cy - 6}" text-anchor="middle" font-size="30" font-weight="600" fill="var(--text-primary)" font-family="Inter">${fmt(score,1)}%</text>
+      <text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="11" fill="var(--text-muted)" font-family="Inter">overall score</text>
+    </svg>`;
+}
+
+function renderRadar(values) {
+  const el = document.getElementById("radar");
+  const cx = 130, cy = 115, r = 85, n = DIMS.length;
+  const angle = (i) => -Math.PI/2 + i * (2*Math.PI/n);
+  const pt = (i, frac) => [cx + r*frac*Math.cos(angle(i)), cy + r*frac*Math.sin(angle(i))];
+  let rings = "";
+  [0.25,0.5,0.75,1].forEach(f => {
+    const pts = DIMS.map((_,i) => pt(i,f).join(",")).join(" ");
+    rings += `<polygon points="${pts}" fill="none" stroke="${GRID}" stroke-width="1"/>`;
+  });
+  let spokes = "";
+  DIMS.forEach((d,i) => { const [x,y] = pt(i,1); spokes += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${GRID}" stroke-width="1"/>`; });
+  const dataPts = DIMS.map((d,i) => pt(i, Math.max(0, values[d])/100).join(",")).join(" ");
+  let labels = "";
+  DIMS.forEach((d,i) => {
+    const [x,y] = pt(i, 1.22);
+    labels += `<text x="${x}" y="${y}" text-anchor="middle" font-size="9.5" fill="var(--text-secondary)" font-family="Inter">${DIM_LABELS[d]}</text>`;
+  });
+  el.innerHTML = `
+    <svg width="260" height="230" viewBox="0 0 260 230">
+      ${rings}${spokes}
+      <polygon points="${dataPts}" fill="${ACCENT}" fill-opacity="0.18" stroke="${ACCENT}" stroke-width="2"/>
+      ${labels}
+    </svg>`;
+}
+
+function renderTrend(points) {
+  const el = document.getElementById("trend");
+  const w = 520, h = 190, padL = 34, padR = 12, padT = 14, padB = 24;
+  const xs = points.map((_,i) => padL + i*(w-padL-padR)/(points.length-1));
+  const minS = Math.min(...points.map(p=>p.overall_score)) - 0.3;
+  const maxS = Math.max(...points.map(p=>p.overall_score)) + 0.3;
+  const ys = points.map(p => padT + (h-padT-padB) * (1 - (p.overall_score-minS)/(maxS-minS || 1)));
+  const line = xs.map((x,i) => `${i===0?'M':'L'} ${x} ${ys[i]}`).join(" ");
+  const area = `${line} L ${xs[xs.length-1]} ${h-padB} L ${xs[0]} ${h-padB} Z`;
+  let gridlines = "";
+  for (let i=0;i<=3;i++) { const y = padT + i*(h-padT-padB)/3; gridlines += `<line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="${GRID}" stroke-width="1"/>`; }
+  const dots = xs.map((x,i) => `<circle cx="${x}" cy="${ys[i]}" r="2.5" fill="${ACCENT}"/>`).join("");
+  const labelEvery = Math.ceil(points.length/6);
+  const xlabels = points.map((p,i) => i % labelEvery === 0 ? `<text x="${xs[i]}" y="${h-6}" text-anchor="middle" font-size="9" fill="var(--text-muted)" font-family="Inter">${p.week_ending.slice(5)}</text>` : "").join("");
+  el.innerHTML = `
+    <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+      ${gridlines}
+      <path d="${area}" fill="${ACCENT}" fill-opacity="0.08" stroke="none"/>
+      <path d="${line}" fill="none" stroke="${ACCENT}" stroke-width="2"/>
+      ${dots}${xlabels}
+    </svg>`;
+}
+
+function renderDomains(byDomain) {
+  const el = document.getElementById("domains");
+  const max = 100;
+  el.innerHTML = byDomain.map(d => `
+    <div class="domain-bar-row">
+      <div class="name">${d.domain}</div>
+      <div class="domain-bar-track"><div class="domain-bar-fill" style="width:${(d.avg_score/max*100).toFixed(1)}%"></div></div>
+      <div class="score">${fmt(d.avg_score,1)}%</div>
+    </div>`).join("");
+}
+
+function renderIssues(issues) {
+  const el = document.getElementById("issues");
+  if (!issues.open.length) { el.innerHTML = '<div class="empty-state">No open (unexplained) issues — every current breach is either passing or a documented, accepted condition.</div>'; return; }
+  el.innerHTML = issues.open.map(i => `
+    <div class="issue-row">
+      <div class="head">
+        <span class="table-name">${i.table}</span>
+        <span class="pill ${i.status}">${i.severity}</span>
+        <span style="color:var(--text-muted); font-size:11px;">${i.dimension.replace('_',' ')} — ${fmt(i.score,2)}%</span>
+      </div>
+      <div class="detail">${i.detail || ''}</div>
+    </div>`).join("");
+}
+
+function renderTables(tables, onSelect) {
+  const body = document.getElementById("tables-body");
+  body.innerHTML = tables.map(t => `
+    <tr class="table-select-row" data-table="${t.name}" style="cursor:pointer;">
+      <td class="mono">${t.name}</td>
+      <td>${t.domain}</td>
+      <td>${t.row_count.toLocaleString()}</td>
+      <td><span class="pill ${scoreClass(t.overall_score)}">${fmt(t.overall_score,1)}%</span></td>
+      <td class="dim-dots">${DIMS.map(d => `<span class="dim-dot ${t.statuses[d]}" title="${DIM_LABELS[d]}: ${fmt(t.scores[d],2)}%"></span>`).join("")}</td>
+    </tr>`).join("");
+  body.querySelectorAll(".table-select-row").forEach(row => {
+    row.addEventListener("click", () => onSelect(row.dataset.table));
+  });
+}
+
+async function main() {
+  const [summary, tables, issues] = await Promise.all([
+    getJSON("/api/summary"), getJSON("/api/tables"), getJSON("/api/issues")
+  ]);
+
+  document.getElementById("meta-row").innerHTML = `
+    <div class="item"><span class="label">Tables scored</span><span class="value">${summary.table_count}</span></div>
+    <div class="item"><span class="label">Computed</span><span class="value">${fmtDate(summary.computed_at)}</span></div>
+    <div class="item"><span class="label">Owner</span><span class="value">Data Governance</span></div>`;
+
+  const kpis = [
+    ["Overall score", fmt(summary.overall_score,1)+"%", scoreClass(summary.overall_score)],
+    ["Passing checks", summary.status_counts.pass, "pass"],
+    ["Warnings", summary.status_counts.warn, summary.status_counts.warn ? "warn" : "pass"],
+    ["Open issues", summary.open_issue_count, summary.open_issue_count ? "fail" : "pass"],
+    ["Accepted (known)", summary.accepted_issue_count, ""],
+  ];
+  document.getElementById("kpi-row").innerHTML = kpis.map(([label,val,cls]) => `
+    <div class="kpi-card">
+      <div class="kpi-label">${label}</div>
+      <div class="kpi-value ${cls}">${val}</div>
+    </div>`).join("");
+
+  renderGauge(summary.overall_score);
+  renderRadar(summary.dimension_avg);
+  renderTrend(summary.overall_trend);
+  renderDomains(summary.by_domain);
+  renderIssues(issues);
+
+  const platformTrend = summary.overall_trend;
+  function showPlatformTrend() {
+    document.getElementById("trend-title").textContent = "12-week trend — platform overview";
+    renderTrend(platformTrend);
+  }
+  async function showTableTrend(name) {
+    const detail = await getJSON(`/api/tables/${encodeURIComponent(name)}`);
+    document.getElementById("trend-title").textContent = `12-week trend — ${name}`;
+    renderTrend(detail.trend);
+  }
+  document.getElementById("trend-reset").addEventListener("click", (e) => { e.preventDefault(); showPlatformTrend(); });
+
+  renderTables(tables, showTableTrend);
+}
+
+main();
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+{
+  "computed_at": "2026-07-31T00:42:12.370861+00:00",
+  "open": [
+    {
+      "table": "fact_employee_snapshot",
+      "domain": "People",
+      "dimension": "referential_integrity",
+      "status": "fail",
+      "score": 83.33333333333334,
+      "severity": "error",
+      "known_condition": null,
+      "issue_status": "Open",
+      "detail": "geography_key = -1 for 29.6514% of rows, unexplained; (also carries a documented gap in store_key, already Accepted-grade on its own)"
+    },
+    {
+      "table": "fact_goods_receipt",
+      "domain": "Procurement",
+      "dimension": "referential_integrity",
+      "status": "fail",
+      "score": 99.9998024101223,
+      "severity": "error",
+      "known_condition": null,
+      "issue_status": "Open",
+      "detail": "product_key = -1 for 0.0012% of rows, unexplained"
+    },
+    {
+      "table": "fact_inventory_movement",
+      "domain": "Inventory",
+      "dimension": "referential_integrity",
+      "status": "fail",
+      "score": 99.95194437964085,
+      "severity": "error",
+      "known_condition": null,
+      "issue_status": "Open",
+      "detail": "product_key = -1 for 0.1395% of rows, unexplained; store_key = -1 for 0.0984% of rows, unexplained; warehouse_key = -1 for 0.0984% of rows, unexplained"
+    },
+    {
+      "table": "fact_inventory_snapshot",
+      "domain": "Inventory",
+      "dimension": "referential_integrity",
+      "status": "fail",
+      "score": 99.99998970219468,
+      "severity": "error",
+      "known_condition": null,
+      "issue_status": "Open",
+      "detail": "product_key = -1 for 0.0001% of rows, unexplained"
+    },
+    {
+      "table": "fact_service_case",
+      "domain": "Customer",
+      "dimension": "referential_integrity",
+      "status": "fail",
+      "score": 76.45269656800436,
+      "severity": "error",
+      "known_condition": null,
+      "issue_status": "Open",
+      "detail": "customer_key = -1 for 55.7336% of rows, unexplained; geography_key = -1 for 55.7336% of rows, unexplained; (also carries a documented gap in sales_channel_key, already Accepted-grade on its own)"
+    }
+  ],
+  "accepted": [
+    {
+      "table": "fact_return_line",
+      "domain": "Sales",
+      "dimension": "referential_integrity",
+      "status": "fail",
+      "score": 94.47192715590154,
+      "severity": "error",
+      "known_condition": "customer_key: Inherits the original sale's customer_key \u2014 same root cause as fact_sales_line above.",
+      "issue_status": "Accepted",
+      "detail": ""
+    },
+    {
+      "table": "fact_sales_line",
+      "domain": "Sales",
+      "dimension": "referential_integrity",
+      "status": "fail",
+      "score": 94.75045592419929,
+      "severity": "error",
+      "known_condition": "customer_key: -1 for ~38% of lines by design \u2014 docs/engineering/synthetic-data.md, 'Missing customer identification, 38%, POS transactions'. promotion_key: -1 (Unknown) whenever is_promotional is true (~14% of lines, matching the documented promotion rate in docs/engineering/synthetic-data.md) because dim_promotion has no real promotion records yet \u2014 docs/catalogs/conformed-dimensions.md, dim_promotion note: 'no source system generates promotion records... holds only its special members'.",
+      "issue_status": "Accepted",
+      "detail": ""
+    },
+    {
+      "table": "fact_sales_transaction",
+      "domain": "Sales",
+      "dimension": "referential_integrity",
+      "status": "fail",
+      "score": 92.46246554524618,
+      "severity": "error",
+      "known_condition": "customer_key: Inherits fact_sales_line's ~38% missing-customer-identification rate (a transaction is unidentified iff all its lines are) \u2014 see fact_sales_line above.",
+      "issue_status": "Accepted",
+      "detail": ""
+    },
+    {
+      "table": "fact_shipment",
+      "domain": "Logistics",
+      "dimension": "referential_integrity",
+      "status": "fail",
+      "score": 92.35006553544227,
+      "severity": "error",
+      "known_condition": "customer_key: Inherits the original sale's customer_key for customer-destination legs (store/warehouse-destination legs carry -2, not -1) \u2014 same root cause as fact_sales_line above; the rate differs because it's measured over a different subset.",
+      "issue_status": "Accepted",
+      "detail": ""
+    }
+  ]
+}

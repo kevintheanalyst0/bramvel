@@ -27,7 +27,12 @@ models:
                 field: product_key
       - name: supplier_key
         description: Always -2 — the source has no primary-supplier attribute for a SKU.
-        tests: [not_null]
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_supplier')
+                field: supplier_key
       - name: store_key
         tests:
           - not_null
@@ -82,10 +87,20 @@ models:
                 field: product_key
       - name: supplier_key
         description: Always -2 — not captured on a movement.
-        tests: [not_null]
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_supplier')
+                field: supplier_key
       - name: employee_key
         description: Always -2 — not captured on a movement.
-        tests: [not_null]
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_employee')
+                field: employee_key
       - name: store_key
         tests:
           - not_null
@@ -130,7 +145,17 @@ models:
         description: >
           Additive. Signed — positive for inbound movements, negative for
           outbound (transfers out, shrink, write-offs).
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: -100000
+                max_value: 100000
       - name: movement_value_eur
         description: >
           Additive. Derived the same way as fact_inventory_snapshot's
           on_hand_value_eur: quantity x the SKU's average standard cost.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: -10000000
+                max_value: 10000000
