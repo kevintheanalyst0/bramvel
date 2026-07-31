@@ -53,6 +53,10 @@ models:
               arguments:
                 to: ref('dim_department')
                 field: department_key
+      - name: entry_number
+        description: Degenerate dimension — the natural journal entry_id.
+      - name: journal_id
+        description: Groups the debit and credit lines of the same journal posting.
       - name: account_code
         description: >
           Fixed chart-of-accounts code, e.g. "4000" (Net Sales Revenue),
@@ -95,6 +99,12 @@ models:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: batch_id
+        description: Identifies the generation batch this row was written in.
 
   - name: fact_shipment
     description: >
@@ -113,6 +123,8 @@ models:
               arguments:
                 to: ref('dim_date')
                 field: date_key
+      - name: delivery_date_key
+        description: Null while the leg is in transit (status != DELIVERED); the date_key it was actually delivered otherwise.
       - name: product_key
         description: Always -2 — no single SKU applies at shipment-leg grain.
         tests:
@@ -158,6 +170,16 @@ models:
               arguments:
                 to: ref('dim_geography')
                 field: geography_key
+      - name: shipment_number
+        description: Degenerate dimension — the natural shipment_id (unique per leg, despite the name).
+      - name: parent_shipment_id
+        description: The failed leg this one retries, when this leg is a retry. Null otherwise.
+      - name: leg_number
+        description: Leg sequence within the overall (possibly multi-leg, retried) shipment.
+      - name: transaction_id
+        description: Related sales transaction, when the leg is a customer delivery. Null for a DC-to-RW leg.
+      - name: carrier_id
+        description: Carrier identifier. No dim_carrier in the catalog — stays a degenerate dimension.
       - name: status
         description: >
           FAILED for 3% of legs; a failed leg's retry is a new shipment row
@@ -181,3 +203,9 @@ models:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: batch_id
+        description: Identifies the generation batch this row was written in.

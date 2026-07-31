@@ -62,6 +62,12 @@ models:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: batch_id
+        description: Identifies the generation batch this row was written in.
 
   - name: fact_inventory_movement
     description: >
@@ -159,3 +165,9 @@ models:
               arguments:
                 min_value: -10000000
                 max_value: 10000000
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: batch_id
+        description: Identifies the generation batch this row was written in.

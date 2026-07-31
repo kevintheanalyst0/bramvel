@@ -37,6 +37,12 @@ models:
         description: ISO 8601 week number within `iso_year`, 1-53.
       - name: fiscal_year
         description: Equal to `year` — Bramvel's fiscal year is the calendar year, no fiscal offset is applied.
+      - name: is_inferred
+        description: Always false — dim_date is a generated calendar spine, never created by a late-arriving fact.
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: '"generated" for real calendar rows, "system" for the Unknown/Not Applicable special members.'
 
   - name: dim_currency
     description: One row per currency (EUR, MXN, COP, CLP), plus special members. Type 1.
@@ -55,6 +61,12 @@ models:
           reference fact, not a Bramvel business figure.
       - name: is_reporting_currency
         description: True for EUR.
+      - name: is_inferred
+        description: Always false — dim_currency has no late-arriving-fact path.
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Sourced system for a real currency row, "system" for the Unknown/Not Applicable special members.
 
   - name: dim_geography
     description: >
@@ -80,6 +92,12 @@ models:
         description: Number of Bramvel stores in this country, per docs/business/parameters.md.
       - name: market_entry_year
         description: Year Bramvel entered this country's market, per docs/business/parameters.md.
+      - name: is_inferred
+        description: Always false — dim_geography has no late-arriving-fact path.
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Sourced system for a real country row, "system" for the Unknown/Not Applicable special members.
 
   - name: dim_sales_channel
     description: >
@@ -121,6 +139,12 @@ models:
                 values: ["store", "ecommerce", "click_and_collect", "app", "phone"]
               config:
                 where: "raw_channel_code is not null"
+      - name: is_inferred
+        description: Always false — dim_sales_channel has no late-arriving-fact path.
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: '"seed" for a real channel row (no source system emits a channel master), "system" for the Unknown/Not Applicable special members.'
 
   - name: dim_promotion
     description: >
@@ -152,6 +176,14 @@ models:
         description: Start of this version's validity.
       - name: valid_to
         description: End of this version's validity. 9999-12-31 when current.
+      - name: version_number
+        description: Always 1 — dim_promotion holds only its special members until EATP-000 emits real promotion records.
+      - name: is_inferred
+        description: Always false — dim_promotion has no real rows, so nothing has a late-arriving-fact path yet.
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Always "system" — dim_promotion holds only its special members.
     tests:
       - exactly_one_current:
           arguments:
@@ -188,6 +220,14 @@ models:
         description: Start of this version's validity.
       - name: valid_to
         description: End of this version's validity. 9999-12-31 when current.
+      - name: version_number
+        description: Always 1 — single source extract, every real store bootstraps as version 1 (see this model's own description above).
+      - name: is_inferred
+        description: Always false — dim_store has no late-arriving-fact path.
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Sourced system for a real store row, "system" for the Unknown/Not Applicable special members.
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -224,6 +264,14 @@ models:
         description: Start of this version's validity.
       - name: valid_to
         description: End of this version's validity. 9999-12-31 when current.
+      - name: version_number
+        description: Always 1 — single source extract, every real warehouse bootstraps as version 1 (see this model's own description above).
+      - name: is_inferred
+        description: Always false — dim_warehouse has no late-arriving-fact path.
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Sourced system for a real warehouse row, "system" for the Unknown/Not Applicable special members.
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -275,12 +323,25 @@ models:
           - accepted_values:
               arguments:
                 values: ["hyper", "market", "express"]
+      - name: warehouse_id
+        description: >
+          Warehouse this department belongs to, for distribution_centre and
+          regional_warehouse departments only — null for corporate and
+          store_operations, same null pattern as country_code/store_format.
       - name: is_current
         description: True for the current version of each department_id.
       - name: valid_from
         description: Start of this version's validity.
       - name: valid_to
         description: End of this version's validity. 9999-12-31 when current.
+      - name: version_number
+        description: Always 1 — single source extract, every real department bootstraps as version 1 (see this model's own description above).
+      - name: is_inferred
+        description: Always false — dim_department has no late-arriving-fact path.
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Sourced system for a real department row, "system" for the Unknown/Not Applicable special members.
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -326,6 +387,14 @@ models:
         description: Start of this version's validity.
       - name: valid_to
         description: End of this version's validity. 9999-12-31 when current.
+      - name: version_number
+        description: Always 1 — single source extract, every real supplier bootstraps as version 1 (see this model's own description above).
+      - name: is_inferred
+        description: Always false — dim_supplier has no late-arriving-fact path.
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Sourced system for a real supplier row, "system" for the Unknown/Not Applicable special members.
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -376,6 +445,10 @@ models:
                   ]
               config:
                 where: "category is not null"
+      - name: subcategory_id
+        description: >
+          Finer-grained grouping within `category`. Type 2, reconstructed the
+          same way as `category` (diffing monthly product-master snapshots).
       - name: pos_category
         description: >
           Normally equal to `category`; ~1.1% of SKUs get a deliberately
@@ -404,6 +477,21 @@ models:
         description: Start of this version's validity.
       - name: valid_to
         description: End of this version's validity. 9999-12-31 when current.
+      - name: version_number
+        description: >
+          Type 2 version sequence for this product_id — increments whenever
+          category, subcategory_id, brand_name, is_private_label or
+          pos_category changes between monthly snapshots.
+      - name: is_inferred
+        description: >
+          Always false in this build — a referential-integrity miss assigns
+          the Unknown member (-1) instead of creating an inferred dimension
+          row (docs/engineering/etl.md's error-handling rule), so this
+          column is never actually set true by current logic.
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Sourced system as of this version, "system" for the Unknown/Not Applicable special members.
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -477,6 +565,20 @@ models:
         description: Start of this version's validity.
       - name: valid_to
         description: End of this version's validity. 9999-12-31 when current.
+      - name: version_number
+        description: >
+          Type 2 version sequence for this customer_id — increments whenever
+          loyalty_tier, registration_channel, marketing_consent or is_active
+          changes between monthly snapshots.
+      - name: is_inferred
+        description: >
+          Always false in this build — a referential-integrity miss assigns
+          the Unknown member (-1) instead of creating an inferred dimension
+          row (docs/engineering/etl.md's error-handling rule).
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Sourced system as of this version, "system" for the Unknown/Not Applicable special members.
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -531,6 +633,21 @@ models:
         description: Start of this version's validity.
       - name: valid_to
         description: End of this version's validity. 9999-12-31 when current.
+      - name: version_number
+        description: >
+          Type 2 version sequence for this employee_id — in this generated
+          data every employee_id has exactly one version (see this model's
+          own description above: the source simulates turnover, not
+          in-tenure transfers), so this is always 1.
+      - name: is_inferred
+        description: >
+          Always false in this build — a referential-integrity miss assigns
+          the Unknown member (-1) instead of creating an inferred dimension
+          row (docs/engineering/etl.md's error-handling rule).
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Sourced system as of this version, "system" for the Unknown/Not Applicable special members.
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:

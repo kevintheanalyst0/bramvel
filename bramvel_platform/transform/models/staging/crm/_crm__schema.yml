@@ -48,6 +48,12 @@ models:
           - accepted_values:
               arguments:
                   values: ["crm", "ecommerce"]
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -92,3 +98,9 @@ models:
         description: Employee handling the case.
       - name: satisfaction_score
         description: Post-resolution satisfaction score.
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.

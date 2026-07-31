@@ -27,6 +27,12 @@ models:
                   values: ["full_time", "part_time", "seasonal"]
       - name: base_salary_eur
         description: Monthly base salary in EUR.
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -52,3 +58,9 @@ models:
         description: Store format, when the department is store_operations.
       - name: warehouse_id
         description: Warehouse, when the department is a DC or regional warehouse.
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.

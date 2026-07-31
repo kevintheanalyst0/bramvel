@@ -27,6 +27,12 @@ models:
         description: Opening on-hand quantity.
       - name: position_date
         description: The opening position date (history start).
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.
 
   - name: stg_wms__inventory_movement
     description: One row per stock movement.
@@ -57,6 +63,12 @@ models:
         description: Store or warehouse where the movement occurred.
       - name: quantity
         description: Quantity moved.
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.
 
   - name: stg_wms__inventory_snapshot
     description: One row per SKU, per location, per week.
@@ -73,6 +85,12 @@ models:
         description: Store or warehouse.
       - name: on_hand_quantity
         description: On-hand quantity as of the snapshot.
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.
 
   - name: stg_wms__goods_receipt
     description: One row per received PO line.
@@ -89,3 +107,9 @@ models:
         description: Date received.
       - name: received_quantity
         description: Quantity received.
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.

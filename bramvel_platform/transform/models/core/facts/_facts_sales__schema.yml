@@ -88,6 +88,10 @@ models:
               arguments:
                 to: ref('dim_currency')
                 field: currency_key
+      - name: transaction_number
+        description: Degenerate dimension — the natural transaction/order number.
+      - name: line_number
+        description: Degenerate dimension — line sequence within the transaction.
       - name: sold_quantity
         description: Additive. Units sold.
         tests:
@@ -112,12 +116,54 @@ models:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
+      - name: tax_amount_local
+        description: Additive.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: cost_amount_local
+        description: Additive. cost_amount_eur converted back to local currency (divided by the month's rate_to_eur).
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: gross_sales_amount_eur
+        description: Additive. gross_sales_amount_local converted to EUR at the transaction month's exchange rate.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: discount_amount_eur
+        description: Additive. discount_amount_local converted to EUR.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: net_sales_amount_eur
+        description: Additive. Derived as gross_sales_amount_eur - discount_amount_eur so the identity holds to the cent.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: tax_amount_eur
+        description: Additive. tax_amount_local converted to EUR.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
       - name: cost_amount_eur
         description: Additive. Derived from the SKU's average opening standard cost.
         tests:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: batch_id
+        description: Identifies the generation batch this row was written in.
     tests:
       - dbt_utils.expression_is_true:
           arguments:
@@ -172,14 +218,90 @@ models:
               arguments:
                 to: ref('dim_currency')
                 field: currency_key
+      - name: geography_key
+        description: Carried through from the transaction's lines (any_value — geography is constant per transaction).
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+      - name: transaction_number
+        description: Degenerate dimension — the natural transaction/order number, carried through from fact_sales_line.
       - name: line_count
         description: Number of sales lines on this transaction.
+      - name: sold_quantity
+        description: Additive. Sum of sold_quantity across the transaction's lines.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: gross_sales_amount_local
+        description: Additive. Sum of the transaction's lines, before discount and tax.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: discount_amount_local
+        description: Additive. Sum of the transaction's lines.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
       - name: net_sales_amount_local
         description: Additive. Sum of the transaction's lines.
         tests:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
+      - name: tax_amount_local
+        description: Additive. Sum of the transaction's lines.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: cost_amount_local
+        description: Additive. Sum of the transaction's lines' derived standard cost.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: gross_sales_amount_eur
+        description: Additive. gross_sales_amount_local converted to EUR at the transaction month's exchange rate.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: discount_amount_eur
+        description: Additive. discount_amount_local converted to EUR.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: net_sales_amount_eur
+        description: Additive. Sum of the transaction's lines' net_sales_amount_eur.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: tax_amount_eur
+        description: Additive. tax_amount_local converted to EUR.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: cost_amount_eur
+        description: Additive. Sum of the transaction's lines' derived standard cost, in EUR.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Carried through from the transaction's lines (any_value — source system is constant per transaction).
+      - name: batch_id
+        description: Generation batch this row was written in, carried through from the transaction's lines.
     tests:
       - dbt_utils.expression_is_true:
           arguments:
@@ -195,6 +317,8 @@ models:
       - name: return_line_key
         description: Surrogate key.
         tests: [unique, not_null]
+      - name: sales_line_key
+        description: FK to the original sales line being returned (fact_sales_line) — derived from the same natural keys, not a lookup.
       - name: date_key
         tests:
           - not_null
@@ -237,6 +361,10 @@ models:
               arguments:
                 to: ref('dim_currency')
                 field: currency_key
+      - name: return_number
+        description: Degenerate dimension — the natural return_id.
+      - name: original_sales_line_id
+        description: Natural key of the sales line being returned, as reported by the source.
       - name: quantity_returned
         description: Additive.
         tests:
@@ -271,3 +399,9 @@ models:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
+      - name: loaded_at
+        description: Timestamp this row was loaded into the warehouse.
+      - name: source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: batch_id
+        description: Identifies the generation batch this row was written in.

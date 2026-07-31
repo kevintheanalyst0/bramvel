@@ -24,6 +24,12 @@ models:
         description: Country of sale.
       - name: currency_code
         description: Transaction currency.
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.
 
   - name: stg_pos__sales_line
     description: One row per line, per transaction.
@@ -55,6 +61,12 @@ models:
         description: Tax amount, local currency.
       - name: is_promotional
         description: True if the line had a promotional discount applied.
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.
 
   - name: stg_pos__return
     description: One row per returned line.
@@ -86,3 +98,9 @@ models:
           - accepted_values:
               arguments:
                   values: ["RESTOCKED", "WRITTEN_OFF"]
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.

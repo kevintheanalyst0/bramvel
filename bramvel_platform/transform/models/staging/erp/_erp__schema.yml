@@ -29,6 +29,12 @@ models:
         description: Reference EUR price as of this extract.
       - name: description
         description: Free-text product description. ~4% null by design (documented defect).
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.
     tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -50,6 +56,12 @@ models:
         description: Free-text address. ~12% inconsistently formatted by design.
       - name: otif_rate
         description: On-time-in-full delivery rate for this supplier.
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.
 
   - name: stg_erp__purchase_order
     description: One row per purchase order header.
@@ -68,6 +80,12 @@ models:
         description: Employee who placed the order.
       - name: currency_code
         description: Order currency.
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.
 
   - name: stg_erp__purchase_order_line
     description: >
@@ -96,6 +114,12 @@ models:
           - accepted_values:
               arguments:
                   values: ["OPEN", "RECEIVED", "CANCELLED"]
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.
 
   - name: stg_erp__ap_invoice
     description: One row per supplier invoice, updated in place (OPEN -> PAID).
@@ -120,6 +144,12 @@ models:
                   values: ["OPEN", "PAID"]
       - name: payment_date
         description: Date paid, null while OPEN.
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.
 
   - name: stg_erp__gl_entry
     description: One row per journal line. Already carries both local and EUR amounts.
@@ -160,3 +190,9 @@ models:
         description: Debit amount, EUR.
       - name: credit_amount_eur
         description: Credit amount, EUR.
+      - name: _extracted_at
+        description: Timestamp the generator wrote this row to the raw Parquet extract.
+      - name: _source_system
+        description: Which of the seven simulated source systems produced this row.
+      - name: _batch_id
+        description: Identifies the generation batch this row was written in.
