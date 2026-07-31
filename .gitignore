@@ -34,10 +34,6 @@ projects/*/outputs/
 # Notebooks
 .ipynb_checkpoints/
 
-# Power BI
-*.pbix.tmp
-~$*
-
 # OS and editors
 .DS_Store
 Thumbs.db

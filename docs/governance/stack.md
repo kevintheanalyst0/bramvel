@@ -23,7 +23,7 @@ The only authoritative list of approved technologies. `docs/adr/` records why.
 
 | Purpose | Technology | Notes |
 |---|---|---|
-| BI and dashboards | Power BI Desktop | Deliverable format: `.pbix` + documented model |
+| Dashboards | Apache ECharts (JS, via CDN) | FastAPI-served HTML, same pattern as the platform's catalog and quality apps |
 | Ad-hoc visualisation | Plotly / matplotlib | Inside notebooks and reports |
 | APIs and services | FastAPI | Semantic layer, AI services |
 | Visual verification | Playwright (Python) | Headless-Chromium screenshot capture for methodology.md's Phase 4 visual verification step. See ADR-012. |
@@ -52,7 +52,7 @@ The only authoritative list of approved technologies. `docs/adr/` records why.
 
 | Technology | Reason |
 |---|---|
-| Tableau | Power BI is the chosen BI tool. One tool only. |
+| Tableau | ECharts is the platform's single charting engine. One tool only. |
 | Airflow | Too heavy for a single-machine platform. Prefect if needed. |
 | Spark | Data volumes do not justify it. See `docs/business/parameters.md`. |
 | Snowflake / BigQuery | Cost. DuckDB covers the analytical workload. |

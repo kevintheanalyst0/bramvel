@@ -129,7 +129,7 @@ Card shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.04).
 ## Implementation assets
 | Asset | For |
 |---|---|
-| platform/design/powerbi-theme.json | Import into every Power BI report |
+| platform/design/echarts-theme.js | ECharts theme registered as 'bramvel' before rendering any chart |
 | platform/design/tokens.css | CSS custom properties for every custom web tool |
 | platform/lib/viz_theme.py | matplotlib rcParams and a Plotly template |
 | platform/lib/screenshot.py | Automated visual verification, see methodology.md Phase 4 |

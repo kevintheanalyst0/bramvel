@@ -22,9 +22,6 @@ uv sync
 # Start the API (reads bramvel_platform/warehouse/bramvel.duckdb read-only)
 uv run uvicorn bramvel_platform.semantic.api.app:app --reload
 
-# Regenerate the Power BI DAX measures from the registry
-uv run python -m bramvel_platform.semantic.exporters.powerbi
-
 # Tests
 uv run pytest bramvel_platform/semantic -q
 ```
@@ -168,3 +165,13 @@ fixed as a follow-up rather than left open:
 No new metric, dimension, fact table or architectural decision was
 introduced — Phase 5 of the methodology doesn't apply beyond what's already
 listed above (stack.md's dependency additions).
+
+## Post-closure changes
+
+- **The Power BI DAX exporter (`exporters/powerbi.py`) was removed** —
+  `docs/adr/ADR-015-replace-powerbi-with-echarts.md` replaced Power BI with
+  Apache ECharts across every BI project. Dashboards now call
+  `bramvel_platform.semantic.engine.resolver.resolve()` (or the API's
+  `POST /query`) directly, like any other consumer — see
+  `bramvel_platform/semantic/README.md`. The engine, registry and API this
+  project built are unaffected; only the DAX-generation step is gone.

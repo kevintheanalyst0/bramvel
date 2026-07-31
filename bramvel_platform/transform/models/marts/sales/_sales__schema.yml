@@ -1,0 +1,171 @@
+version: 2
+
+models:
+  - name: sales_daily_by_store_product_channel
+    description: >
+      EATP-008 Sales Intelligence. Grain: one row per day, store, product,
+      sales channel, promotion flag. Aggregated from fact_sales_line. No
+      transaction-count metric belongs here -- see
+      sales_daily_by_store_channel for those.
+    columns:
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: store_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_key
+      - name: product_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: sales_channel_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sales_channel')
+                field: sales_channel_key
+      - name: promotion_key
+        description: -1 when the underlying lines were promotional, -2 otherwise.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_promotion')
+                field: promotion_key
+      - name: sold_quantity
+        description: Additive. SUM(fact_sales_line.sold_quantity) for the grain.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: gross_sales_amount_eur
+        description: Additive.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: discount_amount_eur
+        description: Additive.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: net_sales_amount_eur
+        description: >
+          Additive. The headline revenue metric
+          (docs/catalogs/kpi-catalog.md). gross_sales_amount_eur -
+          discount_amount_eur, inherited from fact_sales_line.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: cost_amount_eur
+        description: Additive. Standard cost basis, inherited from fact_sales_line.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: loaded_at
+        description: Timestamp this row was built.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - date_key
+              - store_key
+              - product_key
+              - sales_channel_key
+              - promotion_key
+
+  - name: sales_daily_by_store_channel
+    description: >
+      EATP-008 Sales Intelligence. Grain: one row per day, store, sales
+      channel. Aggregated from fact_sales_transaction -- carries
+      Transactions and every ratio built on it, which
+      sales_daily_by_store_product_channel cannot safely provide (product
+      fan-out).
+    columns:
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: store_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_key
+      - name: sales_channel_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sales_channel')
+                field: sales_channel_key
+      - name: transactions
+        description: Additive. COUNT(*) of fact_sales_transaction rows for the grain.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: sales_line_count
+        description: Additive. SUM(fact_sales_transaction.line_count).
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: sold_quantity
+        description: Additive.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: gross_sales_amount_eur
+        description: Additive.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: discount_amount_eur
+        description: Additive.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: net_sales_amount_eur
+        description: Additive. The headline revenue metric.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: cost_amount_eur
+        description: Additive.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: loaded_at
+        description: Timestamp this row was built.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - date_key
+              - store_key
+              - sales_channel_key
