@@ -5,6 +5,7 @@ Usage:
 """
 
 import argparse
+import gc
 from datetime import date
 
 from bramvel_platform.lib import io, parameters
@@ -44,6 +45,20 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def _batch_id(master_seed: int, period: date) -> str:
     return f"gen-{master_seed}-{period.strftime('%Y%m')}"
+
+
+def _drop_from_context(context: dict, *keys: str) -> None:
+    """Free entities no later stage will read, once their last consumer has run.
+
+    Every stage's inputs come from `context`, and each entity's full
+    multi-year history stays resident until here -- nothing is re-read from
+    the just-written Parquet files. Dropping a key as soon as its last
+    consuming stage returns keeps peak RSS bounded by what's still needed,
+    not by the sum of everything ever generated in the run.
+    """
+    for key in keys:
+        context.pop(key, None)
+    gc.collect()
 
 
 def run_stage_1(master_seed: int) -> dict:
@@ -201,11 +216,12 @@ def run_stage_5(master_seed: int, profile_factor: float, context: dict) -> dict:
     return context
 
 
-def run_stage_6(master_seed: int, context: dict) -> dict:
+def run_stage_6(master_seed: int, profile_factor: float, context: dict) -> dict:
     """inventory_position — the one-time opening stock position."""
     opening_product_df = context["product_snapshots"][parameters.HISTORY_START]
     position_df = inventory_position.generate(
         seeds.rng_for("inventory_position", master_seed),
+        profile_factor,
         context["store"],
         context["warehouse"],
         opening_product_df,
@@ -230,6 +246,7 @@ def run_stage_7(master_seed: int, profile_factor: float, context: dict) -> dict:
         context["customer_snapshots"],
         context["product_snapshots"],
         context["exchange_rate_snapshots"],
+        context["inventory_position"],
     )
     for period, df in transactions.items():
         io.write_parquet(
@@ -375,12 +392,23 @@ def main(argv: list[str] | None = None) -> None:
     context = run_stage_3(args.seed, context)
     context = run_stage_4(args.seed, scale_profile.customers, context)
     context = run_stage_5(args.seed, scale_profile.factor, context)
-    context = run_stage_6(args.seed, context)
+    context = run_stage_6(args.seed, scale_profile.factor, context)
     context = run_stage_7(args.seed, scale_profile.factor, context)
+    _drop_from_context(context, "customer_snapshots")  # last read in stage 7
     run_stage_8(args.seed, context)
+    _drop_from_context(
+        context, "inventory_position", "product_snapshots"
+    )  # last read in stage 8
     run_stage_9(args.seed, context)
     run_stage_10(args.seed, context)
     run_stage_11(args.seed, context)
+    _drop_from_context(
+        context,
+        "purchase_order_batches",
+        "purchase_order_line_batches",
+        "goods_receipt_batches",
+        "exchange_rate_snapshots",
+    )  # last read in stage 11
     run_stage_12(args.seed, context)
 
 

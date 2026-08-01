@@ -11,7 +11,9 @@ pytestmark = pytest.mark.slow
 
 
 @pytest.fixture(scope="module")
-def generated(store_df, customer_snapshots, product_snapshots, exchange_rate_snapshots):
+def generated(
+    store_df, customer_snapshots, product_snapshots, exchange_rate_snapshots, inventory_position_df
+):
     return sales_transaction.generate(
         rng_for("sales_transaction"),
         _PROFILE.factor,
@@ -19,6 +21,7 @@ def generated(store_df, customer_snapshots, product_snapshots, exchange_rate_sna
         customer_snapshots,
         product_snapshots,
         exchange_rate_snapshots,
+        inventory_position_df,
     )
 
 
@@ -171,7 +174,12 @@ def test_eur_country_line_amounts_are_unchanged_by_conversion(generated):
 
 
 def test_deterministic_across_runs(
-    store_df, customer_snapshots, product_snapshots, exchange_rate_snapshots, generated
+    store_df,
+    customer_snapshots,
+    product_snapshots,
+    exchange_rate_snapshots,
+    inventory_position_df,
+    generated,
 ):
     txn_a, lines_a = generated
     txn_b, lines_b = sales_transaction.generate(
@@ -181,6 +189,7 @@ def test_deterministic_across_runs(
         customer_snapshots,
         product_snapshots,
         exchange_rate_snapshots,
+        inventory_position_df,
     )
     for month in txn_a:
         assert txn_a[month].equals(txn_b[month])

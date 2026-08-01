@@ -38,7 +38,9 @@ def purchase_order_generated(
 
 
 @pytest.fixture(scope="module")
-def sales_generated(store_df, customer_snapshots, product_snapshots, exchange_rate_snapshots):
+def sales_generated(
+    store_df, customer_snapshots, product_snapshots, exchange_rate_snapshots, inventory_position_df
+):
     return sales_transaction.generate(
         rng_for("sales_transaction"),
         _PROFILE.factor,
@@ -46,6 +48,7 @@ def sales_generated(store_df, customer_snapshots, product_snapshots, exchange_ra
         customer_snapshots,
         product_snapshots,
         exchange_rate_snapshots,
+        inventory_position_df,
     )
 
 

@@ -23,8 +23,25 @@ delivery reliability is consistent with stage 2 rather than redrawn from
 scratch.
 
 Implementation choices with no documented figure behind them (lead time,
-quantity ranges, cancellation/partial-delivery rates, promised-date
-renegotiation magnitude, warehouse split) are noted inline.
+cancellation/partial-delivery rates, promised-date renegotiation magnitude,
+warehouse split) are noted inline.
+
+`_ORDER_QUANTITY_RANGE` **is** anchored to a documented figure, unlike the
+others: found and fixed while investigating EATP-009's Inventory Turnover /
+Stockout Rate acceptance criteria (see EATP-009's docs/model.md). The
+original (10, 500), avg ~255 units/line, produced ~60M received units/year
+against ~2M sold units/year at `dev` scale -- a ~29x purchases-vs-sales
+mismatch present at *every* profile (both figures scale by the same
+factor), so it wasn't a scaling bug -- it was simply the wrong absolute
+magnitude for a retailer that buys roughly what it sells. Re-derived from
+the platform's own generated output rather than invented: `fact_sales_line`
+row/unit volume is already documented (`docs/business/parameters.md`,
+"Expected row counts at dev": 959,041 lines/year) and this project's own
+generated sales average ~2.16 units/line, giving ~2.07M units sold/year at
+`dev`; dividing by this file's own 240,000 PO lines/year (dev) target gives
+an anchored average of ~8.6 units/line, rounded to a (2, 16) range (mean
+9.0) to keep some headroom for turnover growth and shrink/write-off
+replacement rather than an exact 1:1 match.
 """
 
 from datetime import date, timedelta
@@ -55,7 +72,7 @@ _PARTIAL_FIRST_SHARE_RANGE = (0.40, 0.70)
 _PROMISED_DATE_RENEGOTIATION_RATE = 0.06  # docs/domains/procurement.md known issue
 _RENEGOTIATION_GRACE_DAYS_RANGE = (2, 10)
 _WAREHOUSE_DC_SHARE = 0.70
-_ORDER_QUANTITY_RANGE = (10, 500)
+_ORDER_QUANTITY_RANGE = (2, 16)
 
 _REPORTING_CURRENCY = parameters.REPORTING_CURRENCY
 

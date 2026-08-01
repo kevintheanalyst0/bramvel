@@ -6,36 +6,6 @@ from bramvel_platform.source_systems import generate
 pytestmark = pytest.mark.slow
 
 
-@pytest.fixture(scope="session")
-def raw_root(tmp_path_factory):
-    root = tmp_path_factory.mktemp("raw")
-    patcher = pytest.MonkeyPatch()
-    patcher.setattr(io, "RAW_DATA_ROOT", root)
-    yield root
-    patcher.undo()
-
-
-@pytest.fixture(scope="session")
-def pipeline_context(raw_root):
-    """Runs stage 1-7 exactly once per test session, since every stage after
-    the first depends on the previous ones' output. Individual tests below
-    only check that the expected files exist — they don't each regenerate
-    the pipeline from scratch."""
-    context = generate.run_stage_1(master_seed=20250101)
-    context = generate.run_stage_2(master_seed=20250101, context=context)
-    context = generate.run_stage_3(20250101, context)
-    context = generate.run_stage_4(20250101, profile_customers=1_000, context=context)
-    context = generate.run_stage_5(20250101, profile_factor=0.0001, context=context)
-    context = generate.run_stage_6(20250101, context)
-    context = generate.run_stage_7(20250101, profile_factor=0.0001, context=context)
-    generate.run_stage_8(20250101, context)
-    generate.run_stage_9(20250101, context)
-    generate.run_stage_10(20250101, context)
-    generate.run_stage_11(20250101, context)
-    generate.run_stage_12(20250101, context)
-    return context
-
-
 def test_stage_1_writes_expected_files(pipeline_context, raw_root):
     assert (raw_root / "geography" / "geography_202512.parquet").exists()
     assert (raw_root / "currency" / "currency_202512.parquet").exists()

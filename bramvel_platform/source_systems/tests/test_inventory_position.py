@@ -6,12 +6,17 @@ from bramvel_platform.source_systems.seeds import rng_for
 
 pytestmark = pytest.mark.slow
 
+_PROFILE = parameters.get_scale_profile("test")
+
 
 @pytest.fixture(scope="module")
-def generated(store_df, warehouse_df, opening_product_df):
-    return inventory_position.generate(
-        rng_for("inventory_position"), store_df, warehouse_df, opening_product_df
-    )
+def generated(inventory_position_df):
+    # Reuses conftest's session-scoped fixture instead of rebuilding the
+    # same ~14M-row (product x location) frame a second time -- row count
+    # here is fixed cardinality regardless of profile_factor (see
+    # inventory_position.py's docstring), so there is no test value in a
+    # separate build, only duplicated peak memory.
+    return inventory_position_df
 
 
 def test_covers_every_location(generated, store_df, warehouse_df):
@@ -65,6 +70,6 @@ def test_hyper_stores_carry_more_skus_than_express(generated, store_df):
 
 def test_deterministic_across_runs(store_df, warehouse_df, opening_product_df, generated):
     other = inventory_position.generate(
-        rng_for("inventory_position"), store_df, warehouse_df, opening_product_df
+        rng_for("inventory_position"), _PROFILE.factor, store_df, warehouse_df, opening_product_df
     )
     assert generated.equals(other)

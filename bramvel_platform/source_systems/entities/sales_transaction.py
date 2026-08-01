@@ -29,8 +29,30 @@ month, produces the documented Pareto concentration (top 20% of customers
 month.
 
 Promotional rate (14% of lines), discount magnitude, tax rates per country,
-click-and-collect share, and quantity ranges have no documented figure
-behind them and are implementation choices.
+click-and-collect share, and `_STORE_QUANTITY_RANGE` have no documented
+figure behind them and are implementation choices. `_ECOMMERCE_QUANTITY_RANGE`
+**is** anchored, unlike the others -- see its own comment: solved from the
+documented e-commerce order value against product.py's calibrated price mean.
+
+**Store-channel lines are constrained to that store's own assortment**
+(the same (store, product) set `inventory_position.py` sampled in stage 6),
+not drawn from the full catalog -- found and fixed alongside the
+`inventory_position.py`/`purchase_order.py` calibration fixes while
+investigating EATP-009's Stockout Rate criterion (docs/model.md there has
+the full account). Before this fix, a store-channel line could sell a
+product that store's own opening position never carried; the reactive
+TRANSFER_IN/TRANSFER_OUT replenishment in inventory_movement.py always
+matched such a sale exactly (net zero for the week), so the position
+correctly ends at zero on-hand for that SKU-store every time -- a real,
+permanent-looking stockout for a SKU that store's assortment never actually
+carried. Click-and-collect and pure e-commerce lines are deliberately left
+unconstrained: they fulfil from a DC, which the same-named parameter in
+inventory_position.py already ranges 85-90% of the (non-fresh) catalog, so
+there is no meaningful assortment gap to close there. The assortment is
+re-filtered to each month's active product catalog before sampling (see
+`_store_assortment_map`) -- the opening position isn't itself updated as
+products launch/delist over the 5-year history, so an unfiltered later-month
+sale could otherwise land on an already-delisted SKU.
 
 Injects "late-arriving transactions" (0.8% of store transactions, landing
 in the file for a later month than they occurred) and "currency rounding
@@ -67,7 +89,17 @@ _STORE_FORMAT_TXN_WEIGHT = {"hyper": 3.0, "market": 1.5, "express": 1.0}
 _PROMOTIONAL_LINE_RATE = 0.14
 _DISCOUNT_PCT_RANGE = (0.10, 0.30)
 _STORE_QUANTITY_RANGE = (1, 4)
-_ECOMMERCE_QUANTITY_RANGE = (1, 3)
+# Solved, not invented: both channels draw from the same product.py price
+# distribution (mean ~EUR 3.51, calibrated to the store side of this same
+# equation -- see product.py's docstring), so e-commerce's own documented
+# order value (EUR 72.00 at 3.2 lines/order) can only be reached by a
+# channel-specific quantity, not a channel-specific price:
+# ECOMMERCE_AVERAGE_ORDER_VALUE_EUR / (AVERAGE_LINES_PER_ECOMMERCE_ORDER x
+# EUR 3.51) ~= 6.4 units/line, i.e. (1, 13) at this range's mean of 6.5.
+# Larger per-line quantities than in-store is a real grocery-delivery
+# pattern (delivery minimizes the marginal cost of buying in bulk/stocking
+# up, unlike an impulse-driven store visit), not just a fitted number.
+_ECOMMERCE_QUANTITY_RANGE = (1, 13)
 _TAX_RATE_BY_COUNTRY = {"ES": 0.21, "PT": 0.23, "FR": 0.20, "MX": 0.16, "CO": 0.19, "CL": 0.19}
 _DEFAULT_TAX_RATE = 0.21
 _CURRENCY_BY_COUNTRY = {c.code: c.currency for c in parameters.COUNTRIES}
@@ -95,6 +127,31 @@ def _month_end(month: date) -> date:
     return next_month - timedelta(days=1)
 
 
+def _store_assortment_map(
+    inventory_position_df: pl.DataFrame, active_product_ids: np.ndarray
+) -> dict[str, np.ndarray]:
+    """Each store's assortment, restricted to products still active this month.
+
+    The opening (2021-01-01) inventory position isn't updated as products
+    launch/delist over the 5-year history (product.py's ~8%/~7% yearly
+    rates), so a store's raw opening assortment can contain SKUs no longer
+    in this month's product_df. Filtering here, via polars' hash-based
+    `is_in` over the full ~12.5M-row store position table in one vectorized
+    call, replaced a per-store-per-month numpy filter (isin/searchsorted on
+    object-dtype string arrays, both O(n log n) with Python-level string
+    comparisons under the hood) that took hours instead of seconds at this
+    row count -- found while re-verifying the calibration fix this filter
+    belongs to (docs/model.md, EATP-009).
+    """
+    stores = inventory_position_df.filter(
+        pl.col("location_type") == "store", pl.col("product_id").is_in(active_product_ids)
+    )
+    return {
+        store_id: group["product_id"].to_numpy()
+        for (store_id,), group in stores.group_by("location_id")
+    }
+
+
 def generate(
     rng: np.random.Generator,
     profile_factor: float,
@@ -102,6 +159,7 @@ def generate(
     customer_snapshots: dict[date, pl.DataFrame],
     product_snapshots: dict[date, pl.DataFrame],
     exchange_rate_snapshots: dict[date, pl.DataFrame],
+    inventory_position_df: pl.DataFrame,
 ) -> tuple[dict[date, pl.DataFrame], dict[date, pl.DataFrame]]:
     months = _months(parameters.HISTORY_START, parameters.HISTORY_END)
 
@@ -143,6 +201,7 @@ def generate(
 
         product_df = product_snapshots[month]
         product_ids = product_df["product_id"].to_numpy()
+        store_assortment = _store_assortment_map(inventory_position_df, product_ids)
 
         customer_df = customer_snapshots[month]
         active_df = customer_df.filter(customer_df["is_active"])
@@ -219,6 +278,8 @@ def generate(
                 _STORE_QUANTITY_RANGE,
                 next_line_seq,
                 rate_by_currency,
+                store_id_per_txn=txn_store_ids,
+                store_assortment=store_assortment,
             )
         )
         next_line_seq += int(lines_per_txn.sum())
@@ -331,6 +392,8 @@ def _build_lines(
     quantity_range: tuple[int, int],
     line_seq_start: int,
     rate_by_currency: dict[str, float],
+    store_id_per_txn: np.ndarray | None = None,
+    store_assortment: dict[str, np.ndarray] | None = None,
 ) -> pl.DataFrame:
     total_lines = int(lines_per_txn.sum())
     if total_lines == 0 or not len(product_ids):
@@ -356,6 +419,18 @@ def _build_lines(
     line_ids = [f"SL{line_seq_start + i:010d}" for i in range(total_lines)]
 
     chosen_products = rng.choice(product_ids, size=total_lines)
+    if store_id_per_txn is not None and store_assortment is not None:
+        # store_assortment is already filtered to this month's active
+        # product_ids by _store_assortment_map's caller -- every id in it is
+        # guaranteed present in product_df, so no further filtering is
+        # needed here.
+        store_per_line = np.repeat(store_id_per_txn, lines_per_txn)
+        for store_id in np.unique(store_per_line):
+            assortment = store_assortment.get(store_id)
+            if assortment is None or len(assortment) == 0:
+                continue  # no active assortment for this store this month -- fall back to full catalog
+            mask = store_per_line == store_id
+            chosen_products[mask] = rng.choice(assortment, size=int(mask.sum()))
     quantities = rng.integers(*quantity_range, size=total_lines)
     is_promotional = rng.random(total_lines) < _PROMOTIONAL_LINE_RATE
     discount_pct = np.where(

@@ -74,6 +74,24 @@ ruff check .
 pytest -q
 ```
 
+**Long-running commands:** any command expected to exceed 2 minutes runs in
+background with output tee'd to a log file. Never wait silently. Never kill a
+process based on `free` or `used` memory -- only `available` below 500 MiB, or
+a confirmed oom-kill in journalctl -k, justifies intervention.
+
+Report progress every ~4 minutes, one line, no raw numbers (elapsed time, log
+paths, memory figures) -- read them internally to form a judgement, report
+only the conclusion:
+
+```
+Riesgo: Bajo · Avance: ~40%
+```
+
+`Riesgo` is Bajo/Medio/Alto, your own read of `available` and the log, not a
+raw MemAvailable number. If risk is Alto, stop the process and say so in the
+same line: `Riesgo: Alto · Avance: ~60% -- deteniendo el proceso por
+seguridad`.
+
 Then verify every acceptance criterion in the charter, one by one, in writing.
 
 **Visual verification (mandatory for any project with a powerbi/ or app/

@@ -4,7 +4,6 @@ import pytest
 from bramvel_platform.lib import parameters
 from bramvel_platform.source_systems.entities import (
     inventory_movement,
-    inventory_position,
     purchase_order,
     sales_transaction,
 )
@@ -42,7 +41,9 @@ def purchase_order_generated(
 
 
 @pytest.fixture(scope="module")
-def sales_generated(store_df, customer_snapshots, product_snapshots, exchange_rate_snapshots):
+def sales_generated(
+    store_df, customer_snapshots, product_snapshots, exchange_rate_snapshots, inventory_position_df
+):
     return sales_transaction.generate(
         rng_for("sales_transaction"),
         _PROFILE.factor,
@@ -50,6 +51,7 @@ def sales_generated(store_df, customer_snapshots, product_snapshots, exchange_ra
         customer_snapshots,
         product_snapshots,
         exchange_rate_snapshots,
+        inventory_position_df,
     )
 
 
@@ -57,21 +59,22 @@ def sales_generated(store_df, customer_snapshots, product_snapshots, exchange_ra
 def generated(
     store_df,
     warehouse_df,
-    opening_product_df,
+    inventory_position_df,
     purchase_order_generated,
     sales_generated,
     product_snapshots,
 ):
-    position_df = inventory_position.generate(
-        rng_for("inventory_position"), store_df, warehouse_df, opening_product_df
-    )
+    # Reuses conftest's session-scoped inventory_position_df instead of a
+    # fresh full-cardinality (~14M row) rebuild -- this module doesn't test
+    # inventory_position.generate() itself, only that inventory_movement
+    # consumes it correctly.
     _orders, lines, receipts = purchase_order_generated
     txns, sales_lines = sales_generated
     return inventory_movement.generate(
         rng_for("inventory_movement"),
         store_df,
         warehouse_df,
-        position_df,
+        inventory_position_df,
         lines,
         receipts,
         txns,
@@ -142,15 +145,17 @@ def test_snapshot_ids_are_unique(generated):
 def test_deterministic_across_runs(
     store_df,
     warehouse_df,
-    opening_product_df,
+    inventory_position_df,
     purchase_order_generated,
     sales_generated,
     product_snapshots,
     generated,
 ):
-    position_df = inventory_position.generate(
-        rng_for("inventory_position"), store_df, warehouse_df, opening_product_df
-    )
+    # Reuses the same inventory_position_df rather than a fresh rebuild --
+    # determinism here is inventory_movement.generate()'s own property to
+    # prove, and it is already seeded deterministically (rng_for), so a
+    # second independent inventory_position draw adds nothing but another
+    # full-cardinality frame alive in memory at once.
     _orders, lines, receipts = purchase_order_generated
     txns, sales_lines = sales_generated
 
@@ -159,7 +164,7 @@ def test_deterministic_across_runs(
         rng_for("inventory_movement"),
         store_df,
         warehouse_df,
-        position_df,
+        inventory_position_df,
         lines,
         receipts,
         txns,
