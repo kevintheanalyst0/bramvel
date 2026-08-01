@@ -30,3 +30,5 @@ models:
       +materialized: table
       sales:
         +schema: mart_sales
+      inventory:
+        +schema: mart_inventory

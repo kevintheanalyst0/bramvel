@@ -9,6 +9,7 @@ must appear here.
 
 | Term | Definition |
 |---|---|
+| ABC classification | SKU segmentation by cumulative revenue contribution: A up to 80% of cumulative Net Sales, B up to 95%, C the remainder. EATP-009 design decision (no formula in the KPI catalog); see `projects/EATP-009/docs/model.md` |
 | Assortment | The set of SKUs available for sale at a given location |
 | Basket | The set of lines in one transaction |
 | Click and Collect | Ordered online, collected in store. A sales channel, fulfilled by a store |

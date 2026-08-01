@@ -1,0 +1,200 @@
+version: 2
+
+models:
+  - name: inventory_weekly_position_by_sku_location
+    description: >
+      EATP-009 Inventory Intelligence. Grain: one row per SKU, one location,
+      one week -- same grain as fact_inventory_snapshot, enriched with
+      days_of_supply, is_excess and is_stockout. On-hand quantity and value
+      stay semi-additive here exactly as in core: this table never sums them
+      across the date_key column, only carries the fact's own weekly value
+      through unchanged.
+    columns:
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: product_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: supplier_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_supplier')
+                field: supplier_key
+      - name: store_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_key
+      - name: warehouse_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_warehouse')
+                field: warehouse_key
+      - name: currency_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: on_hand_quantity
+        description: Semi-additive. Passed through unchanged from fact_inventory_snapshot.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: on_hand_value_eur
+        description: Semi-additive. Passed through unchanged from fact_inventory_snapshot.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: avg_daily_units_sold_90d
+        description: >
+          Average daily sold_quantity for this product-store over the
+          trailing 90 calendar days ending the day before this snapshot.
+          NULL when there is no sales history in that window (including
+          every warehouse row, since warehouses never sell).
+      - name: days_of_supply
+        description: >
+          on_hand_quantity / avg_daily_units_sold_90d. NULL under the same
+          conditions as avg_daily_units_sold_90d.
+      - name: is_excess
+        description: "days_of_supply > 90. False (not NULL) when days_of_supply is NULL."
+      - name: is_stockout
+        description: >
+          on_hand_quantity = 0. Every row here is by construction active
+          assortment -- a SKU never ranged at a location has no snapshot row
+          at all, per docs/domains/inventory.md.
+      - name: loaded_at
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - date_key
+              - product_key
+              - store_key
+              - warehouse_key
+
+  - name: inventory_movement_weekly_by_location
+    description: >
+      EATP-009 Inventory Intelligence. Grain: one row per week-ending Sunday,
+      location, movement type. Rolled up from fact_inventory_movement;
+      quantity and movement_value_eur are additive and safe to sum within
+      the week.
+    columns:
+      - name: week_ending_date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: store_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_key
+      - name: warehouse_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_warehouse')
+                field: warehouse_key
+      - name: currency_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_currency')
+                field: currency_key
+      - name: movement_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - "ADJUSTMENT"
+                  - "RECEIPT"
+                  - "RETURN_IN"
+                  - "SALE"
+                  - "SHRINK"
+                  - "TRANSFER_IN"
+                  - "TRANSFER_OUT"
+                  - "WRITE_OFF"
+      - name: quantity
+        description: Additive. SUM(fact_inventory_movement.quantity) for the grain.
+      - name: movement_value_eur
+        description: Additive. SUM(fact_inventory_movement.movement_value_eur) for the grain.
+      - name: movement_count
+        description: Additive. COUNT(*) of fact_inventory_movement rows for the grain.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: loaded_at
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - week_ending_date_key
+              - store_key
+              - warehouse_key
+              - movement_type
+
+  - name: inventory_abc_classification_by_sku
+    description: >
+      EATP-009 Inventory Intelligence. Grain: one row per current SKU
+      (dim_product.is_current). ABC classification by full-history Net Sales
+      contribution -- A/B/C thresholds are an EATP-009 design decision (no
+      catalog formula exists for this term); see the model's own header
+      comment.
+    columns:
+      - name: product_key
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: net_sales_amount_eur
+        description: Full-history (2021-01-01 to 2025-12-31) Net Sales for this SKU. 0 when never sold.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: revenue_rank
+        tests:
+          - not_null
+      - name: cumulative_revenue_pct
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1.0000001
+      - name: abc_class
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["A", "B", "C"]
+      - name: loaded_at
