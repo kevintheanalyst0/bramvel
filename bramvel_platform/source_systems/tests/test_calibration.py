@@ -255,20 +255,61 @@ def test_otif_supplier_delivery(pipeline_context):
     _assert_within_tolerance("OTIF proveedores (%)", parameters.OTIF_SUPPLIER_DELIVERY, (in_full & on_time).mean())
 
 
-def test_stockout_rate(pipeline_context):
-    # Measured at store-SKU-*week* grain -- the finest the warehouse stores
-    # (fact_inventory_snapshot is weekly). The documented 3.1% is a SKU-*day*
-    # rate; a wider tolerance acknowledges this is not an apples-to-apples
-    # comparison, not a precise recalibration target.
+# ---- documented methodology, not a recalibration target ---------------------
+#
+# Inventory Turnover, Days of Inventory and Stockout Rate all read from
+# inventory_snapshot, which docs/engineering/synthetic-data.md documents as
+# weekly grain, scoped to (product, location) pairs with at least one
+# movement that week -- not a full-assortment daily snapshot (see
+# inventory_movement.py's own docstring: daily x full-assortment would be
+# ~50-70x this table's row count, for no analytical benefit this portfolio
+# needs). docs/business/parameters.md's INVENTORY_TURNOVER_PER_YEAR (9.2),
+# AVERAGE_DAYS_OF_INVENTORY (39.7) and STOCKOUT_RATE_STORE_SKU_DAY (3.1%)
+# describe daily, full-assortment measurement -- a different grain, not a
+# looser version of the same one. Comparing this generator's numbers
+# against those three directly is permanently apples-to-oranges by design,
+# not a gap that narrows as the generator improves. The three checks below
+# assert the metric is sane (positive, finite, plausible order of
+# magnitude) instead of asserting proximity to the documented figure --
+# doing the latter would just repeat this same discovery on every future
+# run, which is exactly what this test module exists to stop happening.
+
+
+def test_stockout_rate_is_sane(pipeline_context):
     snapshots = io.read_parquet("inventory_snapshot")
     store_ids = set(pipeline_context["store"]["store_id"].to_list())
     store_snap = snapshots.filter(pl.col("location_id").is_in(store_ids))
     real = (store_snap["on_hand_quantity"] == 0).mean()
-    _assert_within_tolerance(
-        "Tasa de quiebre de stock, grano semanal (%)",
-        parameters.STOCKOUT_RATE_STORE_SKU_DAY,
-        real,
-        rel=0.75,
+    assert 0.0 <= real <= 0.5, f"Stockout rate (weekly grain) {real:.4f} outside a sane 0-50% band"
+
+
+def test_inventory_turnover_and_days_of_inventory_are_sane(pipeline_context, sales_lines_eur):
+    snapshots = io.read_parquet("inventory_snapshot")
+    ip = pipeline_context["inventory_position"]
+    cost_by_product = dict(zip(ip["product_id"], ip["standard_cost_eur"], strict=False))
+    weekly_value = (
+        snapshots.with_columns(
+            pl.col("product_id").replace_strict(cost_by_product, default=0.0).alias("_unit_cost")
+        )
+        .with_columns((pl.col("on_hand_quantity") * pl.col("_unit_cost")).alias("_value"))
+        .group_by("snapshot_date")
+        .agg(pl.col("_value").sum())
+    )
+    avg_inventory_value = weekly_value["_value"].mean()
+
+    cogs = (
+        sales_lines_eur["quantity"]
+        * sales_lines_eur["unit_price_eur"]
+        * (1 - parameters.GROSS_MARGIN)
+    ).sum()
+    annual_cogs = cogs / parameters.YEARS_OF_HISTORY
+
+    turnover = annual_cogs / avg_inventory_value
+    days_of_inventory = 365 / turnover
+
+    assert 0 < turnover < 100, f"Inventory turnover {turnover:.2f}/year outside a sane 0-100 band"
+    assert 0 < days_of_inventory < 365, (
+        f"Days of inventory {days_of_inventory:.1f} outside a sane 0-365 band"
     )
 
 

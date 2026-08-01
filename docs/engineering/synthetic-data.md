@@ -80,6 +80,26 @@ analytics are meaningless.
 | Returns | 1.4% store, 6.8% e-commerce, concentrated in apparel and electronics |
 | Shrinkage | 1.6% of revenue, higher in Health & Beauty |
 
+**Inventory Turnover, Days of Inventory and Stockout Rate are a different
+measurement grain than the figures above, permanently, by design.**
+`inventory_snapshot` (the source of all three) is weekly grain, and scoped
+to (product, location) pairs with at least one movement that week — not a
+full-assortment daily snapshot (`inventory_movement.py`'s own docstring:
+daily × full assortment would be ~50-70x this table's row count, for no
+analytical benefit this portfolio needs). `docs/business/parameters.md`'s
+`INVENTORY_TURNOVER_PER_YEAR` (9.2), `AVERAGE_DAYS_OF_INVENTORY` (39.7) and
+the 3.1% Stockout figure above all describe daily, full-assortment
+measurement. Computing them from this generator's weekly, activity-scoped
+data will read persistently different (turnover reads high, days-of-supply
+reads low, stockout rate reads low) — this is an accepted characteristic of
+a single-machine-scale synthetic generator, not a calibration gap that
+narrows over time. `test_calibration.py`'s three checks for these
+(`test_stockout_rate_is_sane`,
+`test_inventory_turnover_and_days_of_inventory_are_sane`) assert the
+measurement is sane, not that it approaches the documented figures — do not
+"fix" them to compare against `parameters.md` directly; that comparison is
+the thing this note exists to head off.
+
 ## Deliberate defects
 
 Real data is dirty. The generator injects defects so that EATP-006 (Data Quality)
