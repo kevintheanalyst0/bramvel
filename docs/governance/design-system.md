@@ -126,10 +126,30 @@ Card shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.04).
 - Gantt / timeline: horizontal rounded bars colored by status or category.
 - Waterfall: green (increase), red (decrease), gray (subtotal).
 
+## Chart execution standard
+
+| Nunca | Siempre |
+|---|---|
+| Tooltip default del navegador/ECharts | Tooltip propio: fondo blanco, sombra suave, tipografia Inter |
+| Relleno plano bajo una linea o area | Degradado lineal ~20% -> 0% de opacidad |
+| Gráfica sin interactividad al pasar el cursor | emphasis.focus activo, blur en series no enfocadas, hoverAnimation |
+| Gráfica aparece sin animación | animationDuration 800ms, easing cubicOut |
+| Etiqueta central de dona sin espaciado | lineHeight y padding explicitos entre lineas -- nunca texto encimado |
+| Cuadrícula completa (horizontal + vertical, gruesa) | Solo horizontal, 1px, --border-divider |
+| Barras con esquinas rectas | 6px de radio en el borde de salida |
+| Bubble chart con color solido plano | Degradado radial suave por burbuja |
+| Card sin estado de carga | Skeleton o spinner mientras cargan los datos |
+| Usar un chart poco comun (Sankey, network, waterfall) solo por variedad | Usar el chart que visualization-guide.md asigna a ese dominio, siempre |
+| Chart de una sola serie cuando hay comparación disponible (vs año anterior, vs meta) | Mostrar la comparación -- nunca un número aislado si hay contexto disponible |
+
+Todo chart se construye llamando a una función de `platform/design/static/charts.js`.
+Ningún proyecto escribe un objeto de configuración de ECharts desde cero.
+
 ## Implementation assets
 | Asset | For |
 |---|---|
 | platform/design/echarts-theme.js | ECharts theme registered as 'bramvel' before rendering any chart |
+| platform/design/static/charts.js | Premium chart builder functions (line, area, bar, donut, heatmap, sankey, waterfall, scatter, bubble, gantt, network graph, KPI card) with default hover interactivity, tooltip, animation and gradients -- see "Chart execution standard" above |
 | platform/design/tokens.css | CSS custom properties for every custom web tool |
 | platform/lib/viz_theme.py | matplotlib rcParams and a Plotly template |
 | platform/lib/screenshot.py | Automated visual verification, see methodology.md Phase 4 |

@@ -165,8 +165,7 @@
 </div>
 
 <script type="module">
-import { BRAMVEL_ECHARTS_THEME } from '/design/echarts-theme.js';
-echarts.registerTheme('bramvel', BRAMVEL_ECHARTS_THEME);
+import { buildLineChart, buildBarChart, buildDonutChart } from '/design/static/charts.js';
 
 const fmtEUR = (v) => '€' + (v / 1e6).toFixed(1) + 'M';
 const fmtEURSmall = (v) => '€' + v.toFixed(2);
@@ -221,32 +220,29 @@ async function renderExecutiveSummary() {
   const pySeries = d.monthly_trend.filter(m => m.year === py);
   const monthLabels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-  const chart = echarts.init(document.getElementById('trend-chart'), 'bramvel');
-  _charts.push(chart);
-  chart.setOption({
-    tooltip: { trigger: 'axis' },
-    legend: { data: [String(cy), String(py)], right: 0 },
-    grid: { left: 50, right: 20, top: 30, bottom: 30 },
-    xAxis: { type: 'category', data: monthLabels },
-    yAxis: { type: 'value', axisLabel: { formatter: (v) => (v / 1e6) + 'M' } },
+  const chart = buildLineChart('trend-chart', {
+    categories: monthLabels,
     series: [
-      { name: String(cy), type: 'line', data: cySeries.map(m => m.net_sales), areaStyle: { opacity: 0.08 } },
-      { name: String(py), type: 'line', data: pySeries.map(m => m.net_sales), lineStyle: { type: 'dashed' } },
+      { name: String(cy), data: cySeries.map(m => m.net_sales), area: true },
+      { name: String(py), data: pySeries.map(m => m.net_sales), dashed: true },
     ],
+    valueFormatter: (v) => (v / 1e6) + 'M',
   });
+  _charts.push(chart);
 }
 
 async function renderProductPerformance() {
   const d = await getJSON('/api/product-performance');
-  const chart = echarts.init(document.getElementById('category-chart'), 'bramvel');
-  _charts.push(chart);
-  chart.setOption({
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+  const chart = buildBarChart('category-chart', {
+    categories: d.categories.map(c => c.category).reverse(),
+    series: [{ name: 'Net Sales', data: d.categories.map(c => c.net_sales).reverse() }],
+    horizontal: true,
+    showLegend: false,
+    valueFormatter: (v) => (v / 1e6) + 'M',
     grid: { left: 110, right: 30, top: 10, bottom: 20 },
-    xAxis: { type: 'value', axisLabel: { formatter: (v) => (v / 1e6) + 'M' } },
-    yAxis: { type: 'category', data: d.categories.map(c => c.category).reverse(), axisTick: { show: false } },
-    series: [{ type: 'bar', data: d.categories.map(c => c.net_sales).reverse(), barMaxWidth: 18 }],
+    barMaxWidth: 18,
   });
+  _charts.push(chart);
 
   document.getElementById('category-table').innerHTML = `
     <tr><th>Category</th><th>Net Sales</th><th>Gross Margin %</th></tr>
@@ -281,35 +277,32 @@ async function renderStorePerformance() {
     }],
   });
 
-  const formatChart = echarts.init(document.getElementById('format-chart'), 'bramvel');
-  _charts.push(formatChart);
-  formatChart.setOption({
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+  const formatChart = buildBarChart('format-chart', {
+    categories: d.by_format.map(f => f.format).reverse(),
+    series: [{ name: 'Net Sales', data: d.by_format.map(f => f.net_sales).reverse() }],
+    horizontal: true,
+    showLegend: false,
+    valueFormatter: (v) => (v / 1e6) + 'M',
     grid: { left: 80, right: 30, top: 10, bottom: 20 },
-    xAxis: { type: 'value', axisLabel: { formatter: (v) => (v / 1e6) + 'M' } },
-    yAxis: { type: 'category', data: d.by_format.map(f => f.format).reverse() },
-    series: [{ type: 'bar', data: d.by_format.map(f => f.net_sales).reverse(), barMaxWidth: 28 }],
+    barMaxWidth: 28,
   });
+  _charts.push(formatChart);
 }
 
 async function renderChannel() {
   const d = await getJSON('/api/channel');
-  const chart = echarts.init(document.getElementById('channel-chart'), 'bramvel');
-  _charts.push(chart);
   const total = d.by_channel.reduce((s, r) => s + r.net_sales, 0);
-  chart.setOption({
-    tooltip: { trigger: 'item', formatter: (p) => `${p.name}: ${fmtEUR(p.value)} (${p.percent}%)` },
-    legend: { bottom: 0, itemWidth: 10, itemHeight: 10 },
-    series: [{
-      type: 'pie', radius: ['45%', '70%'], center: ['50%', '44%'],
-      data: d.by_channel.map(c => ({ name: c.channel, value: c.net_sales })),
-      label: { show: false },
-    }],
-    graphic: {
-      type: 'text', left: 'center', top: '38%',
-      style: { text: `Total\n${fmtEUR(total)}`, textAlign: 'center', fill: '#16181D', fontSize: 13, fontWeight: 600 },
+  const chart = buildDonutChart('channel-chart', {
+    data: d.by_channel.map(c => ({ name: c.channel, value: c.net_sales })),
+    tooltipFormatter: (p) => `${p.name}: ${fmtEUR(p.value)} (${p.percent}%)`,
+    centerLabel: {
+      lines: [
+        { text: 'Total', fontSize: 11, fontWeight: 500, color: '#6B7280' },
+        { text: fmtEUR(total), fontSize: 18, fontWeight: 600, color: '#16181D', marginTop: 2 },
+      ],
     },
   });
+  _charts.push(chart);
 
   document.getElementById('channel-table').innerHTML = `
     <tr><th>Channel</th><th>Net Sales</th></tr>
@@ -336,24 +329,20 @@ async function renderPromotions() {
     }],
   });
 
-  const donutChart = echarts.init(document.getElementById('promo-donut'), 'bramvel');
-  _charts.push(donutChart);
-  donutChart.setOption({
-    tooltip: { trigger: 'item', formatter: (p) => `${p.name}: ${fmtEUR(p.value)} (${p.percent}%)` },
-    legend: { bottom: 0, itemWidth: 10, itemHeight: 10 },
-    series: [{
-      type: 'pie', radius: ['45%', '70%'], center: ['50%', '44%'],
-      data: [
-        { name: 'Promotional', value: d.promotional_net_sales },
-        { name: 'Base', value: d.base_net_sales },
+  const donutChart = buildDonutChart('promo-donut', {
+    data: [
+      { name: 'Promotional', value: d.promotional_net_sales },
+      { name: 'Base', value: d.base_net_sales },
+    ],
+    tooltipFormatter: (p) => `${p.name}: ${fmtEUR(p.value)} (${p.percent}%)`,
+    centerLabel: {
+      lines: [
+        { text: fmtPct(d.promotional_share_pct), fontSize: 18, fontWeight: 600, color: '#16181D' },
+        { text: 'promotional', fontSize: 11, fontWeight: 500, color: '#6B7280', marginTop: 2 },
       ],
-      label: { show: false },
-    }],
-    graphic: {
-      type: 'text', left: 'center', top: '38%',
-      style: { text: `${fmtPct(d.promotional_share_pct)}\npromotional`, textAlign: 'center', fill: '#16181D', fontSize: 12, fontWeight: 600 },
     },
   });
+  _charts.push(donutChart);
 }
 
 Promise.all([

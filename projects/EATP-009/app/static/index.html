@@ -164,8 +164,7 @@
 </div>
 
 <script type="module">
-import { BRAMVEL_ECHARTS_THEME } from '/design/echarts-theme.js';
-echarts.registerTheme('bramvel', BRAMVEL_ECHARTS_THEME);
+import { buildBarChart, buildAreaChart, buildDonutChart, buildHeatmap } from '/design/static/charts.js';
 
 const fmtEUR = (v) => v == null ? '—' : '€' + (v / 1e6).toFixed(1) + 'M';
 const fmtEURPlain = (v) => v == null ? '—' : '€' + Math.round(v).toLocaleString('en-US');
@@ -212,31 +211,26 @@ async function renderNetworkPosition() {
   ]);
   const values = d.heatmap.map(h => h.inventory_value_eur);
 
-  const heatmap = echarts.init(document.getElementById('network-heatmap'), 'bramvel');
+  const heatmap = buildHeatmap('network-heatmap', {
+    xCategories: countries,
+    yCategories: categories,
+    data: heatData,
+    valueFormatter: fmtEUR,
+    tooltipFormatter: (p) => `${categories[p.value[1]]} · ${countries[p.value[0]]}: ${fmtEUR(p.value[2])}`,
+    colorRange: ['#EEF1FE', '#12B5A0'],
+    grid: { left: 145, bottom: 80 },
+  });
   _charts.push(heatmap);
-  heatmap.setOption({
-    tooltip: { position: 'top', formatter: (p) => `${categories[p.value[1]]} · ${countries[p.value[0]]}: ${fmtEUR(p.value[2])}` },
-    grid: { left: 145, right: 20, top: 10, bottom: 80 },
-    xAxis: { type: 'category', data: countries, splitArea: { show: true } },
-    yAxis: { type: 'category', data: categories, splitArea: { show: true } },
-    visualMap: {
-      min: 0, max: Math.max(...values), calculable: true,
-      orient: 'horizontal', left: 'center', bottom: 8, itemWidth: 12, itemHeight: 100,
-      formatter: (v) => fmtEUR(v),
-      inRange: { color: ['#EEF1FE', '#12B5A0'] },
-    },
-    series: [{ type: 'heatmap', data: heatData, label: { show: false } }],
-  });
 
-  const byCountry = echarts.init(document.getElementById('network-by-country'), 'bramvel');
-  _charts.push(byCountry);
-  byCountry.setOption({
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+  const byCountry = buildBarChart('network-by-country', {
+    categories: d.by_country.map(c => c.country),
+    series: [{ name: 'Inventory Value', data: d.by_country.map(c => c.inventory_value) }],
+    showLegend: false,
+    valueFormatter: (v) => (v / 1e6) + 'M',
     grid: { left: 50, right: 30, top: 10, bottom: 30 },
-    xAxis: { type: 'category', data: d.by_country.map(c => c.country) },
-    yAxis: { type: 'value', axisLabel: { formatter: (v) => (v / 1e6) + 'M' } },
-    series: [{ type: 'bar', data: d.by_country.map(c => c.inventory_value), barMaxWidth: 36, itemStyle: { borderRadius: [6, 6, 0, 0] } }],
+    barMaxWidth: 36,
   });
+  _charts.push(byCountry);
 }
 
 async function renderAvailability() {
@@ -248,28 +242,25 @@ async function renderAvailability() {
   `;
 
   const monthLabels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const trend = echarts.init(document.getElementById('availability-trend'), 'bramvel');
-  _charts.push(trend);
-  trend.setOption({
-    tooltip: { trigger: 'axis', valueFormatter: fmtPct },
+  const trend = buildAreaChart('availability-trend', {
+    categories: d.monthly_trend.map(m => monthLabels[m.month - 1]),
+    series: [{ name: 'Stockout Rate %', data: d.monthly_trend.map(m => m.stockout_rate_pct), showSymbol: false }],
+    showLegend: false,
+    valueFormatter: (v) => (v * 100).toFixed(0) + '%',
     grid: { left: 50, right: 20, top: 20, bottom: 30 },
-    xAxis: { type: 'category', data: d.monthly_trend.map(m => monthLabels[m.month - 1]) },
-    yAxis: { type: 'value', axisLabel: { formatter: (v) => (v * 100).toFixed(0) + '%' } },
-    series: [{
-      type: 'line', smooth: true, data: d.monthly_trend.map(m => m.stockout_rate_pct),
-      areaStyle: { opacity: 0.08 },
-    }],
   });
+  _charts.push(trend);
 
-  const byFormat = echarts.init(document.getElementById('availability-by-format'), 'bramvel');
-  _charts.push(byFormat);
-  byFormat.setOption({
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: fmtPct },
+  const byFormat = buildBarChart('availability-by-format', {
+    categories: d.by_format.map(f => f.format),
+    series: [{ name: 'In-Stock Rate %', data: d.by_format.map(f => f.in_stock_rate_pct) }],
+    horizontal: true,
+    showLegend: false,
+    valueFormatter: (v) => (v * 100).toFixed(0) + '%',
     grid: { left: 70, right: 30, top: 10, bottom: 20 },
-    xAxis: { type: 'value', axisLabel: { formatter: (v) => (v * 100).toFixed(0) + '%' } },
-    yAxis: { type: 'category', data: d.by_format.map(f => f.format) },
-    series: [{ type: 'bar', data: d.by_format.map(f => f.in_stock_rate_pct), barMaxWidth: 28 }],
+    barMaxWidth: 28,
   });
+  _charts.push(byFormat);
 }
 
 async function renderExcessAndSlowMovers() {
@@ -281,28 +272,28 @@ async function renderExcessAndSlowMovers() {
   `;
 
   const bucketLabels = { '0-30': '0–30d', '30-60': '30–60d', '60-90': '60–90d', '90-180': '90–180d', '180+': '180d+', 'no_sales_data': 'No sales data' };
-  const aging = echarts.init(document.getElementById('aging-chart'), 'bramvel');
-  _charts.push(aging);
-  aging.setOption({
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+  const aging = buildBarChart('aging-chart', {
+    categories: d.aging_buckets.map(b => bucketLabels[b.bucket]),
+    series: [{ name: 'SKU-locations', data: d.aging_buckets.map(b => b.sku_location_count) }],
+    showLegend: false,
     grid: { left: 50, right: 20, top: 10, bottom: 30 },
-    xAxis: { type: 'category', data: d.aging_buckets.map(b => bucketLabels[b.bucket]) },
-    yAxis: { type: 'value' },
-    series: [{ type: 'bar', data: d.aging_buckets.map(b => b.sku_location_count), barMaxWidth: 36, itemStyle: { borderRadius: [6, 6, 0, 0] } }],
+    barMaxWidth: 36,
   });
+  _charts.push(aging);
 
   const abcColors = { A: '#1E8E3E', B: '#E8A33D', C: '#9CA3AF' };
-  const abc = echarts.init(document.getElementById('abc-chart'), 'bramvel');
-  _charts.push(abc);
-  abc.setOption({
-    tooltip: { trigger: 'item', formatter: (p) => `Class ${p.name}: ${fmtInt(p.value)} SKUs (${p.percent}%)` },
-    legend: { bottom: 0, itemWidth: 10, itemHeight: 10 },
-    series: [{
-      type: 'pie', radius: ['45%', '70%'], center: ['50%', '44%'],
-      data: d.abc_summary.map(a => ({ name: a.abc_class, value: a.sku_count, itemStyle: { color: abcColors[a.abc_class] } })),
-      label: { show: false },
-    }],
+  const abcTotal = d.abc_summary.reduce((s, a) => s + a.sku_count, 0);
+  const abc = buildDonutChart('abc-chart', {
+    data: d.abc_summary.map(a => ({ name: a.abc_class, value: a.sku_count, color: abcColors[a.abc_class] })),
+    tooltipFormatter: (p) => `Class ${p.name}: ${fmtInt(p.value)} SKUs (${p.percent}%)`,
+    centerLabel: {
+      lines: [
+        { text: 'SKUs', fontSize: 11, fontWeight: 500, color: '#6B7280' },
+        { text: fmtInt(abcTotal), fontSize: 18, fontWeight: 600, color: '#16181D', marginTop: 2 },
+      ],
+    },
   });
+  _charts.push(abc);
 
   document.getElementById('slow-movers-table').innerHTML = `
     <tr><th>Product</th><th>Category</th><th>Class</th><th>Location</th><th>On-Hand</th><th>Value</th><th>Days of Supply</th></tr>
@@ -323,25 +314,25 @@ async function renderShrinkage() {
   `;
 
   const monthLabels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const trend = echarts.init(document.getElementById('shrinkage-trend'), 'bramvel');
-  _charts.push(trend);
-  trend.setOption({
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: fmtPct },
+  const trend = buildBarChart('shrinkage-trend', {
+    categories: d.monthly_trend.map(m => `${monthLabels[m.month - 1]} ${String(m.year).slice(2)}`),
+    series: [{ name: 'Shrinkage %', data: d.monthly_trend.map(m => m.shrinkage_pct) }],
+    showLegend: false,
+    valueFormatter: (v) => (v * 100).toFixed(1) + '%',
     grid: { left: 50, right: 20, top: 20, bottom: 30 },
-    xAxis: { type: 'category', data: d.monthly_trend.map(m => `${monthLabels[m.month - 1]} ${String(m.year).slice(2)}`) },
-    yAxis: { type: 'value', axisLabel: { formatter: (v) => (v * 100).toFixed(1) + '%' } },
-    series: [{ type: 'bar', data: d.monthly_trend.map(m => m.shrinkage_pct), itemStyle: { borderRadius: [3, 3, 0, 0] } }],
   });
+  _charts.push(trend);
 
-  const byCountry = echarts.init(document.getElementById('shrinkage-by-country'), 'bramvel');
-  _charts.push(byCountry);
-  byCountry.setOption({
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: fmtPct },
+  const byCountry = buildBarChart('shrinkage-by-country', {
+    categories: d.by_country.map(c => c.country),
+    series: [{ name: 'Shrinkage %', data: d.by_country.map(c => c.shrinkage_pct) }],
+    horizontal: true,
+    showLegend: false,
+    valueFormatter: (v) => (v * 100).toFixed(1) + '%',
     grid: { left: 70, right: 30, top: 10, bottom: 20 },
-    xAxis: { type: 'value', axisLabel: { formatter: (v) => (v * 100).toFixed(1) + '%' } },
-    yAxis: { type: 'category', data: d.by_country.map(c => c.country) },
-    series: [{ type: 'bar', data: d.by_country.map(c => c.shrinkage_pct), barMaxWidth: 28 }],
+    barMaxWidth: 28,
   });
+  _charts.push(byCountry);
 }
 
 Promise.all([
