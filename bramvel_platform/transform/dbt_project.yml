@@ -32,3 +32,5 @@ models:
         +schema: mart_sales
       inventory:
         +schema: mart_inventory
+      procurement:
+        +schema: mart_procurement

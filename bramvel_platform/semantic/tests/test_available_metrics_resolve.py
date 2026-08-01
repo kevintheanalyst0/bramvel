@@ -69,12 +69,24 @@ def test_shrinkage_pct_matches_hand_sql_and_is_positive(con, registry):
 
 
 def test_otif_pct_matches_hand_sql(con, registry):
+    """EATP-010: otif_pct is scoped to status = 'RECEIVED' in both numerator
+    and denominator (bramvel_platform/semantic/registry/procurement.yaml) --
+    docs/domains/procurement.md excludes CANCELLED lines from every
+    performance metric, and a line still OPEN has no delivery outcome yet to
+    judge. The hand-SQL here must carry the same scoping, or this test would
+    just be re-asserting the pre-fix formula that double-counted those lines
+    in the denominator.
+    """
     engine_value = resolve(con, QueryRequest(metric="otif_pct", **PERIOD), registry)[0]["otif_pct"]
     hand_value = con.execute(
         """
         SELECT
-            COUNT(*) FILTER (WHERE receipt_date_key <= promised_date_key AND received_quantity >= 0.98 * ordered_quantity)
-            * 1.0 / COUNT(*)
+            COUNT(*) FILTER (
+                WHERE status = 'RECEIVED'
+                AND receipt_date_key <= promised_date_key
+                AND received_quantity >= 0.98 * ordered_quantity
+            )
+            * 1.0 / COUNT(*) FILTER (WHERE status = 'RECEIVED')
         FROM core.fact_purchase_order_line
         WHERE order_date_key BETWEEN 20250101 AND 20250331
         """

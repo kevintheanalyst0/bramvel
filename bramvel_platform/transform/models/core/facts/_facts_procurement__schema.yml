@@ -23,7 +23,26 @@ models:
       - name: promised_date_key
         description: Promised delivery date_key, as committed by the supplier at order time.
       - name: receipt_date_key
-        description: Date_key the line was (fully or last) received. Null while status is OPEN.
+        description: Date_key the line was (fully or last) received. Null while status is OPEN or CANCELLED.
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: first_receipt_date_key
+        description: >
+          EATP-010: date_key of the *first* goods receipt against this line
+          (docs/domains/procurement.md: "Lead time is measured from order
+          date to first receipt date"), distinct from receipt_date_key above
+          which is the last/final receipt (used for OTIF's evaluation of a
+          line at completion). Identical to receipt_date_key for the ~92% of
+          received lines with a single delivery event; earlier for the ~8%
+          with a partial delivery. Null while status is OPEN or CANCELLED.
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
       - name: product_key
         tests:
           - not_null

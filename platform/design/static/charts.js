@@ -409,7 +409,7 @@ export function buildWaterfall(el, { items, valueFormatter, tooltipFormatter, gr
 // ---------------------------------------------------------------------------
 export function buildScatter(el, {
   series, xName, yName, valueFormatter, tooltipFormatter,
-  symbolSize = 10, grid, extraOption = {},
+  symbolSize = 10, axisScale = false, grid, extraOption = {},
 } = {}) {
   const chart = initChart(el);
   chart.setOption({
@@ -417,8 +417,11 @@ export function buildScatter(el, {
     tooltip: mergeTooltip({ trigger: 'item', formatter: tooltipFormatter, valueFormatter }),
     legend: series.length > 1 ? legendFor(series.map((s) => s.name)) : undefined,
     grid: verticalGrid(grid),
-    xAxis: { type: 'value', name: xName, nameTextStyle: { color: TEXT_MUTED }, axisLine: { show: false }, axisLabel: { color: TEXT_SECONDARY }, splitLine: { show: true, lineStyle: { color: BORDER_DIVIDER } } },
-    yAxis: { type: 'value', name: yName, nameTextStyle: { color: TEXT_MUTED }, axisLine: { show: false }, axisLabel: { color: TEXT_SECONDARY }, splitLine: { show: true, lineStyle: { color: BORDER_DIVIDER } } },
+    // axisScale: true lets ECharts zoom the axis to the data's own range
+    // (its native `scale` option) instead of forcing the origin to 0 --
+    // off by default so every existing caller keeps today's behaviour.
+    xAxis: { type: 'value', name: xName, scale: axisScale, nameTextStyle: { color: TEXT_MUTED }, axisLine: { show: false }, axisLabel: { color: TEXT_SECONDARY }, splitLine: { show: true, lineStyle: { color: BORDER_DIVIDER } } },
+    yAxis: { type: 'value', name: yName, scale: axisScale, nameTextStyle: { color: TEXT_MUTED }, axisLine: { show: false }, axisLabel: { color: TEXT_SECONDARY }, splitLine: { show: true, lineStyle: { color: BORDER_DIVIDER } } },
     series: series.map((s, i) => {
       const color = s.color || colorAt(i);
       return {
@@ -442,7 +445,7 @@ export function buildScatter(el, {
 // ---------------------------------------------------------------------------
 export function buildBubble(el, {
   data, xName, yName, valueFormatter, tooltipFormatter,
-  sizeRange = [12, 55], grid, extraOption = {},
+  sizeRange = [12, 55], axisScale = false, grid, extraOption = {},
 } = {}) {
   const chart = initChart(el);
   const sizes = data.map((d) => d.size);
@@ -453,8 +456,11 @@ export function buildBubble(el, {
     ...ANIMATION_BASE,
     tooltip: mergeTooltip({ trigger: 'item', formatter: tooltipFormatter, valueFormatter }),
     grid: verticalGrid(grid),
-    xAxis: { type: 'value', name: xName, nameTextStyle: { color: TEXT_MUTED }, axisLine: { show: false }, axisLabel: { color: TEXT_SECONDARY }, splitLine: { show: true, lineStyle: { color: BORDER_DIVIDER } } },
-    yAxis: { type: 'value', name: yName, nameTextStyle: { color: TEXT_MUTED }, axisLine: { show: false }, axisLabel: { color: TEXT_SECONDARY }, splitLine: { show: true, lineStyle: { color: BORDER_DIVIDER } } },
+    // axisScale: true lets ECharts zoom the axis to the data's own range
+    // (its native `scale` option) instead of forcing the origin to 0 --
+    // off by default so every existing caller keeps today's behaviour.
+    xAxis: { type: 'value', name: xName, scale: axisScale, nameTextStyle: { color: TEXT_MUTED }, axisLine: { show: false }, axisLabel: { color: TEXT_SECONDARY }, splitLine: { show: true, lineStyle: { color: BORDER_DIVIDER } } },
+    yAxis: { type: 'value', name: yName, scale: axisScale, nameTextStyle: { color: TEXT_MUTED }, axisLine: { show: false }, axisLabel: { color: TEXT_SECONDARY }, splitLine: { show: true, lineStyle: { color: BORDER_DIVIDER } } },
     series: [{
       type: 'scatter',
       data: data.map((d) => ({ name: d.name, value: [d.x, d.y, d.size] })),

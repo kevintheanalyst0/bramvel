@@ -15,6 +15,7 @@ with receipts as (
     select
         po_line_id,
         sum(received_quantity) as received_quantity,
+        min(receipt_date) as first_receipt_date,
         max(receipt_date) as last_receipt_date
     from {{ ref('stg_wms__goods_receipt') }}
     group by po_line_id
@@ -36,6 +37,7 @@ lines as (
         po.buyer_employee_id,
         po.currency_code,
         r.received_quantity,
+        r.first_receipt_date,
         r.last_receipt_date,
         pol._source_system,
         pol._batch_id
@@ -56,6 +58,15 @@ select
         when last_receipt_date is not null
             then cast(strftime(last_receipt_date, '%Y%m%d') as integer)
     end as receipt_date_key,
+    -- EATP-010: docs/domains/procurement.md distinguishes "first receipt
+    -- date" (Lead Time) from "last receipt date" (OTIF's evaluation of a
+    -- multi-shipment line at final receipt, receipt_date_key above) --
+    -- two different questions (how fast did delivery start vs. did the
+    -- order finish complete and on time), both needing their own column.
+    case
+        when first_receipt_date is not null
+            then cast(strftime(first_receipt_date, '%Y%m%d') as integer)
+    end as first_receipt_date_key,
     coalesce(dp.product_key, -1) as product_key,
     coalesce(dsup.supplier_key, -1) as supplier_key,
     coalesce(dwh.warehouse_key, -1) as warehouse_key,

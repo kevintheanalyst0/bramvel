@@ -1,0 +1,143 @@
+version: 2
+
+models:
+  - name: procurement_spend_by_supplier_category_warehouse
+    description: >
+      EATP-010 Procurement Intelligence. Grain: one row per supplier, product
+      category, warehouse -- full history. Feeds the Spend Analysis tab and
+      the Supplier -> Category -> Warehouse Sankey. Every fact_purchase_
+      order_line status is included, so a cancelled line's committed
+      ordered_amount_eur stays visible even though its received_amount_eur
+      (real spend) is 0.
+    columns:
+      - name: supplier_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_supplier')
+                field: supplier_key
+      - name: category
+        tests:
+          - not_null
+      - name: warehouse_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_warehouse')
+                field: warehouse_key
+      - name: line_count
+        description: Additive. COUNT(*) of fact_purchase_order_line rows for the grain, every status.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: cancelled_line_count
+        description: Additive. Subset of line_count with status = 'CANCELLED'.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: ordered_amount_eur
+        description: Additive. SUM(ordered_quantity * unit_cost_eur), every status -- the committed value, not just what was received.
+      - name: cancelled_ordered_amount_eur
+        description: Additive. Subset of ordered_amount_eur with status = 'CANCELLED' -- spend that was committed but never fulfilled.
+      - name: received_amount_eur
+        description: Additive. SUM(received_amount_eur) -- identical formula to the semantic layer's purchase_spend metric, restated here pre-aggregated.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: loaded_at
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - supplier_key
+              - category
+              - warehouse_key
+
+  - name: procurement_supplier_scorecard
+    description: >
+      EATP-010 Procurement Intelligence. Grain: one row per current supplier
+      (dim_supplier.is_current, real members only) -- covers all 2,840
+      active suppliers, including those with zero purchase orders (every
+      performance column NULL, overall_rank last). quality_proxy_pct and
+      price_index_pct are EATP-010 design decisions, not catalog metrics --
+      see the model's own header comment for the full rationale.
+    columns:
+      - name: supplier_key
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_supplier')
+                field: supplier_key
+      - name: supplier_id
+        tests:
+          - unique
+          - not_null
+      - name: purchase_order_line_count
+        description: Every status, including cancelled and still-open lines.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: cancelled_line_count
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: purchase_spend_eur
+        description: SUM(received_amount_eur), every status -- identical to the semantic layer's purchase_spend metric filtered to this supplier.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: otif_pct
+        description: >
+          Scoped to status = 'RECEIVED' only, matching the fix applied to
+          bramvel_platform/semantic/registry/procurement.yaml. NULL for a
+          supplier with no received lines.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1.0000001
+      - name: on_time_delivery_pct
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1.0000001
+      - name: fill_rate_pct
+        description: "Can exceed 1.0 -- over-delivery up to 105% is a documented data-quality exception, not clipped here."
+      - name: avg_lead_time_days
+        description: AVG(receipt_date - order_date) in days, RECEIVED lines only.
+      - name: lead_time_stddev_days
+      - name: price_index_pct
+        description: >
+          100 = priced exactly at the network peer average for this
+          supplier's own product mix. Under 100 is cheaper than peers, over
+          100 is more expensive. See model header comment.
+      - name: quality_proxy_pct
+        description: Fill Rate %, capped at 1.0 -- see model header comment.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1.0000001
+      - name: overall_score
+        description: Weighted composite (50% OTIF, 25% quality proxy, 25% price index) -- NULL when the supplier has no order history.
+      - name: overall_rank
+        description: RANK() over overall_score DESC, NULLS LAST. Every one of the 2,840 active suppliers gets a rank.
+        tests:
+          - not_null
+      - name: loaded_at
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - supplier_key

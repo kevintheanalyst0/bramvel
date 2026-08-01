@@ -59,11 +59,11 @@ Columns referenced here are defined in `docs/catalogs/conformed-dimensions.md`.
 |---|---|---|---|
 | Purchase Spend | `SUM(purchase_amount_eur)` | Any | Received quantity × unit cost |
 | Purchase Orders | `COUNT(DISTINCT purchase_order_id)` | Any | |
-| OTIF % | `PO lines delivered on time AND in full / total PO lines` | Period | On time = receipt ≤ promised date; in full = ≥ 98% of ordered qty |
-| On-Time Delivery % (Purchase Orders) | `PO lines with receipt_date <= promised_date / total PO lines` | Period | |
-| Fill Rate % | `SUM(received_quantity) / NULLIF(SUM(ordered_quantity), 0)` | Period | |
-| Supplier Lead Time | `AVG(receipt_date - order_date)` in days | Supplier, period | |
-| Lead Time Variability | `STDDEV(receipt_date - order_date)` | Supplier, period | |
+| OTIF % | `PO lines delivered on time AND in full / total PO lines` | Period | On time = receipt ≤ promised date; in full = ≥ 98% of ordered qty. "Total PO lines" = status = RECEIVED only (EATP-010) |
+| On-Time Delivery % (Purchase Orders) | `PO lines with receipt_date <= promised_date / total PO lines` | Period | Same RECEIVED-only scoping as OTIF % (EATP-010) |
+| Fill Rate % | `SUM(received_quantity) / NULLIF(SUM(ordered_quantity), 0)` | Period | Same RECEIVED-only scoping as OTIF % (EATP-010) |
+| Supplier Lead Time | `AVG(first_receipt_date - order_date)` in days | Supplier, period | Uses *first* receipt date (EATP-010) — see Contested definitions |
+| Lead Time Variability | `STDDEV(first_receipt_date - order_date)` | Supplier, period | Same first-receipt-date basis as Supplier Lead Time |
 | Purchase Price Variance | `SUM((actual_unit_cost - standard_unit_cost) * received_quantity)` | Any | |
 | Supplier Concentration % | `Purchase Spend for top 10 suppliers / NULLIF(total Purchase Spend, 0)` | Period | |
 
@@ -141,3 +141,4 @@ These caused conflicts in the previous repository. Settled here, once.
 | "Active" | Purchased within the last 90 days |
 | "Turnover" | Inventory Turnover in the Inventory domain; employee Turnover Rate in HR. Never abbreviated |
 | "On-Time Delivery %" | Two distinct metrics, not one shared definition like Revenue/Gross Margin % above: `On-Time Delivery % (Purchase Orders)` in Procurement and `On-Time Delivery % (Shipments)` in Logistics. Found reusing the bare name for both during EATP-002; disambiguated here rather than merged, since the two measure different things (PO lines vs. shipments) on different grains |
+| "Receipt date" (Procurement) | Two distinct dates on the same fact line, not one: OTIF / On-Time Delivery % / Fill Rate % evaluate a line at its *last* receipt (`fact_purchase_order_line.receipt_date_key`) — docs/domains/procurement.md: "A line receiving multiple partial deliveries is evaluated at final receipt." Supplier Lead Time / Lead Time Variability use the *first* receipt (`first_receipt_date_key`) — same doc: "Lead time is measured from order date to first receipt date." Found conflated during EATP-002/003 (both lead time metrics were joined on the last-receipt column); fixed in EATP-010, which also added the `first_receipt_date_key` column this split requires |
