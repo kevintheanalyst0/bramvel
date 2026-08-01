@@ -19,8 +19,19 @@ TRANSFER_IN/OUT model weekly DC->store replenishment sized to that week's
 store-level sales (an implementation choice — no documented replenishment
 rule exists to reproduce exactly). ADJUSTMENT/SHRINK follow the documented
 per-format cycle-count cadence (hyper monthly, express quarterly; market
-interpolated to bimonthly) and the documented 1.6%-of-revenue shrinkage
-figure, weighted higher for Health & Beauty per the realism table.
+interpolated to bimonthly), weighted higher for Health & Beauty per the
+realism table.
+
+**The cycle-count sample rate is calibrated against the documented
+1.6%-of-revenue shrinkage figure** (`SHRINKAGE_SHARE_OF_REVENUE`) — this
+docstring used to claim SHRINK already followed that figure, but no code
+ever referenced the parameter: the original 1-in-20 (5%) sample of each
+store's active assortment, at 1-5 units per sampled SKU, was never derived
+from anything and measured at ~1.8x the documented rate (dev scale: 2.90%
+of revenue vs. the documented 1.6%). `_CYCLE_COUNT_SAMPLE_DIVISOR` is
+re-derived the same way `purchase_order.py`'s `_ORDER_QUANTITY_RANGE` was —
+from the platform's own measured output, not invented: 20 x (2.90% / 1.6%)
+≈ 36.
 RETURN_IN uses the documented per-channel return rates directly against
 that period's SALE volume — self-contained here, since stage 9 (return)
 generates the customer-facing return record independently using the same
@@ -59,6 +70,10 @@ _RETURN_RATE_BY_CHANNEL = {
 _RETURN_LAG_DAYS_RANGE = (2, 14)
 
 _CYCLE_COUNT_MONTHS_BY_FORMAT = {"hyper": 1, "market": 2, "express": 3}
+# 20 x (2.90% measured / 1.6% documented SHRINKAGE_SHARE_OF_REVENUE) ~= 36 --
+# see module docstring. Was a flat 20 (5% of a store's active assortment
+# sampled per cycle count), never actually tied to the documented figure.
+_CYCLE_COUNT_SAMPLE_DIVISOR = 36
 _SHRINK_HEALTH_BEAUTY_MULTIPLIER = 2.0
 _WRITE_OFF_RATE_OF_ADJUSTED_LINES = 0.15
 
@@ -262,7 +277,9 @@ def generate(
             )
             if not store_products:
                 continue
-            sample_size = min(len(store_products), max(1, len(store_products) // 20))
+            sample_size = min(
+                len(store_products), max(1, len(store_products) // _CYCLE_COUNT_SAMPLE_DIVISOR)
+            )
             sampled = rng.choice(store_products, size=sample_size, replace=False)
             for product_id in sampled:
                 is_health_beauty = category_by_product.get(product_id) == _HEALTH_BEAUTY_CATEGORY
