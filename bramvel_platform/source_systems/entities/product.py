@@ -8,6 +8,27 @@ Launch/delist/price-change rates come from docs/engineering/synthetic-data.md
 (generation patterns), not docs/business/parameters.md — they are not
 Bramvel business figures. The starting SKU count is solved backwards from
 those rates so the history ends near the documented 68,000 active SKUs.
+
+**`base_price_eur` is log-normal, calibrated to the documented Store Average
+Ticket** (`docs/business/parameters.md`, EUR 33.00) — not the original
+`uniform(1.5, 120.0)`, which had no calibration behind it at all (mean
+EUR 60.75, ~17x too high) and produced a store ticket of ~EUR 555 / an
+e-commerce order of ~EUR 285 instead of the documented EUR 33 / EUR 72 --
+the "Average Ticket" defect already flagged as out-of-scope in EATP-008's
+README, confirmed and root-caused here. `AVERAGE_LINES_PER_STORE_TRANSACTION`
+(4.7) and `sales_transaction.py`'s own `_STORE_QUANTITY_RANGE` (mean 2.0
+units/line) were already correct, so the fix solves backwards from those:
+`STORE_AVERAGE_TICKET_EUR / (4.7 lines x 2.0 units) ≈ EUR 3.51` mean price.
+Both channels share this one catalog and price distribution (no per-channel
+pricing) -- e-commerce's own higher order value (EUR 72 vs EUR 33, at fewer
+lines) is instead reconciled through `sales_transaction.py`'s
+`_ECOMMERCE_QUANTITY_RANGE`, the parameter that already varied by channel
+(bulk/stock-up online baskets vs impulse in-store quantities is a common
+real grocery-delivery pattern), not a new per-channel pricing mechanism.
+Log-normal (vs. uniform) also gives the realistic shape a retail catalog
+actually has -- many inexpensive staples, a shrinking tail of pricier
+items -- which a flat uniform distribution never could, independent of
+which mean it's centered on.
 """
 
 from datetime import date
@@ -25,6 +46,19 @@ _PRICE_CHANGES_PER_YEAR = (2.0, 4.0)
 _PRICE_CHANGE_STD_DEV = 0.08
 _CONTRADICTORY_CATEGORY_RATE = 0.011
 _NULL_DESCRIPTION_RATE = 0.04
+
+# Solved from STORE_AVERAGE_TICKET_EUR / (AVERAGE_LINES_PER_STORE_TRANSACTION x
+# sales_transaction.py's _STORE_QUANTITY_RANGE mean of 2.0 units/line) -- see
+# module docstring. sigma=0.9 is an implementation choice (no documented
+# price-distribution shape exists): enough spread for a believable tail of
+# pricier items without one absurd draw dominating a SKU's cost basis.
+_BASE_PRICE_TARGET_MEAN = parameters.STORE_AVERAGE_TICKET_EUR / (
+    parameters.AVERAGE_LINES_PER_STORE_TRANSACTION * 2.0
+)
+_BASE_PRICE_LOGNORMAL_SIGMA = 0.9
+_BASE_PRICE_LOGNORMAL_MU = np.log(_BASE_PRICE_TARGET_MEAN) - _BASE_PRICE_LOGNORMAL_SIGMA**2 / 2
+_BASE_PRICE_MIN_EUR = 0.5
+_BASE_PRICE_MAX_EUR = 150.0
 _PRIVATE_LABEL_BRANDS = (
     "Bramvel Basics",
     "Bramvel Home",
@@ -101,7 +135,16 @@ def generate(rng: np.random.Generator) -> tuple[dict[date, pl.DataFrame], pl.Dat
             "is_private_label": is_private_label,
             "pos_category": pos_category,
             "has_category_conflict": has_conflict,
-            "base_price_eur": round(float(rng.uniform(1.5, 120.0)), 2),
+            "base_price_eur": round(
+                float(
+                    np.clip(
+                        rng.lognormal(_BASE_PRICE_LOGNORMAL_MU, _BASE_PRICE_LOGNORMAL_SIGMA),
+                        _BASE_PRICE_MIN_EUR,
+                        _BASE_PRICE_MAX_EUR,
+                    )
+                ),
+                2,
+            ),
             "monthly_price_change_probability": float(rng.uniform(*_PRICE_CHANGES_PER_YEAR)) / 12,
         }
         return product_id
