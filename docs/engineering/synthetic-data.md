@@ -119,6 +119,20 @@ and EATP-005 (MDM) have real work to do:
 Defect rates are fixed and documented so quality metrics are reproducible and
 measurable. Do not "fix" the generator to remove them.
 
+## Known implementation gaps
+
+Documented figures with no generator logic behind them yet, found during
+EATP-001's calibration audit (`bramvel_platform/source_systems/tests/test_calibration.py`).
+Not bugs in existing logic — nothing was ever built, so there's nothing
+silently wrong. Left unimplemented deliberately: build each when the
+project that actually needs it starts, not speculatively now.
+
+| Gap | Documented at | Build when |
+|---|---|---|
+| EBITDA margin (6.9%) | `docs/business/parameters.md` | EATP-011 (Financial Intelligence) — needs an OPEX simulation the generator has never had; no `gl_entry.py` account type or cost pool represents operating expense today. |
+| Promotion uplift by category (1.4×–3.2×) | This file, Realism requirements | EATP-020 (Pricing Optimization) — `sales_transaction.py` applies a flat discount magnitude (`_DISCOUNT_PCT_RANGE`) to promotional lines but no demand/quantity uplift; a promotional line sells the same quantity as a non-promotional one today. |
+| Orphan foreign keys (0.05%) | This file, Deliberate defects | Not yet claimed by a roadmap project — EATP-005 (MDM) and EATP-006 (Data Quality), the two projects this defect would naturally exercise, both closed without it. Pick up when a project's acceptance criteria actually needs a deleted-product-still-referenced case to test against. |
+
 ## Source-system shape
 
 Generated data mirrors how each system would actually store it — not the warehouse
