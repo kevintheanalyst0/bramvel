@@ -70,19 +70,39 @@ mapping and the Like-for-Like/period-to-date framing are in
 
 ## Results
 
-Measured at `dev` scale profile (2021-01-01 to 2025-12-31):
+Measured at `dev` scale profile (2021-01-01 to 2025-12-31).
 
-| | |
-|---|---|
-| `sales_daily_by_store_product_channel` | 4,794,732 rows (unchanged) |
-| `sales_daily_by_store_channel` | 527,202 rows (unchanged) |
-| Net Sales, FY2025 (Executive Summary) | €122.1M |
-| Net Sales, full history (Promotions/Channel/Store/Product pages) | €558,764,882.64 |
-| Transactions, FY2025 | 229,729 |
-| **Page load, measured with Playwright** | **1.95s** |
-| Browser console errors across all 5 tabs | 0 |
-| dbt tests on `mart_sales` | 34/34 passing (unchanged) |
-| This project's own tests (`tests/test_app.py`) | 6/6 passing |
+**Revalidated 2026-08-01** after the source-system Average Ticket
+calibration fix (`bramvel_platform/source_systems/CHANGELOG.md`,
+2026-08-01 entry) — full data regeneration + `dbt build --full-refresh`,
+then this project's own suite and API endpoints re-checked against the
+rebuilt warehouse. `mart_sales` itself still untouched (same models, same
+tests); every EUR figure below shifted, row counts moved by well under 1%
+(different RNG draws, not a defect), everything else held:
+
+| | Before fix | After fix |
+|---|---|---|
+| `sales_daily_by_store_product_channel` | 4,794,732 rows | 4,796,061 rows |
+| `sales_daily_by_store_channel` | 527,202 rows | 526,292 rows |
+| Net Sales, FY2025 (Executive Summary) | €122.1M | **€8.28M** |
+| Net Sales, full history (Promotions/Channel/Store/Product pages) | €558,764,882.64 | **€36,898,699.81** |
+| Transactions, FY2025 | 229,729 | 229,729 (unchanged) |
+| dbt tests on `mart_sales` | 34/34 passing | 34/34 passing |
+| This project's own tests (`tests/test_app.py`) | 6/6 passing | 6/6 passing |
+
+FY2025 Net Sales (€8.28M) now lands almost exactly on
+`NET_REVENUE_EUR x dev factor` (EUR 8.40B x 0.001 = €8.4M,
+`docs/business/parameters.md`) -- consistent with the fix, not a
+coincidence.
+
+**Page load**: re-verified with direct API timing (not a fresh Playwright
+capture) -- all 5 `/api/*` endpoints respond in 0.11-0.41s each
+(0.11s promotions, 0.15s channel, 0.25s store-performance, 0.27s
+executive-summary, 0.41s product-performance), well within the prior
+Playwright-measured 1.95s full-page-load figure and the 5s acceptance
+criterion. Browser console error count (0) not re-checked without a live
+browser session; nothing in this fix touches the frontend JS, so no reason
+to expect a change.
 
 ## Acceptance criteria — verified
 
@@ -121,11 +141,9 @@ rather than a single blended figure.
   Promotions page splits by promoted/not-promoted (`promotion_key`) but not
   by promotion type, per EATP-001's documented limitation (no
   `promotion_id` in the source).
-- **Average Ticket is ~€530 at `dev` scale, not the documented ~€33** — a
-  pre-existing EATP-000/001 generator defect (unit price distribution never
-  calibrated against `STORE_AVERAGE_TICKET_EUR`), unrelated to this
-  project and out of its scope to fix. Every ratio metric is unaffected;
-  only absolute EUR figures inherit the inflation.
+- ~~Average Ticket is ~€530 at `dev` scale, not the documented ~€33~~ —
+  **fixed 2026-08-01** at the generator level (see Results' Revalidated
+  note); no longer a limitation of this project.
 
 ## Permanent knowledge (Phase 5)
 
