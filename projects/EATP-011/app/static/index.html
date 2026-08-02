@@ -195,6 +195,27 @@ document.querySelectorAll('.tab').forEach(tab => {
   });
 });
 
+// EATP-014 (Executive Dashboard Platform) drill-through: reads ?tab=&
+// country= from an incoming link and applies them. Both params are
+// optional -- a plain visit to this page (no query string) behaves exactly
+// as before this was added.
+const _drillParams = new URLSearchParams(location.search);
+const DRILL_TAB = _drillParams.get('tab');
+const DRILL_COUNTRY = _drillParams.get('country');
+if (DRILL_TAB) {
+  const targetTab = document.querySelector(`.tab[data-page="${DRILL_TAB}"]`);
+  if (targetTab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    targetTab.classList.add('active');
+    document.getElementById('page-' + DRILL_TAB).classList.add('active');
+  }
+}
+if (DRILL_COUNTRY) {
+  document.querySelector('.main').insertAdjacentHTML('afterbegin',
+    `<p class="info-note">Filtered from the Executive Dashboard — country: <strong>${DRILL_COUNTRY}</strong>. <a href="${location.pathname}" style="color:var(--accent)">Clear filter</a></p>`);
+}
+
 async function getJSON(url) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url} -> ${r.status}`);
@@ -304,7 +325,7 @@ async function renderPayables() {
 
 async function renderCountryComparison() {
   const d = await getJSON('/api/country-comparison');
-  const rows = d.by_country;
+  const rows = DRILL_COUNTRY ? d.by_country.filter(r => r.country_code === DRILL_COUNTRY) : d.by_country;
   const chart = buildBarChart('country-bar', {
     categories: rows.map(r => r.country_code),
     series: [{ name: 'Revenue', data: rows.map(r => r.revenue) }],
