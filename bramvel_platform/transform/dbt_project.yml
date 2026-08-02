@@ -50,3 +50,5 @@ models:
         +schema: mart_customer
       hr:
         +schema: mart_hr
+      operations:
+        +schema: mart_operations

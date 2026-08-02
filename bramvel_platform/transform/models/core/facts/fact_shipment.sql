@@ -16,6 +16,15 @@
 --
 -- customer_key resolves through mdm_customer_crosswalk (EATP-005) before
 -- joining dim_customer — see fact_sales_line.sql's header for why.
+--
+-- EATP-015: promised_delivery_date_key was missing here even though
+-- stg_tms__shipment already carries promised_delivery_date — a bug that
+-- left on_time_delivery_pct_logistics and perfect_order_rate_pct blocked
+-- in the semantic registry since EATP-002/003 for no real reason. Fixed by
+-- adding the column below (same precedent as EATP-010's first_receipt_date_key
+-- fix). is_complete/is_undamaged are new EATP-015 columns, sourced from
+-- shipment.py's synthetic implementation-choice rates (see that file's
+-- header) since no source system ever captured either signal.
 
 with ship as (
     select
@@ -34,6 +43,8 @@ with ship as (
         status,
         weight_kg,
         freight_cost_eur,
+        is_complete,
+        is_undamaged,
         _source_system,
         _batch_id
     from {{ ref('stg_tms__shipment') }}
@@ -50,6 +61,7 @@ select
         when s.actual_delivery_date is not null
             then cast(strftime(s.actual_delivery_date, '%Y%m%d') as integer)
     end as delivery_date_key,
+    cast(strftime(s.promised_delivery_date, '%Y%m%d') as integer) as promised_delivery_date_key,
     -2 as product_key,
     case
         when s.destination_type = 'customer'
@@ -73,6 +85,8 @@ select
     s.status,
     s.weight_kg,
     round(s.freight_cost_eur, 2) as freight_cost_eur,
+    s.is_complete,
+    s.is_undamaged,
     current_timestamp as loaded_at,
     s._source_system as source_system,
     s._batch_id as batch_id

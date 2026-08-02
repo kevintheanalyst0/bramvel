@@ -125,6 +125,18 @@ models:
                 field: date_key
       - name: delivery_date_key
         description: Null while the leg is in transit (status != DELIVERED); the date_key it was actually delivered otherwise.
+      - name: promised_delivery_date_key
+        description: >
+          Date_key communicated to the receiver as the delivery promise
+          (EATP-015 — previously dropped by this model despite being
+          available on stg_tms__shipment; feeds on_time_delivery_pct_logistics
+          and perfect_order_rate_pct).
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
       - name: product_key
         description: Always -2 — no single SKU applies at shipment-leg grain.
         tests:
@@ -203,6 +215,20 @@ models:
           - dbt_utils.accepted_range:
               arguments:
                 min_value: 0
+      - name: is_complete
+        description: >
+          EATP-015. Whether the delivery arrived in full — false (never
+          null) for a FAILED leg, since there was no delivery to assess.
+          Synthetic implementation-choice rate (no source system captures
+          it) — see shipment.py's header.
+        tests:
+          - not_null
+      - name: is_undamaged
+        description: >
+          EATP-015. Whether the delivery arrived without damage — same
+          FAILED-leg and synthetic-rate treatment as is_complete.
+        tests:
+          - not_null
       - name: loaded_at
         description: Timestamp this row was loaded into the warehouse.
       - name: source_system

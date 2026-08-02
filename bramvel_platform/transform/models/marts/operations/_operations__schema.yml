@@ -1,0 +1,151 @@
+version: 2
+
+models:
+  - name: operations_shipment_performance_by_warehouse_month
+    description: >
+      EATP-015 Operational Performance Analytics. Grain: one row per origin
+      warehouse, destination type, calendar month. Feeds Network Performance
+      and Service Levels tabs. destination_type <> 'warehouse' reproduces
+      the receiver-facing scoping of on_time_delivery_pct_logistics /
+      perfect_order_rate_pct in bramvel_platform/semantic/registry/
+      logistics.yaml.
+    columns:
+      - name: warehouse_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_warehouse')
+                field: warehouse_key
+      - name: destination_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["store", "customer", "warehouse"]
+      - name: year
+        tests: [not_null]
+      - name: month
+        tests: [not_null]
+      - name: shipment_count
+        description: Additive. COUNT(*) of fact_shipment legs for the grain.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: failed_count
+        description: Additive. Subset of shipment_count with status = 'FAILED'.
+      - name: on_time_count
+        description: Additive. delivery_date_key <= promised_delivery_date_key, excluding legs never delivered.
+      - name: complete_count
+        description: Additive. is_complete = true (EATP-015 synthetic column).
+      - name: undamaged_count
+        description: Additive. is_undamaged = true (EATP-015 synthetic column).
+      - name: perfect_order_count
+        description: Additive. On time AND complete AND undamaged, same row.
+      - name: weight_kg
+        description: Additive.
+      - name: freight_cost_eur
+        description: Additive.
+      - name: loaded_at
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - warehouse_key
+              - destination_type
+              - year
+              - month
+
+  - name: operations_service_case_by_type_channel_month
+    description: >
+      EATP-015 Operational Performance Analytics. Grain: one row per case
+      type, sales channel, calendar month (opened date). Feeds the Customer
+      Service tab. resolution_hours_sum / closed_count let the app recompute
+      Average Resolution Time (non-additive) at any grouping.
+    columns:
+      - name: case_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["DELIVERY", "PRODUCT_QUALITY", "RETURN", "BILLING", "LOYALTY", "OTHER"]
+      - name: sales_channel_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sales_channel')
+                field: sales_channel_key
+      - name: year
+        tests: [not_null]
+      - name: month
+        tests: [not_null]
+      - name: case_count
+        description: Additive. COUNT(*) of fact_service_case rows for the grain.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: closed_count
+        description: Additive. Subset of case_count with status = 'CLOSED'.
+      - name: fcr_count
+        description: Additive. Closed at first contact (reopen_count = 0).
+      - name: reopened_count
+        description: Additive. reopen_count > 0.
+      - name: resolution_hours_sum
+        description: Additive. SUM of (closed_at - opened_at) in hours, closed cases only — divide by closed_count for the average.
+      - name: satisfaction_rated_count
+        description: Additive. Cases with a non-null satisfaction_score.
+      - name: satisfaction_score_sum
+        description: Additive. SUM(satisfaction_score) — divide by satisfaction_rated_count for the average.
+      - name: loaded_at
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - case_type
+              - sales_channel_key
+              - year
+              - month
+
+  - name: operations_perfect_order_vs_sales_by_store_month
+    description: >
+      EATP-015 Operational Performance Analytics. Grain: one row per store,
+      calendar month. Feeds the Incident Impact tab's correlation view.
+      Store-level, deliveries only (destination_type = 'store') — the
+      DC-to-RW hop is excluded. fact_service_case has no store_key, so cases
+      are not part of this table; the case-vs-sales angle is correlated at
+      country grain live through the semantic resolver instead.
+    columns:
+      - name: store_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_key
+      - name: year
+        tests: [not_null]
+      - name: month
+        tests: [not_null]
+      - name: shipment_count
+        description: Additive. Deliveries to this store (destination_type = 'store') this month. 0 when the store had sales but no delivery.
+      - name: failed_count
+        description: Additive.
+      - name: on_time_count
+        description: Additive.
+      - name: perfect_order_count
+        description: Additive.
+      - name: net_sales_eur
+        description: Additive. fact_sales_line WHERE store_key <> -2 (physical store channel).
+      - name: transactions
+        description: Additive. COUNT(DISTINCT sales_transaction_key).
+      - name: loaded_at
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - store_key
+              - year
+              - month

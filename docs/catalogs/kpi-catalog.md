@@ -112,10 +112,10 @@ Columns referenced here are defined in `docs/catalogs/conformed-dimensions.md`.
 | Metric | Formula | Grain | Notes |
 |---|---|---|---|
 | Shipments | `COUNT(DISTINCT shipment_id)` | Any | |
-| On-Time Delivery % (Shipments) | `Shipments delivered <= promised_date / total shipments` | Period | |
+| On-Time Delivery % (Shipments) | `Shipments delivered <= promised_date / total shipments` | Period | Scoped to receiver-facing legs (`destination_type <> 'warehouse'`) — excludes the internal DC-to-RW hop, which has no external receiver and is always on time by construction (EATP-015) |
 | Cost per Shipment | `SUM(freight_cost_eur) / NULLIF(Shipments, 0)` | Period | |
 | Cost per Unit Shipped | `SUM(freight_cost_eur) / NULLIF(SUM(shipped_quantity), 0)` | Period | |
-| Perfect Order Rate % | `Orders on time AND complete AND undamaged / total orders` | Period | |
+| Perfect Order Rate % | `Orders on time AND complete AND undamaged / total orders` | Period | Same receiver-facing scoping as On-Time Delivery % (Shipments). `complete`/`undamaged` are EATP-015 synthetic implementation-choice rates (97% / 98%) — no source system captures either signal |
 
 ## Customer Service
 

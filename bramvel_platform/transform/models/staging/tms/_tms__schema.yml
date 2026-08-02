@@ -48,6 +48,14 @@ models:
         description: Leg weight in kilograms.
       - name: freight_cost_eur
         description: Freight cost in EUR.
+      - name: is_complete
+        description: >
+          Whether the delivery arrived in full (EATP-015). Always false for
+          a FAILED leg — there was no delivery to assess.
+      - name: is_undamaged
+        description: >
+          Whether the delivery arrived without damage (EATP-015). Always
+          false for a FAILED leg — there was no delivery to assess.
       - name: _extracted_at
         description: Timestamp the generator wrote this row to the raw Parquet extract.
       - name: _source_system

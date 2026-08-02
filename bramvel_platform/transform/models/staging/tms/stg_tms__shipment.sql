@@ -16,6 +16,8 @@ select
     status,
     weight_kg,
     freight_cost_eur,
+    is_complete,
+    is_undamaged,
     _extracted_at,
     _source_system,
     _batch_id

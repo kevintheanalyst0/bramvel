@@ -18,6 +18,14 @@ provide only dispatch and delivery events"), on-time rate, transit-time
 ranges, and freight cost per kg have no documented figure behind them and
 are implementation choices. Freight cost is allocated by weight, not value
 or unit count, per the documented business rule.
+
+is_complete/is_undamaged (EATP-015): docs/domains/logistics.md's Delivery
+process step is "arrival is confirmed, discrepancies and damage recorded",
+but no prior project captured either outcome. No business parameter covers
+either rate, so — same treatment as on-time rate and failure rate above —
+_COMPLETE_RATE/_UNDAMAGED_RATE are implementation choices, needed to make
+Perfect Order Rate % computable at all. A FAILED leg never delivered, so
+it is neither complete nor undamaged by construction, not by a coin flip.
 """
 
 from datetime import date, timedelta
@@ -44,6 +52,8 @@ _DISPATCH_LEAD_DAYS_RANGE = (0, 1)
 _ON_TIME_RATE = 0.90
 _LATE_EXTRA_DAYS_RANGE = (1, 4)
 _FAILURE_RATE = 0.03
+_COMPLETE_RATE = 0.97
+_UNDAMAGED_RATE = 0.98
 
 _WEIGHT_KG_PER_LINE_RANGE = (0.2, 3.0)
 _FREIGHT_COST_PER_KG_RANGE = (0.8, 1.6)
@@ -123,6 +133,8 @@ def generate(
                 for i in range(n_cc)
             ]
             is_failed = rng.random(n_cc) < _FAILURE_RATE
+            is_complete = rng.random(n_cc) < _COMPLETE_RATE
+            is_undamaged = rng.random(n_cc) < _UNDAMAGED_RATE
             carriers = [carrier_ids[i] for i in rng.integers(0, len(carrier_ids), size=n_cc)]
 
             for i in range(n_cc):
@@ -144,6 +156,8 @@ def generate(
                         "actual_delivery_date": actual[i] if not is_failed[i] else None,
                         "status": "FAILED" if is_failed[i] else "DELIVERED",
                         "weight_kg": weights[i],
+                        "is_complete": bool(is_complete[i]) and not is_failed[i],
+                        "is_undamaged": bool(is_undamaged[i]) and not is_failed[i],
                     }
                 )
 
@@ -183,6 +197,10 @@ def generate(
                 for i in range(n_ecom)
             ]
             is_failed = rng.random(n_ecom) < _FAILURE_RATE
+            leg1_is_complete = rng.random(n_ecom) < _COMPLETE_RATE
+            leg1_is_undamaged = rng.random(n_ecom) < _UNDAMAGED_RATE
+            leg2_is_complete = rng.random(n_ecom) < _COMPLETE_RATE
+            leg2_is_undamaged = rng.random(n_ecom) < _UNDAMAGED_RATE
             carriers = [carrier_ids[i] for i in rng.integers(0, len(carrier_ids), size=n_ecom)]
 
             for i in range(n_ecom):
@@ -204,6 +222,8 @@ def generate(
                         "actual_delivery_date": leg1_delivered[i],
                         "status": "DELIVERED",
                         "weight_kg": weights[i],
+                        "is_complete": bool(leg1_is_complete[i]),
+                        "is_undamaged": bool(leg1_is_undamaged[i]),
                     }
                 )
                 leg2_id = f"SHP{next_seq:010d}"
@@ -224,6 +244,8 @@ def generate(
                         "actual_delivery_date": leg2_actual[i] if not is_failed[i] else None,
                         "status": "FAILED" if is_failed[i] else "DELIVERED",
                         "weight_kg": weights[i],
+                        "is_complete": bool(leg2_is_complete[i]) and not is_failed[i],
+                        "is_undamaged": bool(leg2_is_undamaged[i]) and not is_failed[i],
                     }
                 )
 
@@ -244,6 +266,8 @@ def generate(
                 "actual_delivery_date": pl.Date,
                 "status": pl.Utf8,
                 "weight_kg": pl.Float64,
+                "is_complete": pl.Boolean,
+                "is_undamaged": pl.Boolean,
             },
         )
         rate_per_kg = rng.uniform(*_FREIGHT_COST_PER_KG_RANGE, size=max(month_df.height, 1))[
