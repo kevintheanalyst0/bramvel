@@ -13,6 +13,16 @@ clean-targets: ["target", "dbt_packages"]
 vars:
   history_start: "2021-01-01"
   history_end: "2025-12-31"
+  # docs/business/parameters.md scale profiles: "dev" (0.001) is the default
+  # for all development work, same convention as history_start/history_end
+  # above being hardcoded to the documented dev history window rather than
+  # read from the warehouse (nothing in `core` records which profile
+  # generated it). Used by hr_labour_cost_vs_sales_store_ops.sql only, to
+  # correct for fact_employee_snapshot being generated at full, unscaled
+  # cardinality (docs/catalogs/conformed-dimensions.md) while
+  # fact_sales_line is scaled down by this factor -- comparing them directly
+  # without correction produces a meaningless ratio.
+  scale_factor: 0.001
 
 models:
   bramvel_dwh:
@@ -38,3 +48,5 @@ models:
         +schema: mart_finance
       customer:
         +schema: mart_customer
+      hr:
+        +schema: mart_hr

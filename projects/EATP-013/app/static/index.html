@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Bramvel — Human Resources Intelligence</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="/design/tokens.css" />
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--font-family);
+    background: var(--bg-page);
+    color: var(--text-primary);
+  }
+  .shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: var(--sidebar-width);
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-divider);
+    padding: 24px 16px;
+    flex-shrink: 0;
+  }
+  .brand { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .brand-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 28px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: var(--radius-control);
+    font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    margin-bottom: 2px;
+  }
+  .nav-item .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--hue-blue); flex-shrink: 0; }
+  .nav-item.active { background: var(--accent-tint); color: var(--accent); font-weight: 500; }
+  .main { flex: 1; padding: 28px 36px; max-width: 1320px; }
+  .header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .title-block { display: flex; gap: 14px; }
+  .icon-badge {
+    width: 38px; height: 38px; border-radius: 10px; background: var(--hue-pink);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+  }
+  .icon-badge svg { width: 20px; height: 20px; }
+  .title-block h1 { font-size: 23px; font-weight: 600; margin: 0 0 6px 0; }
+  .pill {
+    display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 500; background: var(--status-progress-bg); color: var(--status-progress-text);
+  }
+  .desc { font-size: 13px; color: var(--text-secondary); margin: 6px 0 0 0; max-width: 680px; }
+  .meta { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+  .tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--border-divider); margin-bottom: 22px; }
+  .tab {
+    padding: 10px 2px; font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    border-bottom: 2px solid transparent; user-select: none;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gap-grid); margin-bottom: 22px; }
+  .kpi-row.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .kpi-row.cols-3 { grid-template-columns: repeat(3, 1fr); max-width: 700px; }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card); padding: var(--pad-card);
+  }
+  .kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 8px; }
+  .kpi-value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .kpi-note { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
+  .card-title { font-size: 13px; font-weight: 600; margin: 0 0 14px 0; }
+  .card-note { font-size: 11px; color: var(--text-muted); margin: -8px 0 14px 0; }
+  .info-note {
+    font-size: 12px; color: var(--text-secondary); background: var(--accent-tint);
+    border-radius: var(--radius-control); padding: 10px 14px; margin-bottom: 18px;
+  }
+  .warn-note {
+    font-size: 12px; color: var(--text-secondary); background: #FEF3E2;
+    border-radius: var(--radius-control); padding: 10px 14px; margin-bottom: 18px;
+  }
+  .chart { width: 100%; height: 320px; }
+  .chart.small { height: 260px; }
+  .chart.big { height: 420px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="sidebar">
+    <div class="brand">Bramvel Retail Group</div>
+    <div class="brand-sub">Enterprise Analytics Platform</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-blue)"></span>Sales Intelligence</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-teal)"></span>Inventory Intelligence</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-amber)"></span>Procurement Intelligence</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-coral)"></span>Financial Intelligence</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-coral)"></span>Customer Intelligence</div>
+    <div class="nav-item active"><span class="dot" style="background:var(--hue-pink)"></span>Human Resources Intelligence</div>
+  </div>
+  <div class="main">
+    <div class="header-row">
+      <div class="title-block">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Human Resources Intelligence <span class="pill">In progress</span></h1>
+          <p class="desc">Headcount, cost, turnover, tenure and store productivity on the monthly workforce snapshot — EATP-013. Every KPI the semantic layer exposes calls it directly (ADR-008 / ADR-015).</p>
+          <p class="meta" id="meta-row">Loading…</p>
+        </div>
+      </div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" data-page="headcount">Headcount &amp; Cost</div>
+      <div class="tab" data-page="turnover">Turnover</div>
+      <div class="tab" data-page="tenure">Tenure &amp; Productivity</div>
+    </div>
+
+    <!-- Headcount & Cost -->
+    <div class="page active" id="page-headcount">
+      <div class="kpi-row" id="headcount-kpi-row"></div>
+      <p class="warn-note" id="seasonal-note"></p>
+      <div class="grid-2">
+        <div class="card">
+          <p class="card-title">Headcount by employment type — FY2025</p>
+          <p class="card-note">Seasonal contracts hired every November, ending every January.</p>
+          <div id="headcount-trend" class="chart"></div>
+        </div>
+        <div class="card">
+          <p class="card-title">Headcount by department group — Dec 2025</p>
+          <div id="headcount-by-group" class="chart"></div>
+        </div>
+      </div>
+      <div class="card">
+        <p class="card-title">Workforce by department group and country — Dec 2025</p>
+        <p class="card-note">Node size = headcount. Only Store Operations departments carry a country in dim_department (they are grouped by country and format); Corporate, Distribution Centre and Regional Warehouse departments carry no country at all, shown as "Not split by country".</p>
+        <div id="org-chart" class="chart big"></div>
+      </div>
+    </div>
+
+    <!-- Turnover -->
+    <div class="page" id="page-turnover">
+      <div class="kpi-row cols-4" id="turnover-kpi-row"></div>
+      <p class="info-note" id="period-note"></p>
+      <div class="card">
+        <p class="card-title">Turnover Rate % — trailing 12 months, annualised</p>
+        <div id="turnover-trend" class="chart"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <p class="card-title">Turnover Rate % by department group — FY2025</p>
+          <div id="turnover-by-group" class="chart"></div>
+        </div>
+        <div class="card">
+          <p class="card-title">Leaver mix — FY2025</p>
+          <p class="card-note" id="leaver-mix-note"></p>
+          <div id="leaver-mix" class="chart"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tenure & Productivity -->
+    <div class="page" id="page-tenure">
+      <div class="kpi-row cols-3" id="tenure-kpi-row"></div>
+      <p class="warn-note" id="sales-per-fte-note"></p>
+      <div class="grid-2">
+        <div class="card">
+          <p class="card-title">Average tenure by department group — Dec 2025</p>
+          <div id="tenure-by-group" class="chart"></div>
+        </div>
+        <div class="card">
+          <p class="card-title">Tenure distribution — Dec 2025</p>
+          <div id="tenure-distribution" class="chart"></div>
+        </div>
+      </div>
+      <div class="card">
+        <p class="card-title">Hire-cohort survival — first 12 months</p>
+        <p class="card-note">Seasonal contracts vs. full-time/part-time hires, by months since hire.</p>
+        <div id="cohort-survival" class="chart"></div>
+      </div>
+      <div class="card">
+        <p class="card-title">Labour Cost Ratio % — store operations, by country — FY2025</p>
+        <p class="card-note" id="labour-cost-ratio-note"></p>
+        <div id="labour-cost-ratio-trend" class="chart"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script type="module">
+import { buildBarChart, buildAreaChart, buildLineChart, buildNetworkGraph } from '/design/static/charts.js';
+
+const fmtEUR = (v) => v == null ? '—' : '€' + Math.round(v).toLocaleString('en-US');
+const fmtEURCompact = (v) => v == null ? '—' : '€' + (v / 1e6).toFixed(1) + 'M';
+const fmtPct = (v) => v == null ? '—' : (v * 100).toFixed(1) + '%';
+const fmtInt = (v) => v == null ? '—' : Math.round(v).toLocaleString('en-US');
+const fmtYears = (v) => v == null ? '—' : v.toFixed(1) + ' yr';
+const monthLabels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const shortMonth = (isoDate) => { const d = new Date(isoDate); return `${monthLabels[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`; };
+const groupLabels = { corporate: 'Corporate', distribution_centre: 'Distribution Centre', regional_warehouse: 'Regional Warehouse', store_operations: 'Store Operations' };
+const groupColors = { corporate: '#7C5CE0', distribution_centre: '#12B5A0', regional_warehouse: '#E8A33D', store_operations: '#F0688A' };
+const tenureBucketOrderDefault = ['< 1 year', '1-2 years', '2-3 years', '3-5 years', '5+ years'];
+
+const _charts = [];
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-' + tab.dataset.page).classList.add('active');
+    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+  });
+});
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url} -> ${r.status}`);
+  return r.json();
+}
+
+async function renderHeadcountCost() {
+  const d = await getJSON('/api/headcount-cost');
+  document.getElementById('meta-row').textContent =
+    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-013 Human Resources Intelligence`;
+
+  const k = d.kpis;
+  document.getElementById('headcount-kpi-row').innerHTML = `
+    <div class="card"><div class="kpi-label">Headcount</div><div class="kpi-value">${fmtInt(k.headcount)}</div></div>
+    <div class="card"><div class="kpi-label">Total Labour Cost</div><div class="kpi-value">${fmtEURCompact(k.total_labour_cost_eur)}</div><div class="kpi-note">Dec 2025, monthly</div></div>
+    <div class="card"><div class="kpi-label">Seasonal Headcount</div><div class="kpi-value">${fmtInt(k.seasonal_headcount)}</div><div class="kpi-note">Dec 2025</div></div>
+    <div class="card"><div class="kpi-label">Departments</div><div class="kpi-value">${fmtInt(k.department_count)}</div></div>
+    <div class="card"><div class="kpi-label">Average Tenure</div><div class="kpi-value">${fmtYears(k.average_tenure_years)}</div></div>
+  `;
+
+  document.getElementById('seasonal-note').innerHTML = `<strong>Seasonal inflation:</strong> ${d.seasonal_note}`;
+
+  const trend = d.headcount_trend;
+  const trendChart = buildAreaChart('headcount-trend', {
+    categories: trend.map(t => shortMonth(t.month_end)),
+    stacked: true,
+    series: [
+      { name: 'Full-time', data: trend.map(t => t.full_time) },
+      { name: 'Part-time', data: trend.map(t => t.part_time) },
+      { name: 'Seasonal', data: trend.map(t => t.seasonal), color: '#F0688A' },
+    ],
+    valueFormatter: fmtInt,
+    grid: { left: 55, right: 20, top: 30, bottom: 30 },
+  });
+  _charts.push(trendChart);
+
+  const byGroup = d.headcount_by_group;
+  const groupChart = buildBarChart('headcount-by-group', {
+    categories: byGroup.map(r => groupLabels[r.department_group] || r.department_group),
+    series: [{ name: 'Headcount', data: byGroup.map(r => ({ value: r.headcount, itemStyle: { color: groupColors[r.department_group] } })) }],
+    horizontal: true,
+    showLegend: false,
+    valueFormatter: fmtInt,
+    grid: { left: 130, right: 30, top: 10, bottom: 30 },
+  });
+  _charts.push(groupChart);
+
+  const org = d.org_chart;
+  const groups = [...new Set(org.map(r => r.department_group))];
+  const groupTotals = new Map();
+  org.forEach(r => groupTotals.set(r.department_group, (groupTotals.get(r.department_group) || 0) + r.headcount));
+  const nodes = [
+    { id: 'root', name: 'Bramvel Retail Group', category: 0, size: 26, x: 0, y: 0 },
+    ...groups.map((g, i) => ({ id: `g:${g}`, name: `${groupLabels[g] || g} (${fmtInt(groupTotals.get(g))})`, category: i, size: 22 })),
+    ...org.map((r, i) => ({
+      id: `l:${r.department_group}:${r.country_code}`,
+      name: `${r.country_code === 'Unknown' ? 'Not split by country' : r.country_code} (${fmtInt(r.headcount)})`,
+      category: groups.indexOf(r.department_group),
+      size: 8 + Math.sqrt(r.headcount) * 0.9,
+    })),
+  ];
+  const links = [
+    ...groups.map(g => ({ source: 'root', target: `g:${g}` })),
+    ...org.map(r => ({ source: `g:${r.department_group}`, target: `l:${r.department_group}:${r.country_code}` })),
+  ];
+  const orgChart = buildNetworkGraph('org-chart', {
+    nodes,
+    links,
+    categories: groups.map(g => ({ name: groupLabels[g] || g, color: groupColors[g] })),
+    layout: 'circular',
+    repulsion: 160,
+  });
+  _charts.push(orgChart);
+}
+
+async function renderTurnover() {
+  const d = await getJSON('/api/turnover');
+  const k = d.kpis;
+  document.getElementById('turnover-kpi-row').innerHTML = `
+    <div class="card"><div class="kpi-label">Turnover Rate % (FY2025)</div><div class="kpi-value">${fmtPct(k.turnover_rate_pct_fy2025)}</div></div>
+    <div class="card"><div class="kpi-label">Leavers (FY2025)</div><div class="kpi-value">${fmtInt(k.leavers_fy2025)}</div></div>
+    <div class="card"><div class="kpi-label">Seasonal Contract-End</div><div class="kpi-value">${fmtInt(k.seasonal_contract_end_leavers_fy2025)}</div></div>
+    <div class="card"><div class="kpi-label">Other Leavers</div><div class="kpi-value">${fmtInt(k.other_leavers_fy2025)}</div></div>
+  `;
+  document.getElementById('period-note').textContent = d.period_note;
+
+  const trend = d.monthly_trend;
+  const trendChart = buildLineChart('turnover-trend', {
+    categories: trend.map(t => shortMonth(t.month_end)),
+    series: [{ name: 'Turnover Rate % (annualised)', data: trend.map(t => t.turnover_rate_pct_annualised), area: true }],
+    showLegend: false,
+    valueFormatter: fmtPct,
+    grid: { left: 55, right: 20, top: 20, bottom: 30 },
+  });
+  _charts.push(trendChart);
+
+  const byGroup = d.by_department_group;
+  const groupChart = buildBarChart('turnover-by-group', {
+    categories: byGroup.map(r => groupLabels[r.department_group] || r.department_group),
+    series: [{ name: 'Turnover Rate %', data: byGroup.map(r => ({ value: r.turnover_rate_pct_annualised, itemStyle: { color: groupColors[r.department_group] } })) }],
+    horizontal: true,
+    showLegend: false,
+    valueFormatter: fmtPct,
+    grid: { left: 130, right: 30, top: 10, bottom: 30 },
+  });
+  _charts.push(groupChart);
+
+  document.getElementById('leaver-mix-note').textContent = d.leaver_mix_note;
+  const mix = d.leaver_mix;
+  const mixChart = buildBarChart('leaver-mix', {
+    categories: mix.map(r => shortMonth(r.month_start)),
+    stacked: true,
+    series: [
+      { name: 'Seasonal contract-end', data: mix.map(r => r.seasonal_contract_end_leavers_count), color: '#F0688A' },
+      { name: 'Other', data: mix.map(r => r.other_leavers_count) },
+    ],
+    valueFormatter: fmtInt,
+    grid: { left: 40, right: 20, top: 30, bottom: 30 },
+  });
+  _charts.push(mixChart);
+}
+
+async function renderTenure() {
+  const d = await getJSON('/api/tenure-productivity');
+  const k = d.kpis;
+  document.getElementById('tenure-kpi-row').innerHTML = `
+    <div class="card"><div class="kpi-label">Average Tenure</div><div class="kpi-value">${fmtYears(k.average_tenure_years)}</div></div>
+    <div class="card"><div class="kpi-label">Labour Cost Ratio % (Store Ops)</div><div class="kpi-value">${fmtPct(k.labour_cost_ratio_pct_store_ops_fy2025)}</div><div class="kpi-note">FY2025</div></div>
+    <div class="card"><div class="kpi-label">Sales per FTE</div><div class="kpi-value">—</div><div class="kpi-note">Not available</div></div>
+  `;
+  document.getElementById('sales-per-fte-note').innerHTML = `<strong>Sales per FTE:</strong> ${d.sales_per_fte_note}`;
+
+  const byGroup = d.average_tenure_by_group;
+  const tenureGroupChart = buildBarChart('tenure-by-group', {
+    categories: byGroup.map(r => groupLabels[r.department_group] || r.department_group),
+    series: [{ name: 'Average Tenure (years)', data: byGroup.map(r => ({ value: r.average_tenure_years, itemStyle: { color: groupColors[r.department_group] } })) }],
+    horizontal: true,
+    showLegend: false,
+    valueFormatter: fmtYears,
+    grid: { left: 130, right: 30, top: 10, bottom: 30 },
+  });
+  _charts.push(tenureGroupChart);
+
+  const dist = d.tenure_distribution;
+  const bucketOrder = d.tenure_bucket_order || tenureBucketOrderDefault;
+  const groups = [...new Set(dist.map(r => r.department_group))];
+  const distChart = buildBarChart('tenure-distribution', {
+    categories: bucketOrder,
+    stacked: true,
+    series: groups.map(g => ({
+      name: groupLabels[g] || g,
+      color: groupColors[g],
+      data: bucketOrder.map(b => dist.find(r => r.department_group === g && r.tenure_bucket === b)?.employee_count || 0),
+    })),
+    valueFormatter: fmtInt,
+    grid: { left: 55, right: 20, top: 30, bottom: 30 },
+  });
+  _charts.push(distChart);
+
+  const survival = d.cohort_survival;
+  const cohortTypes = [...new Set(survival.map(r => r.cohort_type))];
+  const months = [...new Set(survival.map(r => r.months_since_hire))].sort((a, b) => a - b);
+  const survivalChart = buildLineChart('cohort-survival', {
+    categories: months.map(String),
+    series: cohortTypes.map(ct => ({
+      name: ct,
+      data: months.map(m => survival.find(r => r.cohort_type === ct && r.months_since_hire === m)?.survival_pct ?? null),
+      color: ct.includes('Seasonal') ? '#F0688A' : undefined,
+    })),
+    valueFormatter: fmtPct,
+    grid: { left: 55, right: 20, top: 30, bottom: 30 },
+  });
+  _charts.push(survivalChart);
+
+  document.getElementById('labour-cost-ratio-note').textContent = d.labour_cost_ratio_note;
+  const ratioTrend = d.labour_cost_ratio_trend;
+  const countries = [...new Set(ratioTrend.map(r => r.country_code))];
+  const ratioChart = buildLineChart('labour-cost-ratio-trend', {
+    categories: [...new Set(ratioTrend.map(r => r.month))].sort((a, b) => a - b).map(m => monthLabels[m - 1]),
+    series: countries.map(c => ({
+      name: c,
+      data: [...new Set(ratioTrend.map(r => r.month))].sort((a, b) => a - b)
+        .map(m => ratioTrend.find(r => r.country_code === c && r.month === m)?.labour_cost_ratio_pct ?? null),
+    })),
+    valueFormatter: fmtPct,
+    grid: { left: 55, right: 20, top: 30, bottom: 30 },
+  });
+  _charts.push(ratioChart);
+}
+
+Promise.all([
+  renderHeadcountCost(),
+  renderTurnover(),
+  renderTenure(),
+]).catch(err => {
+  document.querySelector('.main').insertAdjacentHTML(
+    'afterbegin',
+    `<p style="color:var(--negative)">Failed to load: ${err}</p>`
+  );
+  console.error(err);
+});
+</script>
+</body>
+</html>

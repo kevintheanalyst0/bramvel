@@ -432,33 +432,65 @@ def turnover_rate_pct(
     con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
 ) -> list[dict]:
     """Leavers in period / NULLIF(Average Headcount, 0), annualised for
-    periods under a year. A leaver is an employee_key present in the last
-    snapshot before the period but absent from every snapshot in the period.
+    periods under a year. A leaver is an employee_key present in one monthly
+    snapshot but absent from the very next one -- summed over every
+    consecutive snapshot pair that falls inside the period (the first pair
+    anchored on the last snapshot before the period start, same as a leaver
+    on day one of the period).
+
+    Fixed from an earlier version that instead compared the last snapshot
+    before the period against the *union* of every snapshot inside it: an
+    employee who left in month 6 of a 12-month period was still a member of
+    that union (they were present in months 1-5), so they were never counted
+    as a leaver at all. Correct only for a single-month period (where
+    "the union" and "the last month" are the same set) -- silently wrong for
+    anything longer. Not caught earlier because no dashboard had called this
+    metric with a multi-month period before EATP-013's FY2025 KPI; verified
+    against the built `dev` warehouse: the old query found 2,233 FY2025
+    leavers, underselling the true, month-by-month count of 7,716 by more
+    than 3x (confirmed independently by
+    bramvel_platform/transform/models/marts/hr/hr_turnover_by_department_month.sql,
+    which sums to the same 7,716 using this corrected method). Same class of
+    bug as the two EATP-012 found and fixed in the customer domain of this
+    file -- a shared function nobody had exercised at the relevant grain yet.
     """
     start_key = _date_key(_parse(request.period_start))
     end_key = _date_key(_parse(request.period_end))
     sql = f"""
-        WITH before_period AS (
-            SELECT DISTINCT employee_key FROM core.fact_employee_snapshot
-            WHERE date_key = (SELECT MAX(date_key) FROM core.fact_employee_snapshot WHERE date_key < {start_key})
-        ),
-        during_period AS (
-            SELECT DISTINCT employee_key FROM core.fact_employee_snapshot
-            WHERE date_key BETWEEN {start_key} AND {end_key}
-        ),
-        snapshot_dates AS (
+        WITH period_snapshot_dates AS (
             SELECT DISTINCT date_key FROM core.fact_employee_snapshot
             WHERE date_key BETWEEN {start_key} AND {end_key}
+        ),
+        prior_boundary AS (
+            SELECT MAX(date_key) AS date_key FROM core.fact_employee_snapshot
+            WHERE date_key < {start_key}
+        ),
+        boundary_dates AS (
+            SELECT date_key FROM period_snapshot_dates
+            UNION
+            SELECT date_key FROM prior_boundary WHERE date_key IS NOT NULL
+        ),
+        ordered_boundaries AS (
+            SELECT date_key, LEAD(date_key) OVER (ORDER BY date_key) AS next_date_key
+            FROM boundary_dates
+        ),
+        leavers_by_boundary AS (
+            SELECT ob.date_key, COUNT(*) AS leavers
+            FROM ordered_boundaries AS ob
+            INNER JOIN core.fact_employee_snapshot AS p ON p.date_key = ob.date_key
+            LEFT JOIN core.fact_employee_snapshot AS c
+                ON c.employee_key = p.employee_key AND c.date_key = ob.next_date_key
+            WHERE ob.next_date_key IS NOT NULL AND c.employee_key IS NULL
+            GROUP BY ob.date_key
         ),
         headcount_per_snapshot AS (
             SELECT date_key, COUNT(DISTINCT employee_key) AS headcount
             FROM core.fact_employee_snapshot
-            WHERE date_key IN (SELECT date_key FROM snapshot_dates)
+            WHERE date_key IN (SELECT date_key FROM period_snapshot_dates)
             GROUP BY date_key
         )
         SELECT
-            (SELECT COUNT(*) FROM before_period WHERE employee_key NOT IN (SELECT employee_key FROM during_period))
-                AS leavers,
+            (SELECT COALESCE(SUM(leavers), 0) FROM leavers_by_boundary) AS leavers,
             (SELECT AVG(headcount) FROM headcount_per_snapshot) AS average_headcount
     """
     row = _rows(con, sql)[0]

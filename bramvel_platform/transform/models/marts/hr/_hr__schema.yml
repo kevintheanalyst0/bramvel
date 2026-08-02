@@ -1,0 +1,188 @@
+version: 2
+
+models:
+  - name: hr_workforce_by_department_month
+    description: >
+      EATP-013 Human Resources Intelligence. Grain: one row per department,
+      per calendar month. Headcount by employment_type, average and total
+      monthly labour cost. Feeds the Headcount & Cost tab.
+    columns:
+      - name: department_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_department')
+                field: department_key
+      - name: department_group
+        tests:
+          - not_null
+      - name: year
+        tests:
+          - not_null
+      - name: month
+        tests:
+          - not_null
+      - name: headcount
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: total_labour_cost_eur
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - department_key
+              - year
+              - month
+
+  - name: hr_turnover_by_department_month
+    description: >
+      EATP-013 Human Resources Intelligence. Grain: one row per department,
+      per calendar month (2021-02 onward). Leavers detected by snapshot
+      presence, turnover annualised. Feeds the Turnover tab.
+    columns:
+      - name: department_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_department')
+                field: department_key
+      - name: year
+        tests:
+          - not_null
+      - name: month
+        tests:
+          - not_null
+      - name: leavers_count
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: turnover_rate_pct_annualised
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 20
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - department_key
+              - year
+              - month
+
+  - name: hr_tenure_cohort_survival
+    description: >
+      EATP-013 Human Resources Intelligence. Grain: one row per (hire month,
+      employment type, months since hire), hire months 2021-02 onward. Feeds
+      the cohort survival chart on the Tenure & Productivity tab.
+    columns:
+      - name: hire_month
+        tests:
+          - not_null
+      - name: employment_type
+        tests:
+          - not_null
+      - name: months_since_hire
+        tests:
+          - not_null
+      - name: cohort_size
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: survival_pct
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - hire_month
+              - employment_type
+              - months_since_hire
+
+  - name: hr_tenure_distribution_by_department
+    description: >
+      EATP-013 Human Resources Intelligence. Grain: one row per
+      (department_group, country_code, tenure bucket), as of 2025-12-31.
+      Feeds the tenure distribution chart on the Tenure & Productivity tab.
+    columns:
+      - name: department_group
+        tests:
+          - not_null
+      - name: tenure_bucket
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - "< 1 year"
+                  - "1-2 years"
+                  - "2-3 years"
+                  - "3-5 years"
+                  - "5+ years"
+      - name: employee_count
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - department_group
+              - country_code
+              - tenure_bucket
+
+  - name: hr_labour_cost_vs_sales_store_ops
+    description: >
+      EATP-013 Human Resources Intelligence. Grain: one row per country, per
+      calendar month. Store operations labour cost against store-channel net
+      sales only (charter scope, narrower than the general Labour Cost
+      Ratio % formula). Feeds the Tenure & Productivity tab's store
+      productivity chart.
+    columns:
+      - name: country_code
+        tests:
+          - not_null
+      - name: year
+        tests:
+          - not_null
+      - name: month
+        tests:
+          - not_null
+      - name: labour_cost_eur
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: net_sales_eur_scale_corrected
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: labour_cost_ratio_pct
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - country_code
+              - year
+              - month
