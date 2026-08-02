@@ -27,9 +27,25 @@ department-month grain used elsewhere (docs/domains/human-resources.md).
 
 ap_invoice is one row per goods_receipt event (a simplification — real
 invoices sometimes batch several receipts) with a payment status/date
-modelling Days Payable Outstanding. Opex and depreciation amounts, and the
-payment-terms distribution, have no documented figure behind them and are
-implementation choices.
+modelling Days Payable Outstanding. The flat opex-per-employee rate and
+depreciation-per-warehouse amounts, and the payment-terms distribution, have
+no documented per-category figure behind them and are implementation
+choices — but the opex rate is not arbitrary: it is solved so that, added to
+the real payroll bill, total annual Operating Expenses reproduces the 6.9%
+EBITDA margin parameter (docs/business/parameters.md) given the 24.8% gross
+margin, per the EBITDA formula in docs/catalogs/kpi-catalog.md.
+
+Payroll, opex and depreciation are computed from full, unscaled headcount
+and warehouse counts (docs/business/parameters.md: "all other dimensions
+keep full cardinality at every profile") because that is what makes their
+*ratio* to revenue realistic. But revenue itself is a scaled fact
+(fact_sales_line/fact_sales_transaction shrink with the profile factor), so
+posting the full-scale cost alongside scaled-down revenue would swamp it —
+EATP-011's first calibration attempt found EBITDA margin around -55% at dev
+scale before this was caught. `profile_factor` rescales the *posted amount*
+of these three cost postings to match revenue's scale, while leaving
+headcount/warehouse row counts (and therefore HR-domain dimensional
+analysis) untouched.
 """
 
 from datetime import date, timedelta
@@ -54,7 +70,6 @@ _CASH_ACCOUNT = ("1000", "Cash", "ASSET")
 _DEPRECIATION_EXPENSE_ACCOUNT = ("6200", "Depreciation Expense", "DEPRECIATION")
 _ACCUMULATED_DEPRECIATION_ACCOUNT = ("1600", "Accumulated Depreciation", "ASSET")
 
-_OPEX_PER_EMPLOYEE_MONTHLY_EUR = 250.0
 _DEPRECIATION_PER_WAREHOUSE_MONTHLY_EUR = 8_000.0
 
 _PAYMENT_TERMS_DAYS_RANGE = (30, 60)
@@ -78,9 +93,91 @@ def _clip_to_history(d: date) -> date:
     return min(max(d, parameters.HISTORY_START), parameters.HISTORY_END)
 
 
+def _fy2025_net_sales_and_gross_profit_eur(
+    sales_transaction_batches: dict[date, pl.DataFrame],
+    sales_line_batches: dict[date, pl.DataFrame],
+    exchange_rate_snapshots: dict[date, pl.DataFrame],
+    inventory_position_df: pl.DataFrame,
+) -> tuple[float, float]:
+    """Net sales and gross profit for 2025, computed the same way
+    fact_sales_line.sql computes them (net = gross - discount, converted at
+    the transaction's own rate_to_eur; cost = quantity x the product's
+    average standard cost from stg_wms__inventory_position) -- not the flat
+    GROSS_MARGIN parameter. The two diverge: GROSS_MARGIN (24.8%) is close
+    to the *5-year blended* margin this generator produces, but per-product
+    cost combined with the channel/country mix drifting over the history
+    means no single year actually lands on it (2021 measures ~22.9%, 2025
+    ~27.0%) -- calibrating opex against the wrong margin for the year that
+    matters would miss the EBITDA margin target by roughly the same gap.
+    """
+    avg_cost = inventory_position_df.group_by("product_id").agg(
+        pl.col("standard_cost_eur").mean().alias("_avg_cost")
+    )
+    net_sales_eur = 0.0
+    cost_eur = 0.0
+    for month, line_df in sales_line_batches.items():
+        if month.year != 2025:
+            continue
+        txn = sales_transaction_batches[month].select(["transaction_id", "currency_code"])
+        rates = exchange_rate_snapshots[month].select(["currency_code", "rate_to_eur"])
+        joined = (
+            line_df.select(
+                ["transaction_id", "product_id", "quantity", "gross_amount", "discount_amount"]
+            )
+            .join(txn, on="transaction_id", how="left")
+            .join(rates, on="currency_code", how="left")
+            .join(avg_cost, on="product_id", how="left")
+        )
+        net_sales_eur += (
+            (joined["gross_amount"] - joined["discount_amount"]) * joined["rate_to_eur"]
+        ).sum()
+        cost_eur += (joined["quantity"] * joined["_avg_cost"].fill_null(0.0)).sum()
+    return net_sales_eur, net_sales_eur - cost_eur
+
+
+def _calibrated_opex_per_employee_monthly_eur(
+    employee_snapshots: dict[date, pl.DataFrame],
+    fy2025_net_sales_eur: float,
+    fy2025_gross_profit_eur: float,
+) -> float:
+    """Solve the flat opex-per-employee rate so that payroll + flat opex
+    reproduces the 6.9% EBITDA margin parameter for FY2025.
+
+    EBITDA = Gross Profit - Operating Expenses (docs/catalogs/kpi-catalog.md),
+    so target annual OPEX = FY2025 Gross Profit - FY2025 Net Sales x
+    EBITDA_MARGIN. Payroll is a real employee.py figure (base_salary_eur),
+    not an implementation choice, so it is left as generated; this solves
+    only for the residual "other operating expenses" (rent, marketing,
+    admin, etc. -- categories the generator does not model individually)
+    needed to close the gap.
+
+    Calibrated against FY2025 alone, not averaged across the 5-year history:
+    EBITDA_MARGIN in docs/business/parameters.md is explicitly a "Commercial
+    performance (FY2025)" figure, and revenue grows 6.2%/year across the
+    history, so an all-years average payroll would be calibrated against a
+    revenue base no single year actually has. The resulting flat rate still
+    applies to every month once solved (2021-24 will run a richer margin
+    than 2025, since revenue was smaller then against the same cost base --
+    a realistic operating-leverage effect, not an error).
+    """
+    fy2025_payroll_eur = (
+        sum(
+            df["base_salary_eur"].sum()
+            for month, df in employee_snapshots.items()
+            if month.year == 2025
+        )
+        / 12
+    )
+    target_annual_opex_eur = (
+        fy2025_gross_profit_eur - fy2025_net_sales_eur * parameters.EBITDA_MARGIN
+    )
+    target_annual_flat_opex_eur = max(target_annual_opex_eur - fy2025_payroll_eur, 0.0)
+    return target_annual_flat_opex_eur / parameters.EMPLOYEES / 12
+
+
 def generate(
     rng: np.random.Generator,
-    store_df: pl.DataFrame,
+    profile_factor: float,
     warehouse_df: pl.DataFrame,
     employee_snapshots: dict[date, pl.DataFrame],
     exchange_rate_snapshots: dict[date, pl.DataFrame],
@@ -89,11 +186,31 @@ def generate(
     goods_receipt_batches: dict[date, pl.DataFrame],
     sales_transaction_batches: dict[date, pl.DataFrame],
     sales_line_batches: dict[date, pl.DataFrame],
+    inventory_position_df: pl.DataFrame,
 ) -> tuple[dict[date, pl.DataFrame], dict[date, pl.DataFrame]]:
     months = _months(parameters.HISTORY_START, parameters.HISTORY_END)
 
-    store_country = dict(zip(store_df["store_id"], store_df["country_code"], strict=True))
-    currency_by_country = {c.code: c.currency for c in parameters.COUNTRIES}
+    # fact_sales_line-equivalent net sales/gross profit computed here are
+    # already scaled down by profile_factor (sales_transaction_batches and
+    # sales_line_batches are the scaled fact rows for this profile) --
+    # rescale to a full-scale reference before calibrating against
+    # EBITDA_MARGIN (a full-scale parameter), since payroll below is real,
+    # unscaled headcount x salary and would otherwise be compared against a
+    # gross profit figure at the wrong scale. profile_factor is re-applied
+    # once, uniformly, at posting time below.
+    fy2025_net_sales_scaled_eur, fy2025_gross_profit_scaled_eur = (
+        _fy2025_net_sales_and_gross_profit_eur(
+            sales_transaction_batches,
+            sales_line_batches,
+            exchange_rate_snapshots,
+            inventory_position_df,
+        )
+    )
+    opex_per_employee_monthly_eur = _calibrated_opex_per_employee_monthly_eur(
+        employee_snapshots,
+        fy2025_net_sales_scaled_eur / profile_factor,
+        fy2025_gross_profit_scaled_eur / profile_factor,
+    )
     warehouse_ids = warehouse_df["warehouse_id"].to_list()
     po_line_lookup = pl.concat(
         [df.select(["po_line_id", "product_id"]) for df in purchase_order_line_batches.values()]
@@ -127,8 +244,16 @@ def generate(
         journal_rows = []
 
         # --- revenue / COGS / tax, daily by store (or a single e-commerce pseudo-store) ---
+        # Grouped by the transaction's own currency_code, not a store-based
+        # country lookup: the e-commerce pseudo-store merges customers from
+        # every country into one _post_store, so a lookup keyed on
+        # _post_store cannot tell a Colombian e-commerce order (COP) from a
+        # French one (EUR) -- it silently defaulted every one of them to EUR
+        # (rate 1.0), posting raw COP/CLP/MXN face values as if already
+        # converted and inflating GL revenue roughly 150x at dev scale. Real
+        # stores' currency never changes, so this fix is a no-op for them.
         txn = sales_transaction_batches[month].select(
-            ["transaction_id", "channel", "store_id", "transaction_date"]
+            ["transaction_id", "channel", "store_id", "transaction_date", "currency_code"]
         )
         lines = sales_line_batches[month].select(["transaction_id", "net_amount", "tax_amount"])
         sales = lines.join(txn, on="transaction_id", how="left").with_columns(
@@ -137,13 +262,12 @@ def generate(
             .otherwise(pl.col("store_id"))
             .alias("_post_store")
         )
-        daily_sales = sales.group_by(["_post_store", "transaction_date"], maintain_order=True).agg(
-            pl.col("net_amount").sum().alias("_net"), pl.col("tax_amount").sum().alias("_tax")
-        )
+        daily_sales = sales.group_by(
+            ["_post_store", "currency_code", "transaction_date"], maintain_order=True
+        ).agg(pl.col("net_amount").sum().alias("_net"), pl.col("tax_amount").sum().alias("_tax"))
 
         for row in daily_sales.iter_rows(named=True):
-            country = store_country.get(row["_post_store"])
-            currency = currency_by_country.get(country, parameters.REPORTING_CURRENCY)
+            currency = row["currency_code"]
             rate = rate_by_currency.get(currency, 1.0)
             net_local, tax_local = row["_net"], row["_tax"]
             net_eur, tax_eur = round(net_local * rate, 2), round(tax_local * rate, 2)
@@ -234,7 +358,7 @@ def generate(
         payroll_by_dept = (
             employee_snapshots[month]
             .group_by("department_id", maintain_order=True)
-            .agg((pl.col("base_salary_eur").sum() / 12).round(2).alias("_amount"))
+            .agg((pl.col("base_salary_eur").sum() / 12 * profile_factor).round(2).alias("_amount"))
         )
         for row in payroll_by_dept.iter_rows(named=True):
             amount = row["_amount"]
@@ -272,7 +396,7 @@ def generate(
             .agg(pl.len().alias("_headcount"))
         )
         for row in headcount_by_dept.iter_rows(named=True):
-            amount = round(row["_headcount"] * _OPEX_PER_EMPLOYEE_MONTHLY_EUR, 2)
+            amount = round(row["_headcount"] * opex_per_employee_monthly_eur * profile_factor, 2)
             journal_id = f"JNL{next_journal_seq:010d}"
             next_journal_seq += 1
             for account, debit_eur, credit_eur in (
@@ -302,7 +426,7 @@ def generate(
         for warehouse_id in warehouse_ids:
             journal_id = f"JNL{next_journal_seq:010d}"
             next_journal_seq += 1
-            amount = _DEPRECIATION_PER_WAREHOUSE_MONTHLY_EUR
+            amount = round(_DEPRECIATION_PER_WAREHOUSE_MONTHLY_EUR * profile_factor, 2)
             for account, debit_eur, credit_eur in (
                 (_DEPRECIATION_EXPENSE_ACCOUNT, amount, 0.0),
                 (_ACCUMULATED_DEPRECIATION_ACCOUNT, 0.0, amount),

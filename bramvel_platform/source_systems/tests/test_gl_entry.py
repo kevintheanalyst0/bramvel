@@ -54,18 +54,18 @@ def sales_generated(
 
 @pytest.fixture(scope="module")
 def generated(
-    store_df,
     warehouse_df,
     employee_snapshots,
     exchange_rate_snapshots,
     purchase_order_generated,
     sales_generated,
+    inventory_position_df,
 ):
     orders, lines, receipts = purchase_order_generated
     txns, sales_lines = sales_generated
     return gl_entry.generate(
         rng_for("gl_entry"),
-        store_df,
+        _PROFILE.factor,
         warehouse_df,
         employee_snapshots,
         exchange_rate_snapshots,
@@ -74,6 +74,7 @@ def generated(
         receipts,
         txns,
         sales_lines,
+        inventory_position_df,
     )
 
 
@@ -141,12 +142,12 @@ def test_invoice_ids_are_unique(generated):
 
 
 def test_deterministic_across_runs(
-    store_df,
     warehouse_df,
     employee_snapshots,
     exchange_rate_snapshots,
     purchase_order_generated,
     sales_generated,
+    inventory_position_df,
     generated,
 ):
     orders, lines, receipts = purchase_order_generated
@@ -154,7 +155,7 @@ def test_deterministic_across_runs(
     entries_a, invoices_a = generated
     entries_b, invoices_b = gl_entry.generate(
         rng_for("gl_entry"),
-        store_df,
+        _PROFILE.factor,
         warehouse_df,
         employee_snapshots,
         exchange_rate_snapshots,
@@ -163,6 +164,7 @@ def test_deterministic_across_runs(
         receipts,
         txns,
         sales_lines,
+        inventory_position_df,
     )
     for month in entries_a:
         assert entries_a[month].equals(entries_b[month])

@@ -1,0 +1,106 @@
+version: 2
+
+models:
+  - name: finance_pnl_by_department_month
+    description: >
+      EATP-011 Financial Intelligence. Grain: one row per department, per
+      calendar month, full history. Feeds the P&L waterfall, budget-vs-actual
+      (actual side only -- no budget source exists, see semantic/registry/
+      finance.yaml) and country comparison tabs. department_group stands in
+      for "business unit" (no such column exists anywhere in the warehouse) --
+      see the model's own header comment.
+    columns:
+      - name: department_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_department')
+                field: department_key
+      - name: department_group
+        tests:
+          - not_null
+      - name: year
+        tests:
+          - not_null
+      - name: month
+        tests:
+          - not_null
+      - name: revenue_eur
+        description: >
+          Additive. SUM(net_sales_amount_eur) from fact_sales_line,
+          attributed to the department via (country_code, store_format).
+          Identical to the semantic layer's revenue/net_sales metric --
+          0 for every non-Store-Operations department, by construction.
+      - name: cogs_eur
+        description: Additive. SUM(cost_amount_eur) from fact_sales_line, same attribution as revenue_eur.
+      - name: gross_profit_eur
+        description: revenue_eur - cogs_eur.
+      - name: opex_eur
+        description: >
+          Additive. Net (debit - credit) of fact_gl_entry account_type =
+          'OPEX' for the department-month -- payroll and the flat opex
+          account combined, per docs/catalogs/kpi-catalog.md.
+      - name: ebitda_eur
+        description: gross_profit_eur - opex_eur. Excludes depreciation (docs/catalogs/kpi-catalog.md).
+      - name: loaded_at
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - department_key
+              - year
+              - month
+
+  - name: finance_ap_aging_by_supplier
+    description: >
+      EATP-011 Financial Intelligence. Grain: one row per current supplier
+      (dim_supplier.is_current, real members only), snapshotted as of
+      history_end (2025-12-31) -- covers all active suppliers, including
+      those with zero invoices (every column 0). Feeds the Payables tab.
+    columns:
+      - name: supplier_key
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_supplier')
+                field: supplier_key
+      - name: supplier_id
+        tests:
+          - unique
+          - not_null
+      - name: invoice_count
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: total_invoice_amount_eur
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: open_invoice_amount_eur
+        description: SUM(invoice_amount_eur) WHERE payment_status = 'OPEN' -- the accounts-payable balance this supplier contributes.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: overdue_invoice_amount_eur
+        description: Subset of open_invoice_amount_eur past its due_date as of history_end.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: paid_invoice_amount_eur
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: loaded_at
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - supplier_key

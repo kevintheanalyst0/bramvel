@@ -24,10 +24,12 @@ import polars as pl
 import pytest
 
 from bramvel_platform.lib import io, parameters
+from bramvel_platform.source_systems.entities import gl_entry
 
 pytestmark = pytest.mark.slow
 
 _TOLERANCE = 0.15
+_TEST_PROFILE_FACTOR = parameters.get_scale_profile("test").factor
 
 
 def _assert_within_tolerance(label: str, documented: float, real: float, rel: float = _TOLERANCE) -> None:
@@ -431,11 +433,39 @@ def test_annual_seasonality_august_dip(pipeline_context):
 # ---- documented but not implemented -- kept as explicit, visible gaps -------------
 
 
-def test_ebitda_margin_not_implemented():
-    pytest.skip(
-        "EBITDA margin (6.9%, docs/business/parameters.md) has no OPEX simulation "
-        "in the generator to measure it from -- documented gap, not a silent omission."
+def test_ebitda_margin(pipeline_context, employee_snapshots, inventory_position_df):
+    # EBITDA_MARGIN is a "Commercial performance (FY2025)" figure
+    # (docs/business/parameters.md), and revenue grows 6.2%/year across the
+    # 5-year history, so this measures 2025 alone. Gross profit uses real
+    # per-product cost (gl_entry._fy2025_net_sales_and_gross_profit_eur, the
+    # same method fact_sales_line.sql uses) rather than the flat GROSS_MARGIN
+    # parameter, which this generator's per-product cost simulation does not
+    # reproduce exactly for any single year -- see that function's
+    # docstring.
+    #
+    # net/gross_profit here are already scaled down by the test profile's
+    # factor (pipeline_context's sales batches are the scaled fact rows) --
+    # rescaled to full-scale before calibrating, exactly mirroring
+    # gl_entry.generate()'s own rescale-then-reapply-once logic, so this
+    # test would catch the double-scaling bug that logic exists to avoid.
+    net, gross_profit = gl_entry._fy2025_net_sales_and_gross_profit_eur(
+        pipeline_context["sales_transaction_batches"],
+        pipeline_context["sales_line_batches"],
+        pipeline_context["exchange_rate_snapshots"],
+        inventory_position_df,
     )
+
+    opex_per_employee_monthly = gl_entry._calibrated_opex_per_employee_monthly_eur(
+        employee_snapshots, net / _TEST_PROFILE_FACTOR, gross_profit / _TEST_PROFILE_FACTOR
+    )
+    fy2025_payroll = sum(
+        df["base_salary_eur"].sum() for month, df in employee_snapshots.items() if month.year == 2025
+    ) / 12
+    annual_flat_opex = opex_per_employee_monthly * parameters.EMPLOYEES * 12
+    opex_scaled = (fy2025_payroll + annual_flat_opex) * _TEST_PROFILE_FACTOR
+
+    real = (gross_profit - opex_scaled) / net
+    _assert_within_tolerance("Margen EBITDA (%)", parameters.EBITDA_MARGIN, real, rel=0.05)
 
 
 def test_promotion_uplift_by_category_not_implemented():

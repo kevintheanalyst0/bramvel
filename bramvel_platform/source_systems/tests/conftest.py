@@ -44,14 +44,16 @@ def pipeline_context(raw_root):
     context = generate.run_stage_1(master_seed=20250101)
     context = generate.run_stage_2(master_seed=20250101, context=context)
     context = generate.run_stage_3(20250101, context)
-    context = generate.run_stage_4(20250101, profile_customers=TEST_PROFILE.customers, context=context)
+    context = generate.run_stage_4(
+        20250101, profile_customers=TEST_PROFILE.customers, context=context
+    )
     context = generate.run_stage_5(20250101, profile_factor=TEST_PROFILE.factor, context=context)
     context = generate.run_stage_6(20250101, profile_factor=TEST_PROFILE.factor, context=context)
     context = generate.run_stage_7(20250101, profile_factor=TEST_PROFILE.factor, context=context)
     generate.run_stage_8(20250101, context)
     generate.run_stage_9(20250101, context)
     generate.run_stage_10(20250101, context)
-    generate.run_stage_11(20250101, context)
+    generate.run_stage_11(20250101, TEST_PROFILE.factor, context)
     generate.run_stage_12(20250101, context)
     return context
 

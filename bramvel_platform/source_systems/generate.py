@@ -335,11 +335,11 @@ def run_stage_10(master_seed: int, context: dict) -> None:
         )
 
 
-def run_stage_11(master_seed: int, context: dict) -> None:
+def run_stage_11(master_seed: int, profile_factor: float, context: dict) -> None:
     """gl_entry, ap_invoice — the finance layer."""
     entries, invoices = gl_entry.generate(
         seeds.rng_for("gl_entry", master_seed),
-        context["store"],
+        profile_factor,
         context["warehouse"],
         context["employee_snapshots"],
         context["exchange_rate_snapshots"],
@@ -348,6 +348,7 @@ def run_stage_11(master_seed: int, context: dict) -> None:
         context["goods_receipt_batches"],
         context["sales_transaction_batches"],
         context["sales_line_batches"],
+        context["inventory_position"],
     )
     for period, df in entries.items():
         io.write_parquet(
@@ -396,14 +397,13 @@ def main(argv: list[str] | None = None) -> None:
     context = run_stage_7(args.seed, scale_profile.factor, context)
     _drop_from_context(context, "customer_snapshots")  # last read in stage 7
     run_stage_8(args.seed, context)
-    _drop_from_context(
-        context, "inventory_position", "product_snapshots"
-    )  # last read in stage 8
+    _drop_from_context(context, "product_snapshots")  # last read in stage 8
     run_stage_9(args.seed, context)
     run_stage_10(args.seed, context)
-    run_stage_11(args.seed, context)
+    run_stage_11(args.seed, scale_profile.factor, context)
     _drop_from_context(
         context,
+        "inventory_position",
         "purchase_order_batches",
         "purchase_order_line_batches",
         "goods_receipt_batches",

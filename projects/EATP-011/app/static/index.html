@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Bramvel — Financial Intelligence</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="/design/tokens.css" />
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--font-family);
+    background: var(--bg-page);
+    color: var(--text-primary);
+  }
+  .shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: var(--sidebar-width);
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-divider);
+    padding: 24px 16px;
+    flex-shrink: 0;
+  }
+  .brand { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .brand-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 28px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: var(--radius-control);
+    font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    margin-bottom: 2px;
+  }
+  .nav-item .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--hue-blue); flex-shrink: 0; }
+  .nav-item.active { background: var(--accent-tint); color: var(--accent); font-weight: 500; }
+  .main { flex: 1; padding: 28px 36px; max-width: 1320px; }
+  .header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .title-block { display: flex; gap: 14px; }
+  .icon-badge {
+    width: 38px; height: 38px; border-radius: 10px; background: var(--hue-coral);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+  }
+  .icon-badge svg { width: 20px; height: 20px; }
+  .title-block h1 { font-size: 23px; font-weight: 600; margin: 0 0 6px 0; }
+  .pill {
+    display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 500; background: var(--status-done-bg); color: var(--status-done-text);
+  }
+  .desc { font-size: 13px; color: var(--text-secondary); margin: 6px 0 0 0; max-width: 680px; }
+  .meta { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+  .tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--border-divider); margin-bottom: 22px; }
+  .tab {
+    padding: 10px 2px; font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    border-bottom: 2px solid transparent; user-select: none;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap-grid); margin-bottom: 22px; }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card); padding: var(--pad-card);
+  }
+  .kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 8px; }
+  .kpi-value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .kpi-note { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
+  .card-title { font-size: 13px; font-weight: 600; margin: 0 0 14px 0; }
+  .card-note { font-size: 11px; color: var(--text-muted); margin: -8px 0 14px 0; }
+  .blocked-note {
+    font-size: 12px; color: var(--status-progress-text); background: var(--status-progress-bg);
+    border-radius: var(--radius-control); padding: 10px 14px; margin-bottom: 18px;
+  }
+  .chart { width: 100%; height: 320px; }
+  .chart.small { height: 260px; }
+  .chart.big { height: 440px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; color: var(--text-muted); font-weight: 400; padding: 6px 8px; border-bottom: 1px solid var(--border-divider); }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--border-divider); font-variant-numeric: tabular-nums; }
+  .table-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="sidebar">
+    <div class="brand">Bramvel Retail Group</div>
+    <div class="brand-sub">Enterprise Analytics Platform</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-blue)"></span>Sales Intelligence</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-teal)"></span>Inventory Intelligence</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-amber)"></span>Procurement Intelligence</div>
+    <div class="nav-item active"><span class="dot" style="background:var(--hue-coral)"></span>Financial Intelligence</div>
+  </div>
+  <div class="main">
+    <div class="header-row">
+      <div class="title-block">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Financial Intelligence <span class="pill">Production ready</span></h1>
+          <p class="desc">P&amp;L by business unit and country, budget position, payables and profitability — EATP-011. Every KPI calls the semantic layer directly (ADR-008 / ADR-015).</p>
+          <p class="meta" id="meta-row">Loading…</p>
+        </div>
+      </div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" data-page="pnl">P&amp;L</div>
+      <div class="tab" data-page="budget">Budget vs. Actual</div>
+      <div class="tab" data-page="payables">Payables</div>
+      <div class="tab" data-page="country">Country Comparison</div>
+    </div>
+
+    <!-- P&L -->
+    <div class="page active" id="page-pnl">
+      <div class="kpi-row" id="pnl-kpi-row"></div>
+      <div class="card">
+        <p class="card-title">P&amp;L — FY2025</p>
+        <p class="card-note">Revenue to EBITDA. Depreciation and amortisation are excluded from EBITDA by definition and not shown as a further step.</p>
+        <div id="pnl-waterfall" class="chart big"></div>
+      </div>
+      <div class="card">
+        <p class="card-title">Revenue &amp; EBITDA — monthly, full history</p>
+        <div id="pnl-trend" class="chart"></div>
+      </div>
+    </div>
+
+    <!-- Budget vs Actual -->
+    <div class="page" id="page-budget">
+      <p class="blocked-note" id="budget-blocked-note"></p>
+      <div class="card">
+        <p class="card-title">Actual Revenue, OPEX &amp; EBITDA by business unit — FY2025</p>
+        <p class="card-note">"Business unit" = department_group (Corporate, Distribution Centres, Regional Warehouses, Store Operations) — no business-unit column exists in the warehouse; see projects/EATP-011/README.md.</p>
+        <div id="budget-by-group" class="chart"></div>
+      </div>
+      <div class="card">
+        <p class="card-title">Top 15 departments by OPEX — FY2025</p>
+        <table id="top-departments-table"></table>
+      </div>
+    </div>
+
+    <!-- Payables -->
+    <div class="page" id="page-payables">
+      <div class="kpi-row" id="payables-kpi-row" style="grid-template-columns: repeat(2, 1fr); max-width: 420px;"></div>
+      <p class="blocked-note" id="ccc-blocked-note"></p>
+      <div class="grid-2">
+        <div class="card">
+          <p class="card-title">Accounts payable position</p>
+          <div id="aging-donut" class="chart small"></div>
+        </div>
+        <div class="card">
+          <p class="card-title">Suppliers with the largest overdue balance</p>
+          <table id="overdue-suppliers-table"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Country Comparison -->
+    <div class="page" id="page-country">
+      <div class="card">
+        <p class="card-title">Revenue, Gross Margin % and EBITDA Margin % by country — FY2025</p>
+        <p class="card-note">Store Operations only — Corporate, Distribution Centre, Regional Warehouse overhead and e-commerce are not attributable to a single country (docs/domains/finance.md excludes store-level overhead allocation from this project's scope).</p>
+        <div id="country-bar" class="chart big"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script type="module">
+import { buildBarChart, buildAreaChart, buildDonutChart, buildWaterfall } from '/design/static/charts.js';
+
+const fmtEUR = (v) => v == null ? '—' : '€' + (v / 1e6).toFixed(2) + 'M';
+const fmtEURPlain = (v) => v == null ? '—' : '€' + Math.round(v).toLocaleString('en-US');
+const fmtPct = (v) => v == null ? '—' : (v * 100).toFixed(1) + '%';
+const fmtDays = (v) => v == null ? '—' : v.toFixed(1);
+const monthLabels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const groupLabels = {
+  corporate: 'Corporate',
+  distribution_centre: 'Distribution Centres',
+  regional_warehouse: 'Regional Warehouses',
+  store_operations: 'Store Operations',
+  'Not Applicable': 'E-commerce (unattributed)',
+};
+
+const _charts = [];
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-' + tab.dataset.page).classList.add('active');
+    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+  });
+});
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url} -> ${r.status}`);
+  return r.json();
+}
+
+async function renderPnl() {
+  const d = await getJSON('/api/pnl');
+  document.getElementById('meta-row').textContent =
+    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-011 Financial Intelligence`;
+
+  const k = d.kpis;
+  document.getElementById('pnl-kpi-row').innerHTML = `
+    <div class="card"><div class="kpi-label">Revenue (FY2025)</div><div class="kpi-value">${fmtEUR(k.revenue)}</div></div>
+    <div class="card"><div class="kpi-label">Gross Margin %</div><div class="kpi-value">${fmtPct(k.gross_margin_pct)}</div></div>
+    <div class="card"><div class="kpi-label">EBITDA (FY2025)</div><div class="kpi-value">${fmtEUR(k.ebitda)}</div></div>
+    <div class="card"><div class="kpi-label">EBITDA Margin %</div><div class="kpi-value">${fmtPct(k.ebitda_margin_pct)}</div>
+      <div class="kpi-note">parameter: 6.9%</div></div>
+  `;
+
+  const waterfall = buildWaterfall('pnl-waterfall', {
+    items: d.waterfall,
+    valueFormatter: fmtEURPlain,
+    grid: { left: 80, right: 30, top: 20, bottom: 30 },
+  });
+  _charts.push(waterfall);
+
+  const byYear = new Map();
+  d.monthly_trend.forEach(m => {
+    if (!byYear.has(m.year)) byYear.set(m.year, []);
+  });
+  const trend = buildAreaChart('pnl-trend', {
+    categories: d.monthly_trend.map(m => `${monthLabels[m.month - 1]} ${String(m.year).slice(2)}`),
+    series: [
+      { name: 'Revenue', data: d.monthly_trend.map(m => m.revenue), showSymbol: false },
+      { name: 'EBITDA', data: d.monthly_trend.map(m => m.ebitda), showSymbol: false },
+    ],
+    valueFormatter: (v) => (v / 1e3).toFixed(0) + 'K',
+    grid: { left: 60, right: 20, top: 30, bottom: 30 },
+  });
+  _charts.push(trend);
+}
+
+async function renderBudgetVsActual() {
+  const d = await getJSON('/api/budget-vs-actual');
+  document.getElementById('budget-blocked-note').innerHTML =
+    `<strong>Budget vs. Actual</strong> shows actuals only: ${d.budget_variance_blocked_reason}`;
+
+  const groups = d.by_department_group;
+  const chart = buildBarChart('budget-by-group', {
+    categories: groups.map(g => groupLabels[g.department_group] || g.department_group),
+    series: [
+      { name: 'Revenue', data: groups.map(g => g.revenue) },
+      { name: 'OPEX', data: groups.map(g => g.opex) },
+      { name: 'EBITDA', data: groups.map(g => g.ebitda) },
+    ],
+    valueFormatter: (v) => (v / 1e3).toFixed(0) + 'K',
+    grid: { left: 70, right: 20, top: 30, bottom: 60 },
+  });
+  _charts.push(chart);
+
+  document.getElementById('top-departments-table').innerHTML = `
+    <tr><th>Department</th><th>Business unit</th><th>OPEX</th><th>Revenue</th></tr>
+    ${d.top_departments_by_opex.map(r => `
+      <tr>
+        <td>${r.department_name}</td>
+        <td>${groupLabels[r.department_group] || r.department_group}</td>
+        <td>${fmtEURPlain(r.opex)}</td>
+        <td>${fmtEURPlain(r.revenue)}</td>
+      </tr>`).join('')}
+  `;
+}
+
+async function renderPayables() {
+  const d = await getJSON('/api/payables');
+  document.getElementById('payables-kpi-row').innerHTML = `
+    <div class="card"><div class="kpi-label">Days Payable Outstanding</div><div class="kpi-value">${fmtDays(d.kpis.days_payable_outstanding)}d</div></div>
+  `;
+  document.getElementById('ccc-blocked-note').innerHTML =
+    `<strong>Cash Conversion Cycle</strong> is not shown: ${d.kpis.cash_conversion_cycle_blocked_reason}`;
+
+  const donut = buildDonutChart('aging-donut', {
+    data: d.aging_donut.map((r, i) => ({
+      name: r.name,
+      value: r.value,
+      color: r.name === 'Overdue' ? '#DC2626' : r.name === 'Paid' ? '#9CA3AF' : '#16A34A',
+    })),
+    tooltipFormatter: (p) => `${p.marker} ${p.name}: ${fmtEURPlain(p.value)} (${p.percent}%)`,
+    centerLabel: {
+      lines: [
+        { text: 'Total AP', fontSize: 11, fontWeight: 500, color: '#6B7280' },
+        { text: fmtEUR(d.aging_donut.reduce((s, r) => s + r.value, 0)), fontSize: 16, fontWeight: 600, color: '#16181D', marginTop: 2 },
+      ],
+    },
+  });
+  _charts.push(donut);
+
+  document.getElementById('overdue-suppliers-table').innerHTML = `
+    <tr><th>Supplier</th><th>Country</th><th>Overdue invoices</th><th>Overdue amount</th></tr>
+    ${d.top_overdue_suppliers.map(r => `
+      <tr>
+        <td>${r.supplier_name}</td><td>${r.country ?? '—'}</td>
+        <td>${r.overdue_invoice_count}</td><td>${fmtEURPlain(r.overdue_invoice_amount_eur)}</td>
+      </tr>`).join('')}
+  `;
+}
+
+async function renderCountryComparison() {
+  const d = await getJSON('/api/country-comparison');
+  const rows = d.by_country;
+  const chart = buildBarChart('country-bar', {
+    categories: rows.map(r => r.country_code),
+    series: [{ name: 'Revenue', data: rows.map(r => r.revenue) }],
+    showLegend: false,
+    valueFormatter: (v) => (v / 1e3).toFixed(0) + 'K',
+    tooltipFormatter: (p) => {
+      const r = rows[p[0].dataIndex];
+      return `${r.country_code}<br/>Revenue: ${fmtEURPlain(r.revenue)}<br/>Gross Margin: ${fmtPct(r.gross_margin_pct)}<br/>EBITDA Margin: ${fmtPct(r.ebitda_margin_pct)}`;
+    },
+    grid: { left: 70, right: 20, top: 20, bottom: 30 },
+  });
+  _charts.push(chart);
+}
+
+Promise.all([
+  renderPnl(),
+  renderBudgetVsActual(),
+  renderPayables(),
+  renderCountryComparison(),
+]).catch(err => {
+  document.querySelector('.main').insertAdjacentHTML(
+    'afterbegin',
+    `<p style="color:var(--negative)">Failed to load: ${err}</p>`
+  );
+  console.error(err);
+});
+</script>
+</body>
+</html>
