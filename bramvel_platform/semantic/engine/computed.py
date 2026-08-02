@@ -293,11 +293,37 @@ def supplier_concentration_pct(
 
 
 def _active_customers_key_set(con, start_key: int, end_key: int) -> set:
-    sql = f"""
-        SELECT DISTINCT customer_key FROM core.fact_sales_transaction
-        WHERE date_key BETWEEN {start_key} AND {end_key} AND customer_key <> -1
+    """The set of distinct *customers* (not customer_key rows) active in the
+    window. dim_customer is Type 2 on loyalty_tier/registration_channel/
+    marketing_consent/is_active (core/dimensions/dim_customer.sql), so a
+    single customer's purchases are posted against a different customer_key
+    for each version they were active under -- e.g. a loyalty-tier upgrade
+    reversions the key mid-history, and 91% of customers (13,656 of 15,000
+    at `dev` scale) carry more than one version. Counting DISTINCT
+    customer_key directly, as kpi-catalog.md's Active Customers formula
+    literally reads, therefore double-counts a real customer whenever their
+    tier/channel/consent changed inside the window (a modest ~3% inflation
+    for a single 90-day window) -- and for retention_rate_pct, which
+    intersects a *current* set against a *prior* set up to a year apart,
+    the same-customer-different-key mismatch makes most genuinely-retained
+    customers register as churned: verified against the built `dev`
+    warehouse, this collapsed 2025 annual retention from a true 78.7% to a
+    reported 56.3% (churn overstated by more than 2x, 43.6% vs the true
+    21.3%). Found while building EATP-012's CLV model, which derives
+    Expected Lifespan from this exact figure. Resolved here by joining
+    through dim_customer to customer_id (every real member, not just
+    is_current, since a customer's key from any past version must still
+    resolve) -- the same identity resolution
+    bramvel_platform/transform/models/marts/customer/customer_rfm.sql uses
+    for the same reason.
     """
-    return {row["customer_key"] for row in _rows(con, sql)}
+    sql = f"""
+        SELECT DISTINCT c.customer_id
+        FROM core.fact_sales_transaction AS t
+        INNER JOIN core.dim_customer AS c ON t.customer_key = c.customer_key
+        WHERE t.date_key BETWEEN {start_key} AND {end_key} AND t.customer_key <> -1
+    """
+    return {row["customer_id"] for row in _rows(con, sql)}
 
 
 def active_customers(
@@ -370,17 +396,34 @@ def churn_rate_pct(
 
 
 def recency(con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict) -> list[dict]:
-    """DATEDIFF('day', last_purchase_date, current_date) per identified customer."""
+    """DATEDIFF('day', last_purchase_date, current_date) per identified customer.
+
+    Two bugs found and fixed here while building EATP-012 (which is the
+    first project to actually consume this metric):
+
+    1. Day arithmetic was `{as_of_key} - MAX(d.date_key)` -- subtracting
+       INTEGER date_key values formatted as YYYYMMDD, not real dates. That
+       is not a day count except within a single calendar month:
+       20251231 - 20210101 = 41,130 versus the true 1,825 days, a ~22x
+       inflation for any pair spanning a year boundary. Fixed by joining
+       dim_date on both sides and subtracting DATE values.
+    2. GROUP BY t.customer_key double-reports a single customer as several
+       rows when their dim_customer version changed during their purchase
+       history (see _active_customers_key_set's docstring for why) --
+       resolved the same way, through customer_id.
+    """
     as_of = request.period_end or date.today().isoformat()
-    as_of_key = _date_key(_parse(as_of))
+    as_of_date = _parse(as_of)
+    as_of_key = _date_key(as_of_date)
     sql = f"""
         SELECT
-            t.customer_key,
-            {as_of_key} - MAX(d.date_key) AS recency_days
+            c.customer_id,
+            date_diff('day', MAX(d.calendar_date), cast('{as_of_date}' as date)) AS recency_days
         FROM core.fact_sales_transaction AS t
         JOIN core.dim_date AS d ON t.date_key = d.date_key
+        JOIN core.dim_customer AS c ON t.customer_key = c.customer_key
         WHERE t.customer_key <> -1 AND t.date_key <= {as_of_key}
-        GROUP BY t.customer_key
+        GROUP BY c.customer_id
     """
     return _rows(con, sql)
 

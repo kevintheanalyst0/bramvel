@@ -1,0 +1,128 @@
+version: 2
+
+models:
+  - name: customer_rfm
+    description: >
+      EATP-012 Customer Intelligence. Grain: one row per current, identified
+      customer (dim_customer.is_current, customer_key > 0). Recency,
+      frequency and monetary value (trailing 12 months and lifetime),
+      per-customer gross margin, and the 90-day active flag. Feeds the
+      base-health/RFM tab and is the CLV model's input table
+      (projects/EATP-012/src/clv). Purchase history is resolved through
+      customer_id across every dim_customer Type 2 version, not just the
+      current one -- see the model's own header comment.
+    columns:
+      - name: customer_key
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: customer_id
+        tests:
+          - unique
+          - not_null
+      - name: transactions_lifetime
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: net_sales_lifetime_eur
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: recency_days
+        description: NULL for a customer with no purchase in the warehouse's history.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: gross_margin_pct_12mo
+        description: NULL when net_sales_12mo_eur is 0 (no trailing-12-month activity).
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: -1
+                max_value: 1
+      - name: is_active
+        description: "docs/domains/customer.md: at least one purchase in the trailing 90 days from history_end."
+      - name: loaded_at
+
+  - name: customer_cohort_retention
+    description: >
+      EATP-012 Customer Intelligence. Grain: one row per registration
+      cohort (registration month, customers registered 2021-01 onward
+      only -- see the model's own header comment) x months since
+      registration. Feeds the retention cohort heatmap. Acceptance
+      criterion: cohort is registration month, not first-purchase month.
+    columns:
+      - name: registration_month
+        tests:
+          - not_null
+      - name: months_since_registration
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: cohort_size
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: active_customers
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: retention_pct
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+      - name: loaded_at
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - registration_month
+              - months_since_registration
+
+  - name: customer_channel_migration
+    description: >
+      EATP-012 Customer Intelligence. Grain: one row per
+      (registration_channel, current_channel) pair. current_channel is the
+      sales channel with the highest net sales in the trailing 12 months,
+      or 'Inactive' with no purchase in that window. Feeds the
+      channel-migration Sankey.
+    columns:
+      - name: registration_channel
+        tests:
+          - not_null
+      - name: current_channel
+        tests:
+          - not_null
+      - name: customer_count
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: net_sales_12mo_eur
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: loaded_at
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - registration_channel
+              - current_channel

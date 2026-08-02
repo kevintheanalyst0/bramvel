@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Bramvel — Customer Intelligence</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="/design/tokens.css" />
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--font-family);
+    background: var(--bg-page);
+    color: var(--text-primary);
+  }
+  .shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: var(--sidebar-width);
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-divider);
+    padding: 24px 16px;
+    flex-shrink: 0;
+  }
+  .brand { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .brand-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 28px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: var(--radius-control);
+    font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    margin-bottom: 2px;
+  }
+  .nav-item .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--hue-blue); flex-shrink: 0; }
+  .nav-item.active { background: var(--accent-tint); color: var(--accent); font-weight: 500; }
+  .main { flex: 1; padding: 28px 36px; max-width: 1320px; }
+  .header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .title-block { display: flex; gap: 14px; }
+  .icon-badge {
+    width: 38px; height: 38px; border-radius: 10px; background: var(--hue-coral);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+  }
+  .icon-badge svg { width: 20px; height: 20px; }
+  .title-block h1 { font-size: 23px; font-weight: 600; margin: 0 0 6px 0; }
+  .pill {
+    display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 500; background: var(--status-done-bg); color: var(--status-done-text);
+  }
+  .desc { font-size: 13px; color: var(--text-secondary); margin: 6px 0 0 0; max-width: 680px; }
+  .meta { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+  .tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--border-divider); margin-bottom: 22px; }
+  .tab {
+    padding: 10px 2px; font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    border-bottom: 2px solid transparent; user-select: none;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gap-grid); margin-bottom: 22px; }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card); padding: var(--pad-card);
+  }
+  .kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 8px; }
+  .kpi-value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .kpi-note { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
+  .card-title { font-size: 13px; font-weight: 600; margin: 0 0 14px 0; }
+  .card-note { font-size: 11px; color: var(--text-muted); margin: -8px 0 14px 0; }
+  .info-note {
+    font-size: 12px; color: var(--text-secondary); background: var(--accent-tint);
+    border-radius: var(--radius-control); padding: 10px 14px; margin-bottom: 18px;
+  }
+  .chart { width: 100%; height: 320px; }
+  .chart.small { height: 260px; }
+  .chart.big { height: 440px; }
+  .chart.huge { height: 620px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; color: var(--text-muted); font-weight: 400; padding: 6px 8px; border-bottom: 1px solid var(--border-divider); }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--border-divider); font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 500; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="sidebar">
+    <div class="brand">Bramvel Retail Group</div>
+    <div class="brand-sub">Enterprise Analytics Platform</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-blue)"></span>Sales Intelligence</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-teal)"></span>Inventory Intelligence</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-amber)"></span>Procurement Intelligence</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-coral)"></span>Financial Intelligence</div>
+    <div class="nav-item active"><span class="dot" style="background:var(--hue-coral)"></span>Customer Intelligence</div>
+  </div>
+  <div class="main">
+    <div class="header-row">
+      <div class="title-block">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Customer Intelligence <span class="pill">Production ready</span></h1>
+          <p class="desc">Who buys, how often, retention, value and channel behaviour on the golden customer record — EATP-012. Every KPI calls the semantic layer directly (ADR-008 / ADR-015).</p>
+          <p class="meta" id="meta-row">Loading…</p>
+        </div>
+      </div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" data-page="health">Base Health</div>
+      <div class="tab" data-page="retention">Retention</div>
+      <div class="tab" data-page="value">Value</div>
+      <div class="tab" data-page="channel">Channel Behaviour</div>
+    </div>
+
+    <!-- Base Health -->
+    <div class="page active" id="page-health">
+      <div class="kpi-row" id="health-kpi-row"></div>
+      <p class="info-note" id="coverage-note"></p>
+      <div class="grid-2">
+        <div class="card">
+          <p class="card-title">Identification rate by store format — FY2025</p>
+          <p class="card-note">Store-only. E-commerce requires an account at checkout, so its identification rate (shown separately) is structurally near-total.</p>
+          <div id="id-rate-by-format" class="chart"></div>
+        </div>
+        <div class="card">
+          <p class="card-title">Active customers — trailing 24 months</p>
+          <p class="card-note">Trailing-90-day active count, measured at each month end.</p>
+          <div id="active-trend" class="chart"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Retention -->
+    <div class="page" id="page-retention">
+      <div class="kpi-row" id="retention-kpi-row" style="grid-template-columns: repeat(3, 1fr); max-width: 620px;"></div>
+      <div class="card">
+        <p class="card-title">Retention Rate % — trailing 24 months</p>
+        <p class="card-note">Month-over-month: customers active in the trailing 90 days of each month end vs. the prior 90-day window.</p>
+        <div id="retention-trend" class="chart"></div>
+      </div>
+      <div class="card">
+        <p class="card-title">Cohort retention — registration quarter × months since registration</p>
+        <p class="card-note" id="cohort-note"></p>
+        <div id="cohort-heatmap" class="chart huge"></div>
+      </div>
+    </div>
+
+    <!-- Value -->
+    <div class="page" id="page-value">
+      <div class="kpi-row" id="value-kpi-row"></div>
+      <p class="info-note" id="clv-assumptions-note"></p>
+      <div class="grid-2">
+        <div class="card">
+          <p class="card-title">Customers by value tier</p>
+          <p class="card-note">Quartiles of forward-looking CLV among customers with trailing-12-month activity; "Inactive" customers score 0 under this model (see note above).</p>
+          <div id="clv-tiers" class="chart"></div>
+        </div>
+        <div class="card">
+          <p class="card-title">Top 15 customers by CLV</p>
+          <table id="top-customers-table"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Channel Behaviour -->
+    <div class="page" id="page-channel">
+      <div class="card">
+        <p class="card-title">Registration channel → current shopping channel</p>
+        <p class="card-note">"Current" = the channel with the most net sales in the trailing 12 months, or Inactive with none. Registration channel (app/store/web) is the CRM's own join taxonomy, distinct from the 6-channel sales taxonomy on the right.</p>
+        <div id="channel-sankey" class="chart big"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script type="module">
+import { buildBarChart, buildAreaChart, buildHeatmap, buildSankey } from '/design/static/charts.js';
+
+const fmtEUR = (v) => v == null ? '—' : '€' + Math.round(v).toLocaleString('en-US');
+const fmtEURCompact = (v) => v == null ? '—' : '€' + (v / 1e6).toFixed(2) + 'M';
+const fmtPct = (v) => v == null ? '—' : (v * 100).toFixed(1) + '%';
+const fmtInt = (v) => v == null ? '—' : Math.round(v).toLocaleString('en-US');
+const fmtYears = (v) => v == null ? '—' : v.toFixed(1) + ' yr';
+const monthLabels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const shortMonth = (isoDate) => { const d = new Date(isoDate); return `${monthLabels[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`; };
+const shortQuarter = (isoDate) => { const d = new Date(isoDate); return `${d.getUTCFullYear()} Q${Math.floor(d.getUTCMonth() / 3) + 1}`; };
+const formatLabels = { hyper: 'Hyper', market: 'Market', express: 'Express' };
+const tierColors = { Inactive: '#9CA3AF', Bronze: '#C7D2FE', Silver: '#93A5F0', Gold: '#4F63E8', Platinum: '#2E3A8C' };
+
+const _charts = [];
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-' + tab.dataset.page).classList.add('active');
+    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+  });
+});
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url} -> ${r.status}`);
+  return r.json();
+}
+
+async function renderBaseHealth() {
+  const d = await getJSON('/api/base-health');
+  document.getElementById('meta-row').textContent =
+    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-012 Customer Intelligence`;
+
+  const k = d.kpis;
+  document.getElementById('health-kpi-row').innerHTML = `
+    <div class="card"><div class="kpi-label">Active Customers</div><div class="kpi-value">${fmtInt(k.active_customers)}</div></div>
+    <div class="card"><div class="kpi-label">Identification Rate %</div><div class="kpi-value">${fmtPct(k.identification_rate_pct)}</div></div>
+    <div class="card"><div class="kpi-label">Purchase Frequency</div><div class="kpi-value">${k.purchase_frequency?.toFixed(1) ?? '—'}</div><div class="kpi-note">transactions / active customer</div></div>
+    <div class="card"><div class="kpi-label">Average Customer Value</div><div class="kpi-value">${fmtEUR(k.average_customer_value)}</div></div>
+    <div class="card"><div class="kpi-label">Median Recency</div><div class="kpi-value">${fmtInt(k.median_recency_days)}d</div></div>
+  `;
+
+  document.getElementById('coverage-note').innerHTML =
+    `<strong>Coverage:</strong> store customer analysis covers only ${fmtPct(d.coverage_note.parameter_pct)} of transactions ` +
+    `(docs/business/parameters.md parameter; ${fmtPct(d.coverage_note.measured_pct)} measured at this data profile) — customer metrics are structurally biased toward identified, large-format shoppers. ` +
+    `E-commerce identification is separately near-total at ${fmtPct(d.ecommerce_identification_rate_pct)} (an account is required at checkout).`;
+
+  const byFormat = d.identification_by_format;
+  const idChart = buildBarChart('id-rate-by-format', {
+    categories: byFormat.map(r => formatLabels[r.store_format] || r.store_format),
+    series: [{ name: 'Identification Rate %', data: byFormat.map(r => r.identification_rate_pct) }],
+    horizontal: true,
+    showLegend: false,
+    valueFormatter: fmtPct,
+    grid: { left: 70, right: 30, top: 10, bottom: 30 },
+  });
+  _charts.push(idChart);
+
+  const trend = d.active_customers_trend;
+  const activeTrend = buildAreaChart('active-trend', {
+    categories: trend.map(t => shortMonth(t.month_end)),
+    series: [{ name: 'Active Customers', data: trend.map(t => t.active_customers), showSymbol: false }],
+    showLegend: false,
+    valueFormatter: fmtInt,
+    grid: { left: 55, right: 20, top: 20, bottom: 30 },
+  });
+  _charts.push(activeTrend);
+}
+
+async function renderRetention() {
+  const d = await getJSON('/api/retention');
+  document.getElementById('retention-kpi-row').innerHTML = `
+    <div class="card"><div class="kpi-label">Retention Rate % (FY2025)</div><div class="kpi-value">${fmtPct(d.kpis.retention_rate_pct)}</div></div>
+    <div class="card"><div class="kpi-label">Churn Rate % (FY2025)</div><div class="kpi-value">${fmtPct(d.kpis.churn_rate_pct)}</div></div>
+    <div class="card"><div class="kpi-label">Cohorts from</div><div class="kpi-value">${d.cohort_min_registration_month.slice(0, 7)}</div></div>
+  `;
+  document.getElementById('cohort-note').textContent = d.cohort_scope_note;
+
+  const trend = d.monthly_retention_trend;
+  const retTrend = buildAreaChart('retention-trend', {
+    categories: trend.map(t => shortMonth(t.month_end)),
+    series: [{ name: 'Retention Rate %', data: trend.map(t => t.retention_rate_pct), showSymbol: false }],
+    showLegend: false,
+    valueFormatter: fmtPct,
+    grid: { left: 55, right: 20, top: 20, bottom: 30 },
+  });
+  _charts.push(retTrend);
+
+  const cells = d.cohort_cells;
+  const quarters = [...new Set(cells.map(c => c.registration_quarter))].sort();
+  const monthsSince = [...new Set(cells.map(c => c.months_since_registration))].sort((a, b) => a - b);
+  const heatData = cells.map(c => [
+    monthsSince.indexOf(c.months_since_registration), quarters.indexOf(c.registration_quarter), c.retention_pct,
+  ]);
+  const heatmap = buildHeatmap('cohort-heatmap', {
+    xCategories: monthsSince.map(String),
+    yCategories: quarters.map(shortQuarter),
+    data: heatData,
+    valueFormatter: fmtPct,
+    tooltipFormatter: (p) => `${quarters.map(shortQuarter)[p.value[1]]} cohort · month ${monthsSince[p.value[0]]}: ${fmtPct(p.value[2])}`,
+    grid: { left: 90, bottom: 40, top: 10 },
+  });
+  _charts.push(heatmap);
+}
+
+async function renderValue() {
+  const d = await getJSON('/api/value');
+  const k = d.kpis;
+  document.getElementById('value-kpi-row').innerHTML = `
+    <div class="card"><div class="kpi-label">Total CLV (active base)</div><div class="kpi-value">${fmtEURCompact(k.total_clv_eur)}</div></div>
+    <div class="card"><div class="kpi-label">Average CLV</div><div class="kpi-value">${fmtEUR(k.average_clv_eur)}</div></div>
+    <div class="card"><div class="kpi-label">Median CLV</div><div class="kpi-value">${fmtEUR(k.median_clv_eur)}</div></div>
+    <div class="card"><div class="kpi-label">Expected Lifespan</div><div class="kpi-value">${fmtYears(k.expected_lifespan_years)}</div></div>
+    <div class="card"><div class="kpi-label">Churn Rate % used</div><div class="kpi-value">${fmtPct(k.churn_rate_pct_used)}</div></div>
+  `;
+
+  document.getElementById('clv-assumptions-note').innerHTML =
+    `<strong>CLV method:</strong> net sales (trailing 12 months) × Expected Lifespan (1 / annual churn rate, clamped to ` +
+    `[${d.assumptions.min_lifespan_years}, ${d.assumptions.max_lifespan_years}] years) × gross margin (customer's own trailing-12-month margin, ` +
+    `falling back to the company FY2025 parameter of ${fmtPct(d.assumptions.company_gross_margin_fallback)} with no trailing activity to compute one from). ` +
+    `A customer with no purchase in the trailing 12 months scores CLV = 0 under this model — a forward-looking estimate, not a historical one. Full method in README.md.`;
+
+  const tiers = d.tiers;
+  const tierChart = buildBarChart('clv-tiers', {
+    categories: tiers.map(t => t.tier),
+    series: [{ name: 'Customers', data: tiers.map(t => ({ value: t.customer_count, itemStyle: { color: tierColors[t.tier] } })) }],
+    showLegend: false,
+    valueFormatter: fmtInt,
+    grid: { left: 60, right: 20, top: 10, bottom: 30 },
+  });
+  _charts.push(tierChart);
+
+  document.getElementById('top-customers-table').innerHTML = `
+    <tr><th>Customer</th><th>Loyalty Tier</th><th>Country</th><th>CLV</th><th>Net Sales (12mo)</th><th>Margin</th></tr>
+    ${d.top_customers.map(r => `
+      <tr>
+        <td>${r.customer_id}</td><td>${r.loyalty_tier}</td><td>${r.country_code}</td>
+        <td>${fmtEUR(r.clv_eur)}</td><td>${fmtEUR(r.net_sales_12mo_eur)}</td>
+        <td>${r.margin_source === 'customer' ? 'Own' : 'Company avg.'}</td>
+      </tr>`).join('')}
+  `;
+}
+
+async function renderChannel() {
+  const d = await getJSON('/api/channel');
+  const sankey = buildSankey('channel-sankey', {
+    nodes: d.sankey.nodes,
+    links: d.sankey.links,
+    tooltipFormatter: (p) => p.dataType === 'edge'
+      ? `${p.data.source} → ${p.data.target}: ${fmtInt(p.data.value)} customers`
+      : `${p.name}`,
+  });
+  _charts.push(sankey);
+}
+
+Promise.all([
+  renderBaseHealth(),
+  renderRetention(),
+  renderValue(),
+  renderChannel(),
+]).catch(err => {
+  document.querySelector('.main').insertAdjacentHTML(
+    'afterbegin',
+    `<p style="color:var(--negative)">Failed to load: ${err}</p>`
+  );
+  console.error(err);
+});
+</script>
+</body>
+</html>

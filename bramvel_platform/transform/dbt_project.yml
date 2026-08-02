@@ -36,3 +36,5 @@ models:
         +schema: mart_procurement
       finance:
         +schema: mart_finance
+      customer:
+        +schema: mart_customer

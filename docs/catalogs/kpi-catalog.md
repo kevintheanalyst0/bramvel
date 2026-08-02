@@ -91,7 +91,7 @@ Columns referenced here are defined in `docs/catalogs/conformed-dimensions.md`.
 | Average Customer Value | `Net Sales identified / NULLIF(Active Customers, 0)` | Period | |
 | Retention Rate % | `Customers active in both period and prior period / customers active in prior period` | Period | |
 | Churn Rate % | `1 - Retention Rate` | Period | |
-| Customer Lifetime Value | `Average Customer Value × Purchase Frequency × Expected Lifespan (years) × Gross Margin %` | Customer | Simple model. A refined version is EATP-012's deliverable |
+| Customer Lifetime Value | `Average Customer Value × Purchase Frequency × Expected Lifespan (years) × Gross Margin %` | Customer | Simple model, `status: blocked` in the semantic registry (no Expected Lifespan parameter exists). Refined model, with Expected Lifespan derived from observed churn instead of an invented parameter: `projects/EATP-012/src/clv/model.py` |
 | Recency | `DATEDIFF('day', last_purchase_date, current_date)` | Customer | |
 
 ## Human Resources
