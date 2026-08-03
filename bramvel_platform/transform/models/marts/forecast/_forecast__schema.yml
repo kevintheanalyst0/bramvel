@@ -1,0 +1,68 @@
+version: 2
+
+models:
+  - name: forecast_sales_weekly_by_store_category
+    description: >
+      EATP-016 Sales Forecasting. Grain: one row per store, product
+      category, forecasted ISO week, model. Output of
+      projects/EATP-016/src/ (a Python ML pipeline), read from
+      projects/EATP-016/outputs/forecast_output.parquet via read_parquet --
+      not a SQL aggregation of `core` like every other mart. See
+      projects/EATP-016/README.md for the model, its backtested accuracy
+      and its limitations.
+    columns:
+      - name: store_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_key
+      - name: category
+        description: Raw dim_product attribute, not a dimension key -- same convention as procurement_spend_by_supplier_category_warehouse.
+        tests:
+          - not_null
+      - name: week_start_date_key
+        description: FK to dim_date, the Monday (ISO 8601) of the forecasted week.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: horizon_weeks
+        description: 1..13, weeks ahead of the forecast's generation date.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 13
+      - name: model_name
+        description: Which of the backtested candidates produced this row (the winner on WAPE, or the documented exception -- see README.md).
+        tests:
+          - not_null
+      - name: forecast_net_sales_amount_eur
+        description: Point forecast. Not additive across horizon_weeks (each row is an independent forecast for that week, not a cumulative figure).
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: forecast_lower_eur
+        description: Lower bound of the forecast's confidence interval.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: forecast_upper_eur
+        description: Upper bound of the forecast's confidence interval.
+      - name: generated_at
+        description: When the pipeline that produced this forecast was run.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - store_key
+              - category
+              - week_start_date_key
+              - model_name

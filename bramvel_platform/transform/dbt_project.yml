@@ -52,3 +52,5 @@ models:
         +schema: mart_hr
       operations:
         +schema: mart_operations
+      forecast:
+        +schema: mart_forecast

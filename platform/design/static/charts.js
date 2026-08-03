@@ -585,6 +585,112 @@ export function buildNetworkGraph(el, {
 }
 
 // ---------------------------------------------------------------------------
+// buildForecastBand -- historical actuals (solid line) + forecast (dashed
+// line) + a shaded confidence interval, the chart docs/governance/
+// visualization-guide.md assigns to EATP-016 Sales Forecasting (and, later,
+// EATP-017/020/021's own forecast screens). The band is the standard
+// ECharts confidence-interval recipe: an invisible "lower bound" series
+// stacked under a visible "band width" (upper - lower) area series -- the
+// same base+delta idea buildWaterfall above uses for its invisible base
+// series, applied here to a continuous band instead of discrete bars.
+//
+// `categories` should span both the historical and forecast periods as one
+// continuous axis; `historical`/`forecast`/`lowerBound`/`upperBound` are
+// arrays the same length as `categories`, null outside their own period.
+// Repeating the last historical value as the forecast array's first point
+// (rather than leaving it null) makes the dashed line pick up exactly where
+// the solid one ends instead of leaving a visual gap -- the caller's job,
+// since only it knows which index is the split point.
+// ---------------------------------------------------------------------------
+export function buildForecastBand(el, {
+  categories, historical, forecast, lowerBound, upperBound, color,
+  historicalLabel = 'Historical', forecastLabel = 'Forecast', bandLabel = 'Confidence interval',
+  valueFormatter, tooltipFormatter, grid, extraOption = {},
+} = {}) {
+  const chart = initChart(el);
+  const accent = color || COLORS[0];
+  const bandWidth = (upperBound || []).map((u, i) => {
+    const l = lowerBound ? lowerBound[i] : null;
+    return u == null || l == null ? null : u - l;
+  });
+  const fmt = (v) => (valueFormatter ? valueFormatter(v) : v);
+
+  chart.setOption({
+    ...ANIMATION_BASE,
+    tooltip: mergeTooltip({
+      trigger: 'axis',
+      formatter: tooltipFormatter ?? ((params) => {
+        const idx = params[0]?.dataIndex;
+        if (idx == null) return '';
+        const lines = [`<strong>${params[0].axisValueLabel ?? params[0].name}</strong>`];
+        const h = historical ? historical[idx] : null;
+        const f = forecast ? forecast[idx] : null;
+        const lo = lowerBound ? lowerBound[idx] : null;
+        const up = upperBound ? upperBound[idx] : null;
+        if (h != null) lines.push(`${historicalLabel}: ${fmt(h)}`);
+        if (f != null) lines.push(`${forecastLabel}: ${fmt(f)}`);
+        if (lo != null && up != null) lines.push(`${bandLabel}: ${fmt(lo)} – ${fmt(up)}`);
+        return lines.join('<br/>');
+      }),
+    }),
+    legend: legendFor([historicalLabel, forecastLabel, bandLabel]),
+    grid: verticalGrid(grid),
+    ...categoryValueAxes({ categories, valueFormatter, boundaryGap: false }),
+    series: [
+      {
+        name: bandLabel,
+        type: 'line',
+        stack: 'ci-band',
+        data: lowerBound,
+        symbol: 'none',
+        lineStyle: { opacity: 0 },
+        areaStyle: { opacity: 0 },
+        tooltip: { show: false },
+        silent: true,
+        z: 1,
+      },
+      {
+        name: `${bandLabel} width`,
+        type: 'line',
+        stack: 'ci-band',
+        data: bandWidth,
+        symbol: 'none',
+        lineStyle: { opacity: 0 },
+        areaStyle: { color: withAlpha(accent, 0.16), opacity: 1 },
+        tooltip: { show: false },
+        silent: true,
+        legendHoverLink: false,
+        z: 1,
+      },
+      {
+        name: historicalLabel,
+        type: 'line',
+        data: historical,
+        showSymbol: false,
+        lineStyle: { width: 2, color: accent },
+        itemStyle: { color: accent },
+        hoverAnimation: true,
+        z: 3,
+        ...EMPHASIS_SERIES_FOCUS,
+      },
+      {
+        name: forecastLabel,
+        type: 'line',
+        data: forecast,
+        showSymbol: false,
+        lineStyle: { width: 2, color: accent, type: 'dashed' },
+        itemStyle: { color: accent },
+        hoverAnimation: true,
+        z: 3,
+        ...EMPHASIS_SERIES_FOCUS,
+      },
+    ],
+    ...extraOption,
+  });
+  return chart;
+}
+
+// ---------------------------------------------------------------------------
 // buildKPICard -- plain HTML, not ECharts: icon badge, big number, trend
 // pill. Supports a shimmer skeleton so no card ever appears in a dataless
 // blank state while its fetch is in flight.
