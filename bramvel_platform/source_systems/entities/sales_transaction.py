@@ -34,6 +34,17 @@ figure behind them and are implementation choices. `_ECOMMERCE_QUANTITY_RANGE`
 **is** anchored, unlike the others -- see its own comment: solved from the
 documented e-commerce order value against product.py's calibrated price mean.
 
+Promotional lines also get a quantity uplift, `_PROMO_UPLIFT_BY_CATEGORY` --
+docs/engineering/synthetic-data.md documents a 1.4x-3.2x range by category
+but, until EATP-017, no generator logic implemented it (a promotional line
+sold the same quantity as a non-promotional one). EATP-017 (Demand
+Prediction) needs a real uplift pattern to estimate against, not EATP-020
+as the gap table originally assumed -- moved up to the project that
+actually needs it, per that table's own stated policy. The specific
+per-category multiplier (evenly spaced across the documented range, in
+`parameters.CATEGORIES` order) is this project's implementation choice
+within that range, same treatment as the discount magnitude above.
+
 **Store-channel lines are constrained to that store's own assortment**
 (the same (store, product) set `inventory_position.py` sampled in stage 6),
 not drawn from the full catalog -- found and fixed alongside the
@@ -88,6 +99,16 @@ _STORE_FORMAT_TXN_WEIGHT = {"hyper": 3.0, "market": 1.5, "express": 1.0}
 
 _PROMOTIONAL_LINE_RATE = 0.14
 _DISCOUNT_PCT_RANGE = (0.10, 0.30)
+# docs/engineering/synthetic-data.md: "uplift 1.4x-3.2x by category" --
+# evenly spaced across parameters.CATEGORIES' fixed order, an
+# implementation choice within the documented range (see module docstring).
+_PROMO_UPLIFT_BY_CATEGORY = dict(
+    zip(
+        parameters.CATEGORIES,
+        np.linspace(1.4, 3.2, len(parameters.CATEGORIES)),
+        strict=True,
+    )
+)
 _STORE_QUANTITY_RANGE = (1, 4)
 # Solved, not invented: both channels draw from the same product.py price
 # distribution (mean ~EUR 3.51, calibrated to the store side of this same
@@ -453,7 +474,24 @@ def _build_lines(
             "_discount_pct": discount_pct,
             "_rounding_noise": rounding_noise_values,
         }
-    ).join(product_df.select(["product_id", "base_price_eur"]), on="product_id", how="left")
+    ).join(
+        product_df.select(["product_id", "base_price_eur", "category"]), on="product_id", how="left"
+    )
+
+    # Promotional uplift: applied to quantity before any amount is computed
+    # from it, so gross/discount/net/tax all reflect the higher volume --
+    # not a separate adjustment bolted on after the fact. Every uplift
+    # factor is >= 1.4, so a quantity already >= 1 never rounds down to 0.
+    lines_df = lines_df.with_columns(
+        pl.col("category")
+        .replace_strict(_PROMO_UPLIFT_BY_CATEGORY, default=1.0)
+        .alias("_promo_uplift")
+    ).with_columns(
+        pl.when(pl.col("_is_promotional"))
+        .then((pl.col("quantity") * pl.col("_promo_uplift")).round(0).cast(pl.Int64))
+        .otherwise(pl.col("quantity"))
+        .alias("quantity")
+    )
 
     tax_rate_expr = (
         pl.col("_country_code")

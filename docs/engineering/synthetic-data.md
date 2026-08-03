@@ -129,8 +129,13 @@ project that actually needs it starts, not speculatively now.
 
 | Gap | Documented at | Build when |
 |---|---|---|
-| Promotion uplift by category (1.4×–3.2×) | This file, Realism requirements | EATP-020 (Pricing Optimization) — `sales_transaction.py` applies a flat discount magnitude (`_DISCOUNT_PCT_RANGE`) to promotional lines but no demand/quantity uplift; a promotional line sells the same quantity as a non-promotional one today. |
 | Orphan foreign keys (0.05%) | This file, Deliberate defects | Not yet claimed by a roadmap project — EATP-005 (MDM) and EATP-006 (Data Quality), the two projects this defect would naturally exercise, both closed without it. Pick up when a project's acceptance criteria actually needs a deleted-product-still-referenced case to test against. |
+
+### Resolved
+
+| Gap | Built by | What |
+|---|---|---|
+| Promotion uplift by category (1.4×–3.2×) | EATP-017 (Demand Prediction) | `sales_transaction.py`'s `_PROMO_UPLIFT_BY_CATEGORY` multiplies a promotional line's quantity (evenly spaced 1.4x-3.2x across `parameters.CATEGORIES`' fixed order) before any amount is computed from it. Originally slated for EATP-020, moved up because EATP-017's own acceptance criteria needed a real uplift pattern to estimate against — per this section's own policy, built by the project that actually needs it. Regenerating (same seed) and a full warehouse rebuild are required; every project built before EATP-017 reports slightly different promotional-line figures as a result (methodology unaffected). |
 
 ## Source-system shape
 
