@@ -110,6 +110,7 @@ Card shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.04).
 | Data model / architecture diagram | Light gray boxes (#F3F4F6 fill, #16181D text, thin border), connecting lines in text-muted |
 | Code panel | Light editor background (#F8F8FA), syntax highlighting, monospace font |
 | Table (ETL pipelines, etc.) | White rows, thin dividers, status shown as small colored pill or icon per row |
+| Demo mode badge | Pill pequeño, texto "Demo mode" o "Live", visible en cualquier pantalla de IA que use el scenario library o la API en vivo respectivamente |
 
 ## Chart rendering rules
 - Flat 2D only. No gradients beyond a soft area-fill wash under line charts.

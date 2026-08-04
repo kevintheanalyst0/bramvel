@@ -31,7 +31,7 @@ The only authoritative list of approved technologies. `docs/adr/` records why.
 | ML | scikit-learn | Default for tabular problems |
 | Forecasting | statsmodels, Prophet | Time series |
 | Gradient boosting | LightGBM | When linear models are insufficient |
-| LLM | Anthropic API | AI category projects |
+| LLM | Anthropic API, optional at runtime | Demo mode (pre-authored scenario library) is the default; live calls only when ANTHROPIC_API_KEY is configured. Prefer Haiku; use Sonnet only where task complexity requires it. |
 | Orchestration | Prefect | Introduced only when a project needs scheduling |
 
 ## Synthetic data generation (EATP-000 only)
