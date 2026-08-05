@@ -1,0 +1,2292 @@
+[
+  {
+    "role_code": "CEO",
+    "role_title": "Chief Executive Officer",
+    "remit": "Company-wide performance across growth, profitability and stock discipline.",
+    "as_of_date": "2025-12-31",
+    "week_start": "2025-12-22",
+    "week_end": "2025-12-28",
+    "prior_week_start": "2025-12-15",
+    "prior_week_end": "2025-12-21",
+    "mode": "demo",
+    "from_scenario_library": true,
+    "headline": [
+      {
+        "metric": "net_sales",
+        "display_name": "Net Sales",
+        "format": "currency_eur",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "SUM(net_sales_amount_eur)",
+        "current_value": 248359.27000000048,
+        "prior_value": 241486.0299999996,
+        "delta": 6873.240000000893,
+        "delta_pct": 0.028462267568856486,
+        "current_display": "\u20ac248,359",
+        "prior_display": "\u20ac241,486",
+        "change_display": "+2.8%",
+        "is_anomaly": false,
+        "modified_z": 2.7873254885135053
+      },
+      {
+        "metric": "sales_growth_pct",
+        "display_name": "Sales Growth %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "(Net Sales - Net Sales PY) / NULLIF(Net Sales PY, 0)",
+        "current_value": 0.05775510623025958,
+        "prior_value": 0.04900655721326285,
+        "delta": 0.008748549016996732,
+        "delta_pct": 0.17851792728318966,
+        "current_display": "5.8%",
+        "prior_display": "4.9%",
+        "change_display": "+0.9 pts",
+        "is_anomaly": false,
+        "modified_z": -0.24255420951234116
+      },
+      {
+        "metric": "gross_margin_pct",
+        "display_name": "Gross Margin %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "Gross Profit / NULLIF(Net Sales, 0)",
+        "current_value": 0.2595254849959914,
+        "prior_value": 0.25606007105255635,
+        "delta": 0.003465413943435025,
+        "delta_pct": 0.013533597523386412,
+        "current_display": "26.0%",
+        "prior_display": "25.6%",
+        "change_display": "+0.3 pts",
+        "is_anomaly": false,
+        "modified_z": 1.1868436592133635
+      },
+      {
+        "metric": "ebitda_margin_pct",
+        "display_name": "EBITDA Margin %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "monthly",
+        "period_start": "2025-12-01",
+        "period_end": "2025-12-31",
+        "formula": "EBITDA / NULLIF(Revenue, 0)",
+        "current_value": 0.11397160263869749,
+        "prior_value": 0.07916284737395313,
+        "delta": 0.03480875526474436,
+        "delta_pct": 0.439710753458793,
+        "current_display": "11.4%",
+        "prior_display": "7.9%",
+        "change_display": "+3.5 pts",
+        "is_anomaly": false,
+        "modified_z": 3.4839172328252723
+      },
+      {
+        "metric": "inventory_turnover",
+        "display_name": "Inventory Turnover",
+        "format": "ratio",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "Cost of Goods Sold / NULLIF(Average Inventory Value, 0)",
+        "current_value": 23.43766716614183,
+        "prior_value": 22.39874027637418,
+        "delta": 1.038926889767648,
+        "delta_pct": 0.04638327320860499,
+        "current_display": "23.4x",
+        "prior_display": "22.4x",
+        "change_display": "+4.6%",
+        "is_anomaly": false,
+        "modified_z": 1.4983521221350808
+      }
+    ],
+    "decomposition": {
+      "metric": "net_sales",
+      "dimension_label": "country",
+      "period_start": "2025-12-22",
+      "period_end": "2025-12-28",
+      "total_current": 248359.27000000002,
+      "total_prior": 241486.02999999988,
+      "total_delta": 6873.240000000136,
+      "contributions": [
+        {
+          "group": "PT",
+          "current": 32081.53000000003,
+          "prior": 28413.559999999998,
+          "delta": 3667.970000000034,
+          "share_of_total_delta": 0.5336595259295415
+        },
+        {
+          "group": "MX",
+          "current": 30235.219999999994,
+          "prior": 27388.129999999983,
+          "delta": 2847.090000000011,
+          "share_of_total_delta": 0.4142282242435816
+        },
+        {
+          "group": "FR",
+          "current": 35338.88999999998,
+          "prior": 37787.74999999998,
+          "delta": -2448.8600000000006,
+          "share_of_total_delta": -0.3562890281730235
+        },
+        {
+          "group": "CL",
+          "current": 12532.430000000004,
+          "prior": 10465.660000000003,
+          "delta": 2066.7700000000004,
+          "share_of_total_delta": 0.3006980696149064
+        },
+        {
+          "group": "CO",
+          "current": 14306.150000000003,
+          "prior": 13138.219999999998,
+          "delta": 1167.9300000000057,
+          "share_of_total_delta": 0.16992422787506076
+        },
+        {
+          "group": "ES",
+          "current": 83208.35,
+          "prior": 83767.63999999998,
+          "delta": -559.289999999979,
+          "share_of_total_delta": -0.08137210398588846
+        },
+        {
+          "group": "Unknown",
+          "current": 40656.69999999999,
+          "prior": 40525.06999999995,
+          "delta": 131.63000000004104,
+          "share_of_total_delta": 0.019151084495818337
+        }
+      ]
+    },
+    "top_movers": [
+      {
+        "metric": "ebitda_margin_pct",
+        "display_name": "EBITDA Margin %",
+        "kind": "opportunity",
+        "delta": 0.03480875526474436,
+        "delta_pct": 0.439710753458793,
+        "is_anomaly": false
+      },
+      {
+        "metric": "sales_growth_pct",
+        "display_name": "Sales Growth %",
+        "kind": "opportunity",
+        "delta": 0.008748549016996732,
+        "delta_pct": 0.17851792728318966,
+        "is_anomaly": false
+      },
+      {
+        "metric": "inventory_turnover",
+        "display_name": "Inventory Turnover",
+        "kind": "opportunity",
+        "delta": 1.038926889767648,
+        "delta_pct": 0.04638327320860499,
+        "is_anomaly": false
+      },
+      {
+        "metric": "gross_margin_pct",
+        "display_name": "Gross Margin %",
+        "kind": "opportunity",
+        "delta": 0.003465413943435025,
+        "delta_pct": 0.013533597523386412,
+        "is_anomaly": false
+      },
+      {
+        "metric": "net_sales",
+        "display_name": "Net Sales",
+        "kind": "opportunity",
+        "delta": 6873.240000000893,
+        "delta_pct": 0.028462267568856486,
+        "is_anomaly": false
+      }
+    ],
+    "narrative": {
+      "lead": "EBITDA Margin % rose +3.5 pts to 11.4% in December 2025.",
+      "bullets": [
+        "Sales Growth % rose +0.9 pts to 5.8% in the week of Dec 22-Dec 28.",
+        "Inventory Turnover rose +4.6% to 23.4x in the week of Dec 22-Dec 28.",
+        "Gross Margin % rose +0.3 pts to 26.0% in the week of Dec 22-Dec 28."
+      ],
+      "decomposition_note": "By country, PT gained \u20ac3,668 -- 53% of the total +\u20ac6,873 move.",
+      "engine": "template"
+    },
+    "scenario_label": "CEO -- week of 2025-12-22 to 2025-12-28 (0 anomalies flagged)"
+  },
+  {
+    "role_code": "CEO",
+    "role_title": "Chief Executive Officer",
+    "remit": "Company-wide performance across growth, profitability and stock discipline.",
+    "as_of_date": "2025-10-08",
+    "week_start": "2025-09-29",
+    "week_end": "2025-10-05",
+    "prior_week_start": "2025-09-22",
+    "prior_week_end": "2025-09-28",
+    "mode": "demo",
+    "from_scenario_library": true,
+    "headline": [
+      {
+        "metric": "net_sales",
+        "display_name": "Net Sales",
+        "format": "currency_eur",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-09-29",
+        "period_end": "2025-10-05",
+        "formula": "SUM(net_sales_amount_eur)",
+        "current_value": 193819.65999999992,
+        "prior_value": 177055.09999999966,
+        "delta": 16764.56000000026,
+        "delta_pct": 0.09468555268953163,
+        "current_display": "\u20ac193,820",
+        "prior_display": "\u20ac177,055",
+        "change_display": "+9.5%",
+        "is_anomaly": false,
+        "modified_z": 1.7819092322685983
+      },
+      {
+        "metric": "sales_growth_pct",
+        "display_name": "Sales Growth %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-09-29",
+        "period_end": "2025-10-05",
+        "formula": "(Net Sales - Net Sales PY) / NULLIF(Net Sales PY, 0)",
+        "current_value": 0.10132384677150152,
+        "prior_value": 0.04418075454261516,
+        "delta": 0.05714309222888637,
+        "delta_pct": 1.293393307119013,
+        "current_display": "10.1%",
+        "prior_display": "4.4%",
+        "change_display": "+5.7 pts",
+        "is_anomaly": true,
+        "modified_z": 5.302678242117967
+      },
+      {
+        "metric": "gross_margin_pct",
+        "display_name": "Gross Margin %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-09-29",
+        "period_end": "2025-10-05",
+        "formula": "Gross Profit / NULLIF(Net Sales, 0)",
+        "current_value": 0.258044204597203,
+        "prior_value": 0.2541586771575649,
+        "delta": 0.0038855274396381034,
+        "delta_pct": 0.015287801632793684,
+        "current_display": "25.8%",
+        "prior_display": "25.4%",
+        "change_display": "+0.4 pts",
+        "is_anomaly": false,
+        "modified_z": 0.6200967928123969
+      },
+      {
+        "metric": "ebitda_margin_pct",
+        "display_name": "EBITDA Margin %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "monthly",
+        "period_start": "2025-09-01",
+        "period_end": "2025-09-30",
+        "formula": "EBITDA / NULLIF(Revenue, 0)",
+        "current_value": 0.06569828283360295,
+        "prior_value": 0.03902506387021345,
+        "delta": 0.0266732189633895,
+        "delta_pct": 0.6834894377648486,
+        "current_display": "6.6%",
+        "prior_display": "3.9%",
+        "change_display": "+2.7 pts",
+        "is_anomaly": false,
+        "modified_z": 0.9433284688802208
+      },
+      {
+        "metric": "inventory_turnover",
+        "display_name": "Inventory Turnover",
+        "format": "ratio",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-09-29",
+        "period_end": "2025-10-05",
+        "formula": "Cost of Goods Sold / NULLIF(Average Inventory Value, 0)",
+        "current_value": 28.162614886122384,
+        "prior_value": 19.594094462576862,
+        "delta": 8.568520423545522,
+        "delta_pct": 0.43730116948811815,
+        "current_display": "28.2x",
+        "prior_display": "19.6x",
+        "change_display": "+43.7%",
+        "is_anomaly": true,
+        "modified_z": 14.280632095182689
+      }
+    ],
+    "decomposition": {
+      "metric": "net_sales",
+      "dimension_label": "country",
+      "period_start": "2025-09-29",
+      "period_end": "2025-10-05",
+      "total_current": 193819.6600000002,
+      "total_prior": 177055.09999999992,
+      "total_delta": 16764.56000000029,
+      "contributions": [
+        {
+          "group": "Unknown",
+          "current": 33060.57,
+          "prior": 26331.830000000005,
+          "delta": 6728.739999999994,
+          "share_of_total_delta": 0.40136693119293787
+        },
+        {
+          "group": "PT",
+          "current": 24513.759999999987,
+          "prior": 22291.920000000016,
+          "delta": 2221.839999999971,
+          "share_of_total_delta": 0.1325319602781065
+        },
+        {
+          "group": "MX",
+          "current": 21635.869999999977,
+          "prior": 19525.49000000002,
+          "delta": 2110.3799999999574,
+          "share_of_total_delta": 0.12588341119599447
+        },
+        {
+          "group": "ES",
+          "current": 66347.29000000017,
+          "prior": 64286.28999999978,
+          "delta": 2061.0000000003856,
+          "share_of_total_delta": 0.12293791188079796
+        },
+        {
+          "group": "CO",
+          "current": 11522.33,
+          "prior": 10080.880000000016,
+          "delta": 1441.4499999999844,
+          "share_of_total_delta": 0.0859819762642121
+        },
+        {
+          "group": "FR",
+          "current": 27979.830000000064,
+          "prior": 26752.180000000062,
+          "delta": 1227.6500000000015,
+          "share_of_total_delta": 0.07322888283378629
+        },
+        {
+          "group": "CL",
+          "current": 8760.010000000002,
+          "prior": 7786.510000000008,
+          "delta": 973.4999999999936,
+          "share_of_total_delta": 0.05806892635416479
+        }
+      ]
+    },
+    "top_movers": [
+      {
+        "metric": "sales_growth_pct",
+        "display_name": "Sales Growth %",
+        "kind": "opportunity",
+        "delta": 0.05714309222888637,
+        "delta_pct": 1.293393307119013,
+        "is_anomaly": true
+      },
+      {
+        "metric": "inventory_turnover",
+        "display_name": "Inventory Turnover",
+        "kind": "opportunity",
+        "delta": 8.568520423545522,
+        "delta_pct": 0.43730116948811815,
+        "is_anomaly": true
+      },
+      {
+        "metric": "ebitda_margin_pct",
+        "display_name": "EBITDA Margin %",
+        "kind": "opportunity",
+        "delta": 0.0266732189633895,
+        "delta_pct": 0.6834894377648486,
+        "is_anomaly": false
+      },
+      {
+        "metric": "net_sales",
+        "display_name": "Net Sales",
+        "kind": "opportunity",
+        "delta": 16764.56000000026,
+        "delta_pct": 0.09468555268953163,
+        "is_anomaly": false
+      },
+      {
+        "metric": "gross_margin_pct",
+        "display_name": "Gross Margin %",
+        "kind": "opportunity",
+        "delta": 0.0038855274396381034,
+        "delta_pct": 0.015287801632793684,
+        "is_anomaly": false
+      }
+    ],
+    "narrative": {
+      "lead": "Sales Growth % rose +5.7 pts to 10.1% in the week of Sep 29-Oct 05. That is outside its normal range for the trailing period.",
+      "bullets": [
+        "Inventory Turnover rose +43.7% to 28.2x in the week of Sep 29-Oct 05. That is outside its normal range for the trailing period.",
+        "EBITDA Margin % rose +2.7 pts to 6.6% in September 2025.",
+        "Net Sales rose +9.5% to \u20ac193,820 in the week of Sep 29-Oct 05."
+      ],
+      "decomposition_note": "By country, Unknown gained \u20ac6,729 -- 40% of the total +\u20ac16,765 move.",
+      "engine": "template"
+    },
+    "scenario_label": "CEO -- week of 2025-09-29 to 2025-10-05 (2 anomalies flagged)"
+  },
+  {
+    "role_code": "CFO",
+    "role_title": "Chief Financial Officer",
+    "remit": "Revenue, cost discipline and cash conversion.",
+    "as_of_date": "2025-12-31",
+    "week_start": "2025-12-22",
+    "week_end": "2025-12-28",
+    "prior_week_start": "2025-12-15",
+    "prior_week_end": "2025-12-21",
+    "mode": "demo",
+    "from_scenario_library": true,
+    "headline": [
+      {
+        "metric": "revenue",
+        "display_name": "Revenue",
+        "format": "currency_eur",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "Net Sales",
+        "current_value": 248359.27000000048,
+        "prior_value": 241486.0299999996,
+        "delta": 6873.240000000893,
+        "delta_pct": 0.028462267568856486,
+        "current_display": "\u20ac248,359",
+        "prior_display": "\u20ac241,486",
+        "change_display": "+2.8%",
+        "is_anomaly": false,
+        "modified_z": 2.7873254885134777
+      },
+      {
+        "metric": "ebitda",
+        "display_name": "EBITDA",
+        "format": "currency_eur",
+        "direction": "higher_is_better",
+        "cadence": "monthly",
+        "period_start": "2025-12-01",
+        "period_end": "2025-12-31",
+        "formula": "Gross Profit - Operating Expenses",
+        "current_value": 123819.97999998927,
+        "prior_value": 67686.05999999034,
+        "delta": 56133.919999998936,
+        "delta_pct": 0.8293276340801481,
+        "current_display": "\u20ac123,820",
+        "prior_display": "\u20ac67,686",
+        "change_display": "+82.9%",
+        "is_anomaly": true,
+        "modified_z": 5.35540980152741
+      },
+      {
+        "metric": "ebitda_margin_pct",
+        "display_name": "EBITDA Margin %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "monthly",
+        "period_start": "2025-12-01",
+        "period_end": "2025-12-31",
+        "formula": "EBITDA / NULLIF(Revenue, 0)",
+        "current_value": 0.11397160263869749,
+        "prior_value": 0.07916284737395299,
+        "delta": 0.0348087552647445,
+        "delta_pct": 0.4397107534587955,
+        "current_display": "11.4%",
+        "prior_display": "7.9%",
+        "change_display": "+3.5 pts",
+        "is_anomaly": false,
+        "modified_z": 3.4839172328252914
+      },
+      {
+        "metric": "operating_expenses",
+        "display_name": "Operating Expenses",
+        "format": "currency_eur",
+        "direction": "lower_is_better",
+        "cadence": "monthly",
+        "period_start": "2025-12-01",
+        "period_end": "2025-12-31",
+        "formula": "SUM(amount_eur) WHERE account_type = 'OPEX'",
+        "current_value": 150989.15000000014,
+        "prior_value": 150957.70000000013,
+        "delta": 31.45000000001164,
+        "delta_pct": 0.00020833650751178387,
+        "current_display": "\u20ac150,989",
+        "prior_display": "\u20ac150,958",
+        "change_display": "+0.0%",
+        "is_anomaly": true,
+        "modified_z": 366.2753140382832
+      },
+      {
+        "metric": "days_payable_outstanding",
+        "display_name": "Days Payable Outstanding",
+        "format": "days",
+        "direction": "neutral",
+        "cadence": "monthly",
+        "period_start": "2025-12-01",
+        "period_end": "2025-12-31",
+        "formula": "Accounts Payable / NULLIF(Cost of Goods Sold, 0) * 365",
+        "current_value": 101.7527418468706,
+        "prior_value": 123.48061007012421,
+        "delta": -21.72786822325361,
+        "delta_pct": -0.17596178226617465,
+        "current_display": "102 days",
+        "prior_display": "123 days",
+        "change_display": "-17.6%",
+        "is_anomaly": false,
+        "modified_z": -2.0032686129825836
+      }
+    ],
+    "decomposition": {
+      "metric": "operating_expenses",
+      "dimension_label": "business unit",
+      "period_start": "2025-12-01",
+      "period_end": "2025-12-31",
+      "total_current": 150989.15,
+      "total_prior": 150957.7,
+      "total_delta": 31.449999999982538,
+      "contributions": [
+        {
+          "group": "store_operations",
+          "current": 103912.88999999996,
+          "prior": 103896.51999999996,
+          "delta": 16.369999999995343,
+          "share_of_total_delta": 0.5205087440382967
+        },
+        {
+          "group": "distribution_centre",
+          "current": 12828.520000000013,
+          "prior": 12822.170000000013,
+          "delta": 6.350000000000364,
+          "share_of_total_delta": 0.20190779014320795
+        },
+        {
+          "group": "corporate",
+          "current": 25686.650000000034,
+          "prior": 25680.330000000034,
+          "delta": 6.319999999999709,
+          "share_of_total_delta": 0.20095389507164446
+        },
+        {
+          "group": "regional_warehouse",
+          "current": 8561.089999999993,
+          "prior": 8558.679999999993,
+          "delta": 2.4099999999998545,
+          "share_of_total_delta": 0.07662957074725572
+        },
+        {
+          "group": "Not Applicable",
+          "current": 0.0,
+          "prior": 0.0,
+          "delta": 0.0,
+          "share_of_total_delta": 0.0
+        }
+      ]
+    },
+    "top_movers": [
+      {
+        "metric": "ebitda",
+        "display_name": "EBITDA",
+        "kind": "opportunity",
+        "delta": 56133.919999998936,
+        "delta_pct": 0.8293276340801481,
+        "is_anomaly": true
+      },
+      {
+        "metric": "ebitda_margin_pct",
+        "display_name": "EBITDA Margin %",
+        "kind": "opportunity",
+        "delta": 0.0348087552647445,
+        "delta_pct": 0.4397107534587955,
+        "is_anomaly": false
+      },
+      {
+        "metric": "operating_expenses",
+        "display_name": "Operating Expenses",
+        "kind": "risk",
+        "delta": 31.45000000001164,
+        "delta_pct": 0.00020833650751178387,
+        "is_anomaly": true
+      },
+      {
+        "metric": "days_payable_outstanding",
+        "display_name": "Days Payable Outstanding",
+        "kind": "watch",
+        "delta": -21.72786822325361,
+        "delta_pct": -0.17596178226617465,
+        "is_anomaly": false
+      },
+      {
+        "metric": "revenue",
+        "display_name": "Revenue",
+        "kind": "opportunity",
+        "delta": 6873.240000000893,
+        "delta_pct": 0.028462267568856486,
+        "is_anomaly": false
+      }
+    ],
+    "narrative": {
+      "lead": "EBITDA rose +82.9% to \u20ac123,820 in December 2025. That is outside its normal range for the trailing period.",
+      "bullets": [
+        "EBITDA Margin % rose +3.5 pts to 11.4% in December 2025.",
+        "Operating Expenses rose +0.0% to \u20ac150,989 in December 2025. That is outside its normal range for the trailing period.",
+        "Days Payable Outstanding fell -17.6% to 102 days in December 2025."
+      ],
+      "decomposition_note": "By business unit, store_operations gained \u20ac16 -- 52% of the total +\u20ac31 move.",
+      "engine": "template"
+    },
+    "scenario_label": "CFO -- week of 2025-12-22 to 2025-12-28 (2 anomalies flagged)"
+  },
+  {
+    "role_code": "CFO",
+    "role_title": "Chief Financial Officer",
+    "remit": "Revenue, cost discipline and cash conversion.",
+    "as_of_date": "2025-12-17",
+    "week_start": "2025-12-08",
+    "week_end": "2025-12-14",
+    "prior_week_start": "2025-12-01",
+    "prior_week_end": "2025-12-07",
+    "mode": "demo",
+    "from_scenario_library": true,
+    "headline": [
+      {
+        "metric": "revenue",
+        "display_name": "Revenue",
+        "format": "currency_eur",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-08",
+        "period_end": "2025-12-14",
+        "formula": "Net Sales",
+        "current_value": 253881.97999999963,
+        "prior_value": 250069.97999999975,
+        "delta": 3811.9999999998836,
+        "delta_pct": 0.015243732974265393,
+        "current_display": "\u20ac253,882",
+        "prior_display": "\u20ac250,070",
+        "change_display": "+1.5%",
+        "is_anomaly": true,
+        "modified_z": 4.971318616773306
+      },
+      {
+        "metric": "ebitda",
+        "display_name": "EBITDA",
+        "format": "currency_eur",
+        "direction": "higher_is_better",
+        "cadence": "monthly",
+        "period_start": "2025-11-01",
+        "period_end": "2025-11-30",
+        "formula": "Gross Profit - Operating Expenses",
+        "current_value": 67686.05999999034,
+        "prior_value": 54637.42999999432,
+        "delta": 13048.629999996017,
+        "delta_pct": 0.2388221773973881,
+        "current_display": "\u20ac67,686",
+        "prior_display": "\u20ac54,637",
+        "change_display": "+23.9%",
+        "is_anomaly": false,
+        "modified_z": 1.875244470344659
+      },
+      {
+        "metric": "ebitda_margin_pct",
+        "display_name": "EBITDA Margin %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "monthly",
+        "period_start": "2025-11-01",
+        "period_end": "2025-11-30",
+        "formula": "EBITDA / NULLIF(Revenue, 0)",
+        "current_value": 0.07916284737395313,
+        "prior_value": 0.06879715869478915,
+        "delta": 0.010365688679163973,
+        "delta_pct": 0.15067030202730003,
+        "current_display": "7.9%",
+        "prior_display": "6.9%",
+        "change_display": "+1.0 pts",
+        "is_anomaly": false,
+        "modified_z": 1.3221059409894163
+      },
+      {
+        "metric": "operating_expenses",
+        "display_name": "Operating Expenses",
+        "format": "currency_eur",
+        "direction": "lower_is_better",
+        "cadence": "monthly",
+        "period_start": "2025-11-01",
+        "period_end": "2025-11-30",
+        "formula": "SUM(amount_eur) WHERE account_type = 'OPEX'",
+        "current_value": 150957.70000000013,
+        "prior_value": 143600.62000000014,
+        "delta": 7357.079999999987,
+        "delta_pct": 0.051232926431654544,
+        "current_display": "\u20ac150,958",
+        "prior_display": "\u20ac143,601",
+        "change_display": "+5.1%",
+        "is_anomaly": true,
+        "modified_z": 364.7161060265251
+      },
+      {
+        "metric": "days_payable_outstanding",
+        "display_name": "Days Payable Outstanding",
+        "format": "days",
+        "direction": "neutral",
+        "cadence": "monthly",
+        "period_start": "2025-11-01",
+        "period_end": "2025-11-30",
+        "formula": "Accounts Payable / NULLIF(Cost of Goods Sold, 0) * 365",
+        "current_value": 123.48061007012447,
+        "prior_value": 133.8356194171696,
+        "delta": -10.355009347045126,
+        "delta_pct": -0.07737110189454315,
+        "current_display": "123 days",
+        "prior_display": "134 days",
+        "change_display": "-7.7%",
+        "is_anomaly": false,
+        "modified_z": 0.15622236277625845
+      }
+    ],
+    "decomposition": {
+      "metric": "operating_expenses",
+      "dimension_label": "business unit",
+      "period_start": "2025-11-01",
+      "period_end": "2025-11-30",
+      "total_current": 150957.7,
+      "total_prior": 143600.62000000005,
+      "total_delta": 7357.079999999958,
+      "contributions": [
+        {
+          "group": "store_operations",
+          "current": 103896.51999999996,
+          "prior": 96533.46000000002,
+          "delta": 7363.0599999999395,
+          "share_of_total_delta": 1.0008128224784807
+        },
+        {
+          "group": "distribution_centre",
+          "current": 12822.170000000013,
+          "prior": 12828.740000000013,
+          "delta": -6.569999999999709,
+          "share_of_total_delta": -0.0008930173384005266
+        },
+        {
+          "group": "corporate",
+          "current": 25680.330000000034,
+          "prior": 25676.390000000036,
+          "delta": 3.9399999999986903,
+          "share_of_total_delta": 0.0005355385560573913
+        },
+        {
+          "group": "regional_warehouse",
+          "current": 8558.679999999993,
+          "prior": 8562.029999999993,
+          "delta": -3.350000000000364,
+          "share_of_total_delta": -0.0004553436961403686
+        },
+        {
+          "group": "Not Applicable",
+          "current": 0.0,
+          "prior": 0.0,
+          "delta": 0.0,
+          "share_of_total_delta": 0.0
+        }
+      ]
+    },
+    "top_movers": [
+      {
+        "metric": "operating_expenses",
+        "display_name": "Operating Expenses",
+        "kind": "risk",
+        "delta": 7357.079999999987,
+        "delta_pct": 0.051232926431654544,
+        "is_anomaly": true
+      },
+      {
+        "metric": "ebitda",
+        "display_name": "EBITDA",
+        "kind": "opportunity",
+        "delta": 13048.629999996017,
+        "delta_pct": 0.2388221773973881,
+        "is_anomaly": false
+      },
+      {
+        "metric": "revenue",
+        "display_name": "Revenue",
+        "kind": "opportunity",
+        "delta": 3811.9999999998836,
+        "delta_pct": 0.015243732974265393,
+        "is_anomaly": true
+      },
+      {
+        "metric": "ebitda_margin_pct",
+        "display_name": "EBITDA Margin %",
+        "kind": "opportunity",
+        "delta": 0.010365688679163973,
+        "delta_pct": 0.15067030202730003,
+        "is_anomaly": false
+      },
+      {
+        "metric": "days_payable_outstanding",
+        "display_name": "Days Payable Outstanding",
+        "kind": "watch",
+        "delta": -10.355009347045126,
+        "delta_pct": -0.07737110189454315,
+        "is_anomaly": false
+      }
+    ],
+    "narrative": {
+      "lead": "Operating Expenses rose +5.1% to \u20ac150,958 in November 2025. That is outside its normal range for the trailing period.",
+      "bullets": [
+        "EBITDA rose +23.9% to \u20ac67,686 in November 2025.",
+        "Revenue rose +1.5% to \u20ac253,882 in the week of Dec 08-Dec 14. That is outside its normal range for the trailing period.",
+        "EBITDA Margin % rose +1.0 pts to 7.9% in November 2025."
+      ],
+      "decomposition_note": "By business unit, store_operations gained \u20ac7,363 -- 100% of the total +\u20ac7,357 move.",
+      "engine": "template"
+    },
+    "scenario_label": "CFO -- week of 2025-12-08 to 2025-12-14 (2 anomalies flagged)"
+  },
+  {
+    "role_code": "CCO",
+    "role_title": "Chief Commercial Officer",
+    "remit": "Customer-facing sales performance: revenue, basket and promotional cost.",
+    "as_of_date": "2025-12-31",
+    "week_start": "2025-12-22",
+    "week_end": "2025-12-28",
+    "prior_week_start": "2025-12-15",
+    "prior_week_end": "2025-12-21",
+    "mode": "demo",
+    "from_scenario_library": true,
+    "headline": [
+      {
+        "metric": "net_sales",
+        "display_name": "Net Sales",
+        "format": "currency_eur",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "SUM(net_sales_amount_eur)",
+        "current_value": 248359.27000000048,
+        "prior_value": 241486.0299999996,
+        "delta": 6873.240000000893,
+        "delta_pct": 0.028462267568856486,
+        "current_display": "\u20ac248,359",
+        "prior_display": "\u20ac241,486",
+        "change_display": "+2.8%",
+        "is_anomaly": false,
+        "modified_z": 2.7873254885134746
+      },
+      {
+        "metric": "average_ticket",
+        "display_name": "Average Ticket",
+        "format": "currency_eur",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "Net Sales / NULLIF(Transactions, 0)",
+        "current_value": 41.49695405179624,
+        "prior_value": 41.399970855477385,
+        "delta": 0.09698319631885255,
+        "delta_pct": 0.0023425909321871242,
+        "current_display": "\u20ac41",
+        "prior_display": "\u20ac41",
+        "change_display": "+0.2%",
+        "is_anomaly": false,
+        "modified_z": 0.5176834585274179
+      },
+      {
+        "metric": "units_sold",
+        "display_name": "Units Sold",
+        "format": "count",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "SUM(sold_quantity)",
+        "current_value": 74275,
+        "prior_value": 71977,
+        "delta": 2298,
+        "delta_pct": 0.03192686552648763,
+        "current_display": "74,275",
+        "prior_display": "71,977",
+        "change_display": "+3.2%",
+        "is_anomaly": false,
+        "modified_z": 3.2376585418776216
+      },
+      {
+        "metric": "like_for_like_sales_pct",
+        "display_name": "Like-for-Like Sales %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": null,
+        "current_value": 0.018015887095184903,
+        "prior_value": -0.1400720576461169,
+        "delta": 0.1580879447413018,
+        "delta_pct": -1.128618708098805,
+        "current_display": "1.8%",
+        "prior_display": "-14.0%",
+        "change_display": "+15.8 pts",
+        "is_anomaly": false,
+        "modified_z": -0.9622825659677912
+      },
+      {
+        "metric": "discount_rate_pct",
+        "display_name": "Discount Rate %",
+        "format": "percent",
+        "direction": "lower_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "Discount / NULLIF(Gross Sales, 0)",
+        "current_value": 0.052521609979422894,
+        "prior_value": 0.05316646508205275,
+        "delta": -0.0006448551026298557,
+        "delta_pct": -0.012128982087386088,
+        "current_display": "5.3%",
+        "prior_display": "5.3%",
+        "change_display": "-0.1 pts",
+        "is_anomaly": false,
+        "modified_z": -1.277645383925814
+      }
+    ],
+    "decomposition": {
+      "metric": "net_sales",
+      "dimension_label": "category",
+      "period_start": "2025-12-22",
+      "period_end": "2025-12-28",
+      "total_current": 248359.27,
+      "total_prior": 241486.03,
+      "total_delta": 6873.239999999991,
+      "contributions": [
+        {
+          "group": "Pet",
+          "current": 24491.920000000002,
+          "prior": 21214.800000000007,
+          "delta": 3277.1199999999953,
+          "share_of_total_delta": 0.47679405927917545
+        },
+        {
+          "group": "Household",
+          "current": 22377.740000000005,
+          "prior": 20696.72000000002,
+          "delta": 1681.0199999999859,
+          "share_of_total_delta": 0.24457461110044
+        },
+        {
+          "group": "Fresh Food",
+          "current": 17878.37000000001,
+          "prior": 19031.16999999999,
+          "delta": -1152.799999999981,
+          "share_of_total_delta": -0.16772293707188787
+        },
+        {
+          "group": "Frozen",
+          "current": 18517.069999999992,
+          "prior": 17550.00999999999,
+          "delta": 967.0600000000013,
+          "share_of_total_delta": 0.14069929174596008
+        },
+        {
+          "group": "Dairy",
+          "current": 20075.110000000008,
+          "prior": 19202.649999999998,
+          "delta": 872.46000000001,
+          "share_of_total_delta": 0.12693576828395506
+        },
+        {
+          "group": "Baby",
+          "current": 21175.659999999996,
+          "prior": 21978.410000000003,
+          "delta": -802.7500000000073,
+          "share_of_total_delta": -0.11679353550872781
+        },
+        {
+          "group": "Grocery",
+          "current": 20397.029999999995,
+          "prior": 19675.689999999988,
+          "delta": 721.3400000000074,
+          "share_of_total_delta": 0.10494904877466936
+        },
+        {
+          "group": "Beverages",
+          "current": 19399.73999999999,
+          "prior": 18714.470000000005,
+          "delta": 685.2699999999859,
+          "share_of_total_delta": 0.09970115986055875
+        },
+        {
+          "group": "Bakery",
+          "current": 19727.749999999985,
+          "prior": 19341.609999999997,
+          "delta": 386.1399999999885,
+          "share_of_total_delta": 0.056180200313096736
+        },
+        {
+          "group": "Health & Beauty",
+          "current": 20079.410000000003,
+          "prior": 19922.509999999995,
+          "delta": 156.90000000000873,
+          "share_of_total_delta": 0.02282766206330769
+        },
+        {
+          "group": "General Merchandise",
+          "current": 22532.33999999999,
+          "prior": 22444.670000000013,
+          "delta": 87.66999999997643,
+          "share_of_total_delta": 0.012755265347925657
+        },
+        {
+          "group": "Home & Living",
+          "current": 21707.130000000005,
+          "prior": 21713.32,
+          "delta": -6.189999999995052,
+          "share_of_total_delta": -0.0009005941884751676
+        }
+      ]
+    },
+    "top_movers": [
+      {
+        "metric": "like_for_like_sales_pct",
+        "display_name": "Like-for-Like Sales %",
+        "kind": "opportunity",
+        "delta": 0.1580879447413018,
+        "delta_pct": -1.128618708098805,
+        "is_anomaly": false
+      },
+      {
+        "metric": "units_sold",
+        "display_name": "Units Sold",
+        "kind": "opportunity",
+        "delta": 2298,
+        "delta_pct": 0.03192686552648763,
+        "is_anomaly": false
+      },
+      {
+        "metric": "net_sales",
+        "display_name": "Net Sales",
+        "kind": "opportunity",
+        "delta": 6873.240000000893,
+        "delta_pct": 0.028462267568856486,
+        "is_anomaly": false
+      },
+      {
+        "metric": "discount_rate_pct",
+        "display_name": "Discount Rate %",
+        "kind": "opportunity",
+        "delta": -0.0006448551026298557,
+        "delta_pct": -0.012128982087386088,
+        "is_anomaly": false
+      },
+      {
+        "metric": "average_ticket",
+        "display_name": "Average Ticket",
+        "kind": "opportunity",
+        "delta": 0.09698319631885255,
+        "delta_pct": 0.0023425909321871242,
+        "is_anomaly": false
+      }
+    ],
+    "narrative": {
+      "lead": "Like-for-Like Sales % rose +15.8 pts to 1.8% in the week of Dec 22-Dec 28.",
+      "bullets": [
+        "Units Sold rose +3.2% to 74,275 in the week of Dec 22-Dec 28.",
+        "Net Sales rose +2.8% to \u20ac248,359 in the week of Dec 22-Dec 28.",
+        "Discount Rate % fell -0.1 pts to 5.3% in the week of Dec 22-Dec 28."
+      ],
+      "decomposition_note": "By category, Pet gained \u20ac3,277 -- 48% of the total +\u20ac6,873 move.",
+      "engine": "template"
+    },
+    "scenario_label": "CCO -- week of 2025-12-22 to 2025-12-28 (0 anomalies flagged)"
+  },
+  {
+    "role_code": "CCO",
+    "role_title": "Chief Commercial Officer",
+    "remit": "Customer-facing sales performance: revenue, basket and promotional cost.",
+    "as_of_date": "2025-11-26",
+    "week_start": "2025-11-17",
+    "week_end": "2025-11-23",
+    "prior_week_start": "2025-11-10",
+    "prior_week_end": "2025-11-16",
+    "mode": "demo",
+    "from_scenario_library": true,
+    "headline": [
+      {
+        "metric": "net_sales",
+        "display_name": "Net Sales",
+        "format": "currency_eur",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-11-17",
+        "period_end": "2025-11-23",
+        "formula": "SUM(net_sales_amount_eur)",
+        "current_value": 200295.76999999996,
+        "prior_value": 193015.97999999893,
+        "delta": 7279.790000001027,
+        "delta_pct": 0.03771599636465886,
+        "current_display": "\u20ac200,296",
+        "prior_display": "\u20ac193,016",
+        "change_display": "+3.8%",
+        "is_anomaly": true,
+        "modified_z": 4.006058959089513
+      },
+      {
+        "metric": "average_ticket",
+        "display_name": "Average Ticket",
+        "format": "currency_eur",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-11-17",
+        "period_end": "2025-11-23",
+        "formula": "Net Sales / NULLIF(Transactions, 0)",
+        "current_value": 42.008341023489926,
+        "prior_value": 40.72067088607572,
+        "delta": 1.287670137414203,
+        "delta_pct": 0.03162202658734969,
+        "current_display": "\u20ac42",
+        "prior_display": "\u20ac41",
+        "change_display": "+3.2%",
+        "is_anomaly": true,
+        "modified_z": 5.14914428134905
+      },
+      {
+        "metric": "units_sold",
+        "display_name": "Units Sold",
+        "format": "count",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-11-17",
+        "period_end": "2025-11-23",
+        "formula": "SUM(sold_quantity)",
+        "current_value": 59542,
+        "prior_value": 57535,
+        "delta": 2007,
+        "delta_pct": 0.034883114625879896,
+        "current_display": "59,542",
+        "prior_display": "57,535",
+        "change_display": "+3.5%",
+        "is_anomaly": true,
+        "modified_z": 3.63771435819381
+      },
+      {
+        "metric": "like_for_like_sales_pct",
+        "display_name": "Like-for-Like Sales %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-11-17",
+        "period_end": "2025-11-23",
+        "formula": null,
+        "current_value": 0.2863913861054586,
+        "prior_value": 0.3566284538506756,
+        "delta": -0.07023706774521699,
+        "delta_pct": -0.1969474588660445,
+        "current_display": "28.6%",
+        "prior_display": "35.7%",
+        "change_display": "-7.0 pts",
+        "is_anomaly": false,
+        "modified_z": 0.10202333228582754
+      },
+      {
+        "metric": "discount_rate_pct",
+        "display_name": "Discount Rate %",
+        "format": "percent",
+        "direction": "lower_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-11-17",
+        "period_end": "2025-11-23",
+        "formula": "Discount / NULLIF(Gross Sales, 0)",
+        "current_value": 0.053485081986084676,
+        "prior_value": 0.05456584359640453,
+        "delta": -0.0010807616103198567,
+        "delta_pct": -0.019806559178553056,
+        "current_display": "5.3%",
+        "prior_display": "5.5%",
+        "change_display": "-0.1 pts",
+        "is_anomaly": false,
+        "modified_z": -0.7315236789841545
+      }
+    ],
+    "decomposition": {
+      "metric": "net_sales",
+      "dimension_label": "category",
+      "period_start": "2025-11-17",
+      "period_end": "2025-11-23",
+      "total_current": 200295.77000000002,
+      "total_prior": 193015.97999999995,
+      "total_delta": 7279.790000000066,
+      "contributions": [
+        {
+          "group": "Pet",
+          "current": 18292.92000000001,
+          "prior": 16156.800000000001,
+          "delta": 2136.120000000008,
+          "share_of_total_delta": 0.29343154129445886
+        },
+        {
+          "group": "Fresh Food",
+          "current": 15943.36000000002,
+          "prior": 13917.16,
+          "delta": 2026.2000000000207,
+          "share_of_total_delta": 0.2783322046377715
+        },
+        {
+          "group": "Grocery",
+          "current": 17180.129999999983,
+          "prior": 15668.489999999976,
+          "delta": 1511.6400000000067,
+          "share_of_total_delta": 0.2076488470134431
+        },
+        {
+          "group": "Dairy",
+          "current": 16111.159999999993,
+          "prior": 14779.230000000003,
+          "delta": 1331.9299999999894,
+          "share_of_total_delta": 0.1829626953524727
+        },
+        {
+          "group": "Health & Beauty",
+          "current": 18141.939999999973,
+          "prior": 16916.310000000012,
+          "delta": 1225.629999999961,
+          "share_of_total_delta": 0.16836062578727543
+        },
+        {
+          "group": "General Merchandise",
+          "current": 17564.27000000001,
+          "prior": 18621.109999999986,
+          "delta": -1056.8399999999747,
+          "share_of_total_delta": -0.14517451739678824
+        },
+        {
+          "group": "Baby",
+          "current": 15915.349999999995,
+          "prior": 16226.010000000031,
+          "delta": -310.66000000003623,
+          "share_of_total_delta": -0.04267430791273284
+        },
+        {
+          "group": "Household",
+          "current": 16264.740000000016,
+          "prior": 16024.01999999999,
+          "delta": 240.72000000002663,
+          "share_of_total_delta": 0.03306688791847353
+        },
+        {
+          "group": "Beverages",
+          "current": 15496.220000000003,
+          "prior": 15322.67,
+          "delta": 173.5500000000029,
+          "share_of_total_delta": 0.02383997340582645
+        },
+        {
+          "group": "Frozen",
+          "current": 15486.570000000007,
+          "prior": 15621.659999999983,
+          "delta": -135.0899999999765,
+          "share_of_total_delta": -0.018556853975179952
+        },
+        {
+          "group": "Bakery",
+          "current": 16777.60000000002,
+          "prior": 16692.309999999998,
+          "delta": 85.2900000000227,
+          "share_of_total_delta": 0.01171599730212299
+        },
+        {
+          "group": "Home & Living",
+          "current": 17121.509999999973,
+          "prior": 17070.20999999997,
+          "delta": 51.30000000000291,
+          "share_of_total_delta": 0.007046906572854773
+        }
+      ]
+    },
+    "top_movers": [
+      {
+        "metric": "like_for_like_sales_pct",
+        "display_name": "Like-for-Like Sales %",
+        "kind": "risk",
+        "delta": -0.07023706774521699,
+        "delta_pct": -0.1969474588660445,
+        "is_anomaly": false
+      },
+      {
+        "metric": "net_sales",
+        "display_name": "Net Sales",
+        "kind": "opportunity",
+        "delta": 7279.790000001027,
+        "delta_pct": 0.03771599636465886,
+        "is_anomaly": true
+      },
+      {
+        "metric": "units_sold",
+        "display_name": "Units Sold",
+        "kind": "opportunity",
+        "delta": 2007,
+        "delta_pct": 0.034883114625879896,
+        "is_anomaly": true
+      },
+      {
+        "metric": "average_ticket",
+        "display_name": "Average Ticket",
+        "kind": "opportunity",
+        "delta": 1.287670137414203,
+        "delta_pct": 0.03162202658734969,
+        "is_anomaly": true
+      },
+      {
+        "metric": "discount_rate_pct",
+        "display_name": "Discount Rate %",
+        "kind": "opportunity",
+        "delta": -0.0010807616103198567,
+        "delta_pct": -0.019806559178553056,
+        "is_anomaly": false
+      }
+    ],
+    "narrative": {
+      "lead": "Like-for-Like Sales % fell -7.0 pts to 28.6% in the week of Nov 17-Nov 23.",
+      "bullets": [
+        "Net Sales rose +3.8% to \u20ac200,296 in the week of Nov 17-Nov 23. That is outside its normal range for the trailing period.",
+        "Units Sold rose +3.5% to 59,542 in the week of Nov 17-Nov 23. That is outside its normal range for the trailing period.",
+        "Average Ticket rose +3.2% to \u20ac42 in the week of Nov 17-Nov 23. That is outside its normal range for the trailing period."
+      ],
+      "decomposition_note": "By category, Pet gained \u20ac2,136 -- 29% of the total +\u20ac7,280 move.",
+      "engine": "template"
+    },
+    "scenario_label": "CCO -- week of 2025-11-17 to 2025-11-23 (3 anomalies flagged)"
+  },
+  {
+    "role_code": "COO",
+    "role_title": "Chief Operating Officer",
+    "remit": "Store and channel operating efficiency: margin, cost and throughput.",
+    "as_of_date": "2025-12-31",
+    "week_start": "2025-12-22",
+    "week_end": "2025-12-28",
+    "prior_week_start": "2025-12-15",
+    "prior_week_end": "2025-12-21",
+    "mode": "demo",
+    "from_scenario_library": true,
+    "headline": [
+      {
+        "metric": "gross_margin_pct",
+        "display_name": "Gross Margin %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "Gross Profit / NULLIF(Net Sales, 0)",
+        "current_value": 0.2595254849959914,
+        "prior_value": 0.25606007105255635,
+        "delta": 0.003465413943435025,
+        "delta_pct": 0.013533597523386412,
+        "current_display": "26.0%",
+        "prior_display": "25.6%",
+        "change_display": "+0.3 pts",
+        "is_anomaly": false,
+        "modified_z": 1.1868436592134546
+      },
+      {
+        "metric": "ebitda_margin_pct",
+        "display_name": "EBITDA Margin %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "monthly",
+        "period_start": "2025-12-01",
+        "period_end": "2025-12-31",
+        "formula": "EBITDA / NULLIF(Revenue, 0)",
+        "current_value": 0.11397160263869749,
+        "prior_value": 0.07916284737395313,
+        "delta": 0.03480875526474436,
+        "delta_pct": 0.439710753458793,
+        "current_display": "11.4%",
+        "prior_display": "7.9%",
+        "change_display": "+3.5 pts",
+        "is_anomaly": false,
+        "modified_z": 3.4839172328252377
+      },
+      {
+        "metric": "operating_expenses",
+        "display_name": "Operating Expenses",
+        "format": "currency_eur",
+        "direction": "lower_is_better",
+        "cadence": "monthly",
+        "period_start": "2025-12-01",
+        "period_end": "2025-12-31",
+        "formula": "SUM(amount_eur) WHERE account_type = 'OPEX'",
+        "current_value": 150989.15000000014,
+        "prior_value": 150957.70000000013,
+        "delta": 31.45000000001164,
+        "delta_pct": 0.00020833650751178387,
+        "current_display": "\u20ac150,989",
+        "prior_display": "\u20ac150,958",
+        "change_display": "+0.0%",
+        "is_anomaly": true,
+        "modified_z": 366.2753140382832
+      },
+      {
+        "metric": "sell_through_pct",
+        "display_name": "Sell-Through %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "Units Sold / NULLIF(Units Sold + On-Hand Units, 0)",
+        "current_value": 0.29338224841282234,
+        "prior_value": 0.28467465389408503,
+        "delta": 0.008707594518737316,
+        "delta_pct": 0.0305878812870254,
+        "current_display": "29.3%",
+        "prior_display": "28.5%",
+        "change_display": "+0.9 pts",
+        "is_anomaly": false,
+        "modified_z": 1.3036816879827604
+      },
+      {
+        "metric": "units_sold",
+        "display_name": "Units Sold",
+        "format": "count",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "SUM(sold_quantity)",
+        "current_value": 74275,
+        "prior_value": 71977,
+        "delta": 2298,
+        "delta_pct": 0.03192686552648763,
+        "current_display": "74,275",
+        "prior_display": "71,977",
+        "change_display": "+3.2%",
+        "is_anomaly": false,
+        "modified_z": 3.2376585418776216
+      }
+    ],
+    "decomposition": {
+      "metric": "units_sold",
+      "dimension_label": "store format",
+      "period_start": "2025-12-22",
+      "period_end": "2025-12-28",
+      "total_current": 74275,
+      "total_prior": 71977,
+      "total_delta": 2298,
+      "contributions": [
+        {
+          "group": "hyper",
+          "current": 15281,
+          "prior": 14021,
+          "delta": 1260,
+          "share_of_total_delta": 0.5483028720626631
+        },
+        {
+          "group": "market",
+          "current": 31958,
+          "prior": 31413,
+          "delta": 545,
+          "share_of_total_delta": 0.23716275021758051
+        },
+        {
+          "group": "Not Applicable",
+          "current": 11640,
+          "prior": 11129,
+          "delta": 511,
+          "share_of_total_delta": 0.22236727589208008
+        },
+        {
+          "group": "express",
+          "current": 15396,
+          "prior": 15414,
+          "delta": -18,
+          "share_of_total_delta": -0.007832898172323759
+        }
+      ]
+    },
+    "top_movers": [
+      {
+        "metric": "ebitda_margin_pct",
+        "display_name": "EBITDA Margin %",
+        "kind": "opportunity",
+        "delta": 0.03480875526474436,
+        "delta_pct": 0.439710753458793,
+        "is_anomaly": false
+      },
+      {
+        "metric": "operating_expenses",
+        "display_name": "Operating Expenses",
+        "kind": "risk",
+        "delta": 31.45000000001164,
+        "delta_pct": 0.00020833650751178387,
+        "is_anomaly": true
+      },
+      {
+        "metric": "sell_through_pct",
+        "display_name": "Sell-Through %",
+        "kind": "opportunity",
+        "delta": 0.008707594518737316,
+        "delta_pct": 0.0305878812870254,
+        "is_anomaly": false
+      },
+      {
+        "metric": "gross_margin_pct",
+        "display_name": "Gross Margin %",
+        "kind": "opportunity",
+        "delta": 0.003465413943435025,
+        "delta_pct": 0.013533597523386412,
+        "is_anomaly": false
+      },
+      {
+        "metric": "units_sold",
+        "display_name": "Units Sold",
+        "kind": "opportunity",
+        "delta": 2298,
+        "delta_pct": 0.03192686552648763,
+        "is_anomaly": false
+      }
+    ],
+    "narrative": {
+      "lead": "EBITDA Margin % rose +3.5 pts to 11.4% in December 2025.",
+      "bullets": [
+        "Operating Expenses rose +0.0% to \u20ac150,989 in December 2025. That is outside its normal range for the trailing period.",
+        "Sell-Through % rose +0.9 pts to 29.3% in the week of Dec 22-Dec 28.",
+        "Gross Margin % rose +0.3 pts to 26.0% in the week of Dec 22-Dec 28."
+      ],
+      "decomposition_note": "By store format, hyper gained 1,260 -- 55% of the total +2,298 move.",
+      "engine": "template"
+    },
+    "scenario_label": "COO -- week of 2025-12-22 to 2025-12-28 (1 anomalies flagged)"
+  },
+  {
+    "role_code": "COO",
+    "role_title": "Chief Operating Officer",
+    "remit": "Store and channel operating efficiency: margin, cost and throughput.",
+    "as_of_date": "2025-12-17",
+    "week_start": "2025-12-08",
+    "week_end": "2025-12-14",
+    "prior_week_start": "2025-12-01",
+    "prior_week_end": "2025-12-07",
+    "mode": "demo",
+    "from_scenario_library": true,
+    "headline": [
+      {
+        "metric": "gross_margin_pct",
+        "display_name": "Gross Margin %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-08",
+        "period_end": "2025-12-14",
+        "formula": "Gross Profit / NULLIF(Net Sales, 0)",
+        "current_value": 0.2546231520645922,
+        "prior_value": 0.24725118944705013,
+        "delta": 0.007371962617542055,
+        "delta_pct": 0.029815681105634442,
+        "current_display": "25.5%",
+        "prior_display": "24.7%",
+        "change_display": "+0.7 pts",
+        "is_anomaly": false,
+        "modified_z": 0.150874539261663
+      },
+      {
+        "metric": "ebitda_margin_pct",
+        "display_name": "EBITDA Margin %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "monthly",
+        "period_start": "2025-11-01",
+        "period_end": "2025-11-30",
+        "formula": "EBITDA / NULLIF(Revenue, 0)",
+        "current_value": 0.07916284737395313,
+        "prior_value": 0.06879715869478915,
+        "delta": 0.010365688679163973,
+        "delta_pct": 0.15067030202730003,
+        "current_display": "7.9%",
+        "prior_display": "6.9%",
+        "change_display": "+1.0 pts",
+        "is_anomaly": false,
+        "modified_z": 1.3221059409894387
+      },
+      {
+        "metric": "operating_expenses",
+        "display_name": "Operating Expenses",
+        "format": "currency_eur",
+        "direction": "lower_is_better",
+        "cadence": "monthly",
+        "period_start": "2025-11-01",
+        "period_end": "2025-11-30",
+        "formula": "SUM(amount_eur) WHERE account_type = 'OPEX'",
+        "current_value": 150957.70000000013,
+        "prior_value": 143600.62000000014,
+        "delta": 7357.079999999987,
+        "delta_pct": 0.051232926431654544,
+        "current_display": "\u20ac150,958",
+        "prior_display": "\u20ac143,601",
+        "change_display": "+5.1%",
+        "is_anomaly": true,
+        "modified_z": 364.7161060265251
+      },
+      {
+        "metric": "sell_through_pct",
+        "display_name": "Sell-Through %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-08",
+        "period_end": "2025-12-14",
+        "formula": "Units Sold / NULLIF(Units Sold + On-Hand Units, 0)",
+        "current_value": 0.29450868519557233,
+        "prior_value": 0.2960292003203197,
+        "delta": -0.0015205151247473792,
+        "delta_pct": -0.005136368720052275,
+        "current_display": "29.5%",
+        "prior_display": "29.6%",
+        "change_display": "-0.2 pts",
+        "is_anomaly": true,
+        "modified_z": 4.741669341644541
+      },
+      {
+        "metric": "units_sold",
+        "display_name": "Units Sold",
+        "format": "count",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-08",
+        "period_end": "2025-12-14",
+        "formula": "SUM(sold_quantity)",
+        "current_value": 74763,
+        "prior_value": 74000,
+        "delta": 763,
+        "delta_pct": 0.010310810810810811,
+        "current_display": "74,763",
+        "prior_display": "74,000",
+        "change_display": "+1.0%",
+        "is_anomaly": true,
+        "modified_z": 6.597922012415934
+      }
+    ],
+    "decomposition": {
+      "metric": "units_sold",
+      "dimension_label": "store format",
+      "period_start": "2025-12-08",
+      "period_end": "2025-12-14",
+      "total_current": 74763,
+      "total_prior": 74000,
+      "total_delta": 763,
+      "contributions": [
+        {
+          "group": "market",
+          "current": 33341,
+          "prior": 32059,
+          "delta": 1282,
+          "share_of_total_delta": 1.6802096985583224
+        },
+        {
+          "group": "Not Applicable",
+          "current": 12067,
+          "prior": 11130,
+          "delta": 937,
+          "share_of_total_delta": 1.2280471821756225
+        },
+        {
+          "group": "hyper",
+          "current": 14401,
+          "prior": 15210,
+          "delta": -809,
+          "share_of_total_delta": -1.0602883355176933
+        },
+        {
+          "group": "express",
+          "current": 14954,
+          "prior": 15601,
+          "delta": -647,
+          "share_of_total_delta": -0.8479685452162516
+        }
+      ]
+    },
+    "top_movers": [
+      {
+        "metric": "operating_expenses",
+        "display_name": "Operating Expenses",
+        "kind": "risk",
+        "delta": 7357.079999999987,
+        "delta_pct": 0.051232926431654544,
+        "is_anomaly": true
+      },
+      {
+        "metric": "sell_through_pct",
+        "display_name": "Sell-Through %",
+        "kind": "risk",
+        "delta": -0.0015205151247473792,
+        "delta_pct": -0.005136368720052275,
+        "is_anomaly": true
+      },
+      {
+        "metric": "units_sold",
+        "display_name": "Units Sold",
+        "kind": "opportunity",
+        "delta": 763,
+        "delta_pct": 0.010310810810810811,
+        "is_anomaly": true
+      },
+      {
+        "metric": "ebitda_margin_pct",
+        "display_name": "EBITDA Margin %",
+        "kind": "opportunity",
+        "delta": 0.010365688679163973,
+        "delta_pct": 0.15067030202730003,
+        "is_anomaly": false
+      },
+      {
+        "metric": "gross_margin_pct",
+        "display_name": "Gross Margin %",
+        "kind": "opportunity",
+        "delta": 0.007371962617542055,
+        "delta_pct": 0.029815681105634442,
+        "is_anomaly": false
+      }
+    ],
+    "narrative": {
+      "lead": "Operating Expenses rose +5.1% to \u20ac150,958 in November 2025. That is outside its normal range for the trailing period.",
+      "bullets": [
+        "Sell-Through % fell -0.2 pts to 29.5% in the week of Dec 08-Dec 14. That is outside its normal range for the trailing period.",
+        "Units Sold rose +1.0% to 74,763 in the week of Dec 08-Dec 14. That is outside its normal range for the trailing period.",
+        "EBITDA Margin % rose +1.0 pts to 7.9% in November 2025."
+      ],
+      "decomposition_note": "By store format, market gained 1,282 -- 168% of the total +763 move.",
+      "engine": "template"
+    },
+    "scenario_label": "COO -- week of 2025-12-08 to 2025-12-14 (3 anomalies flagged)"
+  },
+  {
+    "role_code": "CSCO",
+    "role_title": "Chief Supply Chain Officer",
+    "remit": "Stock availability and inventory health across the network.",
+    "as_of_date": "2025-12-31",
+    "week_start": "2025-12-22",
+    "week_end": "2025-12-28",
+    "prior_week_start": "2025-12-15",
+    "prior_week_end": "2025-12-21",
+    "mode": "demo",
+    "from_scenario_library": true,
+    "headline": [
+      {
+        "metric": "inventory_turnover",
+        "display_name": "Inventory Turnover",
+        "format": "ratio",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "Cost of Goods Sold / NULLIF(Average Inventory Value, 0)",
+        "current_value": 23.43766716614183,
+        "prior_value": 22.39874027637418,
+        "delta": 1.038926889767648,
+        "delta_pct": 0.04638327320860499,
+        "current_display": "23.4x",
+        "prior_display": "22.4x",
+        "change_display": "+4.6%",
+        "is_anomaly": false,
+        "modified_z": 1.4983521221350808
+      },
+      {
+        "metric": "days_of_inventory",
+        "display_name": "Days of Inventory",
+        "format": "days",
+        "direction": "lower_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "365 / NULLIF(Inventory Turnover, 0)",
+        "current_value": 15.573222258539486,
+        "prior_value": 16.295559281295652,
+        "delta": -0.7223370227561663,
+        "delta_pct": -0.0443272311362322,
+        "current_display": "16 days",
+        "prior_display": "16 days",
+        "change_display": "-4.4%",
+        "is_anomaly": false,
+        "modified_z": -1.377929995433845
+      },
+      {
+        "metric": "stockout_rate_pct",
+        "display_name": "Stockout Rate %",
+        "format": "percent",
+        "direction": "lower_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "SKU-location-days with on_hand_quantity = 0 / total SKU-location-days",
+        "current_value": 0.2928399874691079,
+        "prior_value": 0.28873351624037524,
+        "delta": 0.004106471228732644,
+        "delta_pct": 0.014222357287104631,
+        "current_display": "29.3%",
+        "prior_display": "28.9%",
+        "change_display": "+0.4 pts",
+        "is_anomaly": false,
+        "modified_z": 1.1588831875621002
+      },
+      {
+        "metric": "in_stock_rate_pct",
+        "display_name": "In-Stock Rate %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "1 - Stockout Rate",
+        "current_value": 0.7071600125308921,
+        "prior_value": 0.7112664837596248,
+        "delta": -0.004106471228732644,
+        "delta_pct": -0.005773463705229842,
+        "current_display": "70.7%",
+        "prior_display": "71.1%",
+        "change_display": "-0.4 pts",
+        "is_anomaly": false,
+        "modified_z": -1.1588831875621097
+      },
+      {
+        "metric": "inventory_value",
+        "display_name": "Inventory Value",
+        "format": "currency_eur",
+        "direction": "neutral",
+        "cadence": "weekly",
+        "period_start": "2025-12-22",
+        "period_end": "2025-12-28",
+        "formula": "SUM(on_hand_quantity * standard_cost) at snapshot",
+        "current_value": 409139.05000000115,
+        "prior_value": 418216.450000001,
+        "delta": -9077.399999999849,
+        "delta_pct": -0.021705028580295747,
+        "current_display": "\u20ac409,139",
+        "prior_display": "\u20ac418,216",
+        "change_display": "-2.2%",
+        "is_anomaly": false,
+        "modified_z": 1.1599316868955962
+      }
+    ],
+    "decomposition": {
+      "metric": "inventory_value",
+      "dimension_label": "category",
+      "period_start": "2025-12-22",
+      "period_end": "2025-12-28",
+      "total_current": 409139.04999999976,
+      "total_prior": 418216.44999999955,
+      "total_delta": -9077.39999999979,
+      "contributions": [
+        {
+          "group": "Baby",
+          "current": 29047.139999999974,
+          "prior": 33908.26999999996,
+          "delta": -4861.1299999999865,
+          "share_of_total_delta": 0.5355200828431157
+        },
+        {
+          "group": "Household",
+          "current": 31591.74999999992,
+          "prior": 34739.53999999998,
+          "delta": -3147.790000000059,
+          "share_of_total_delta": 0.3467722034944072
+        },
+        {
+          "group": "Bakery",
+          "current": 33413.73999999998,
+          "prior": 36411.26000000008,
+          "delta": -2997.5200000000987,
+          "share_of_total_delta": 0.3302179038050728
+        },
+        {
+          "group": "Dairy",
+          "current": 36505.909999999945,
+          "prior": 33511.529999999926,
+          "delta": 2994.380000000019,
+          "share_of_total_delta": -0.3298719897768181
+        },
+        {
+          "group": "General Merchandise",
+          "current": 32942.10000000004,
+          "prior": 35572.20999999996,
+          "delta": -2630.1099999999205,
+          "share_of_total_delta": 0.28974265758917545
+        },
+        {
+          "group": "Health & Beauty",
+          "current": 35555.75999999992,
+          "prior": 33208.96999999991,
+          "delta": 2346.7900000000154,
+          "share_of_total_delta": -0.2585310771806982
+        },
+        {
+          "group": "Fresh Food",
+          "current": 36175.18999999999,
+          "prior": 37562.17,
+          "delta": -1386.9800000000105,
+          "share_of_total_delta": 0.15279485315178823
+        },
+        {
+          "group": "Home & Living",
+          "current": 33206.38999999998,
+          "prior": 34536.22999999994,
+          "delta": -1329.8399999999601,
+          "share_of_total_delta": 0.14650009914733192
+        },
+        {
+          "group": "Beverages",
+          "current": 32814.999999999985,
+          "prior": 31844.259999999973,
+          "delta": 970.7400000000125,
+          "share_of_total_delta": -0.10694031330557592
+        },
+        {
+          "group": "Frozen",
+          "current": 34817.48000000009,
+          "prior": 33851.64999999992,
+          "delta": 965.8300000001691,
+          "share_of_total_delta": -0.1063994095225716
+        },
+        {
+          "group": "Pet",
+          "current": 33972.37999999995,
+          "prior": 34109.45999999997,
+          "delta": -137.08000000002357,
+          "share_of_total_delta": 0.015101240443301687
+        },
+        {
+          "group": "Grocery",
+          "current": 39096.20999999998,
+          "prior": 38960.89999999992,
+          "delta": 135.31000000005588,
+          "share_of_total_delta": -0.014906250688529646
+        }
+      ]
+    },
+    "top_movers": [
+      {
+        "metric": "inventory_turnover",
+        "display_name": "Inventory Turnover",
+        "kind": "opportunity",
+        "delta": 1.038926889767648,
+        "delta_pct": 0.04638327320860499,
+        "is_anomaly": false
+      },
+      {
+        "metric": "days_of_inventory",
+        "display_name": "Days of Inventory",
+        "kind": "opportunity",
+        "delta": -0.7223370227561663,
+        "delta_pct": -0.0443272311362322,
+        "is_anomaly": false
+      },
+      {
+        "metric": "stockout_rate_pct",
+        "display_name": "Stockout Rate %",
+        "kind": "risk",
+        "delta": 0.004106471228732644,
+        "delta_pct": 0.014222357287104631,
+        "is_anomaly": false
+      },
+      {
+        "metric": "in_stock_rate_pct",
+        "display_name": "In-Stock Rate %",
+        "kind": "risk",
+        "delta": -0.004106471228732644,
+        "delta_pct": -0.005773463705229842,
+        "is_anomaly": false
+      },
+      {
+        "metric": "inventory_value",
+        "display_name": "Inventory Value",
+        "kind": "watch",
+        "delta": -9077.399999999849,
+        "delta_pct": -0.021705028580295747,
+        "is_anomaly": false
+      }
+    ],
+    "narrative": {
+      "lead": "Inventory Turnover rose +4.6% to 23.4x in the week of Dec 22-Dec 28.",
+      "bullets": [
+        "Days of Inventory fell -4.4% to 16 days in the week of Dec 22-Dec 28.",
+        "Stockout Rate % rose +0.4 pts to 29.3% in the week of Dec 22-Dec 28.",
+        "In-Stock Rate % fell -0.4 pts to 70.7% in the week of Dec 22-Dec 28."
+      ],
+      "decomposition_note": "By category, Baby lost \u20ac4,861 -- 54% of the total -\u20ac9,077 move.",
+      "engine": "template"
+    },
+    "scenario_label": "CSCO -- week of 2025-12-22 to 2025-12-28 (0 anomalies flagged)"
+  },
+  {
+    "role_code": "CSCO",
+    "role_title": "Chief Supply Chain Officer",
+    "remit": "Stock availability and inventory health across the network.",
+    "as_of_date": "2025-11-05",
+    "week_start": "2025-10-27",
+    "week_end": "2025-11-02",
+    "prior_week_start": "2025-10-20",
+    "prior_week_end": "2025-10-26",
+    "mode": "demo",
+    "from_scenario_library": true,
+    "headline": [
+      {
+        "metric": "inventory_turnover",
+        "display_name": "Inventory Turnover",
+        "format": "ratio",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-10-27",
+        "period_end": "2025-11-02",
+        "formula": "Cost of Goods Sold / NULLIF(Average Inventory Value, 0)",
+        "current_value": 57.78845941547422,
+        "prior_value": 21.46152538947376,
+        "delta": 36.32693402600046,
+        "delta_pct": 1.69265387090415,
+        "current_display": "57.8x",
+        "prior_display": "21.5x",
+        "change_display": "+169.3%",
+        "is_anomaly": true,
+        "modified_z": 57.15535526941227
+      },
+      {
+        "metric": "days_of_inventory",
+        "display_name": "Days of Inventory",
+        "format": "days",
+        "direction": "lower_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-10-27",
+        "period_end": "2025-11-02",
+        "formula": "365 / NULLIF(Inventory Turnover, 0)",
+        "current_value": 6.3161399990923215,
+        "prior_value": 17.007178817728477,
+        "delta": -10.691038818636155,
+        "delta_pct": -0.6286191809479709,
+        "current_display": "6 days",
+        "prior_display": "17 days",
+        "change_display": "-62.9%",
+        "is_anomaly": true,
+        "modified_z": -19.292411253927078
+      },
+      {
+        "metric": "stockout_rate_pct",
+        "display_name": "Stockout Rate %",
+        "format": "percent",
+        "direction": "lower_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-10-27",
+        "period_end": "2025-11-02",
+        "formula": "SKU-location-days with on_hand_quantity = 0 / total SKU-location-days",
+        "current_value": 0.2924415832141154,
+        "prior_value": 0.28380607243245753,
+        "delta": 0.008635510781657862,
+        "delta_pct": 0.030427505330115907,
+        "current_display": "29.2%",
+        "prior_display": "28.4%",
+        "change_display": "+0.9 pts",
+        "is_anomaly": true,
+        "modified_z": 3.5493823992418543
+      },
+      {
+        "metric": "in_stock_rate_pct",
+        "display_name": "In-Stock Rate %",
+        "format": "percent",
+        "direction": "higher_is_better",
+        "cadence": "weekly",
+        "period_start": "2025-10-27",
+        "period_end": "2025-11-02",
+        "formula": "1 - Stockout Rate",
+        "current_value": 0.7075584167858846,
+        "prior_value": 0.7161939275675424,
+        "delta": -0.008635510781657807,
+        "delta_pct": -0.012057503490691653,
+        "current_display": "70.8%",
+        "prior_display": "71.6%",
+        "change_display": "-0.9 pts",
+        "is_anomaly": true,
+        "modified_z": -3.5493823992419467
+      },
+      {
+        "metric": "inventory_value",
+        "display_name": "Inventory Value",
+        "format": "currency_eur",
+        "direction": "neutral",
+        "cadence": "weekly",
+        "period_start": "2025-10-27",
+        "period_end": "2025-11-02",
+        "formula": "SUM(on_hand_quantity * standard_cost) at snapshot",
+        "current_value": 122675.95999999956,
+        "prior_value": 325179.6399999998,
+        "delta": -202503.68000000023,
+        "delta_pct": -0.6227440315759017,
+        "current_display": "\u20ac122,676",
+        "prior_display": "\u20ac325,180",
+        "change_display": "-62.3%",
+        "is_anomaly": true,
+        "modified_z": -7.220462022664787
+      }
+    ],
+    "decomposition": {
+      "metric": "inventory_value",
+      "dimension_label": "category",
+      "period_start": "2025-10-27",
+      "period_end": "2025-11-02",
+      "total_current": 122675.95999999999,
+      "total_prior": 325179.63999999966,
+      "total_delta": -202503.67999999967,
+      "contributions": [
+        {
+          "group": "Frozen",
+          "current": 9425.230000000001,
+          "prior": 31938.619999999923,
+          "delta": -22513.38999999992,
+          "share_of_total_delta": 0.11117521419857632
+        },
+        {
+          "group": "Grocery",
+          "current": 9488.15,
+          "prior": 28728.95000000002,
+          "delta": -19240.800000000017,
+          "share_of_total_delta": 0.09501456961177224
+        },
+        {
+          "group": "Baby",
+          "current": 8594.799999999997,
+          "prior": 27152.480000000003,
+          "delta": -18557.680000000008,
+          "share_of_total_delta": 0.0916411988167328
+        },
+        {
+          "group": "Bakery",
+          "current": 9547.489999999987,
+          "prior": 27705.04999999996,
+          "delta": -18157.559999999972,
+          "share_of_total_delta": 0.0896653334892482
+        },
+        {
+          "group": "Household",
+          "current": 9032.920000000006,
+          "prior": 26589.880000000005,
+          "delta": -17556.96,
+          "share_of_total_delta": 0.08669946146163876
+        },
+        {
+          "group": "Pet",
+          "current": 10836.669999999998,
+          "prior": 27181.779999999897,
+          "delta": -16345.109999999899,
+          "share_of_total_delta": 0.0807151257695659
+        },
+        {
+          "group": "Beverages",
+          "current": 9860.719999999985,
+          "prior": 25925.329999999987,
+          "delta": -16064.610000000002,
+          "share_of_total_delta": 0.07932996575667182
+        },
+        {
+          "group": "Health & Beauty",
+          "current": 12479.950000000013,
+          "prior": 28284.259999999995,
+          "delta": -15804.309999999981,
+          "share_of_total_delta": 0.078044557017433
+        },
+        {
+          "group": "Dairy",
+          "current": 10966.999999999995,
+          "prior": 26675.139999999927,
+          "delta": -15708.139999999932,
+          "share_of_total_delta": 0.07756965206755728
+        },
+        {
+          "group": "General Merchandise",
+          "current": 10105.900000000012,
+          "prior": 25343.559999999976,
+          "delta": -15237.659999999963,
+          "share_of_total_delta": 0.07524633626411129
+        },
+        {
+          "group": "Home & Living",
+          "current": 10521.16,
+          "prior": 24328.70999999999,
+          "delta": -13807.549999999988,
+          "share_of_total_delta": 0.06818419299836927
+        },
+        {
+          "group": "Fresh Food",
+          "current": 11815.970000000001,
+          "prior": 25325.879999999976,
+          "delta": -13509.909999999974,
+          "share_of_total_delta": 0.06671439254832305
+        }
+      ]
+    },
+    "top_movers": [
+      {
+        "metric": "inventory_turnover",
+        "display_name": "Inventory Turnover",
+        "kind": "opportunity",
+        "delta": 36.32693402600046,
+        "delta_pct": 1.69265387090415,
+        "is_anomaly": true
+      },
+      {
+        "metric": "days_of_inventory",
+        "display_name": "Days of Inventory",
+        "kind": "opportunity",
+        "delta": -10.691038818636155,
+        "delta_pct": -0.6286191809479709,
+        "is_anomaly": true
+      },
+      {
+        "metric": "inventory_value",
+        "display_name": "Inventory Value",
+        "kind": "watch",
+        "delta": -202503.68000000023,
+        "delta_pct": -0.6227440315759017,
+        "is_anomaly": true
+      },
+      {
+        "metric": "stockout_rate_pct",
+        "display_name": "Stockout Rate %",
+        "kind": "risk",
+        "delta": 0.008635510781657862,
+        "delta_pct": 0.030427505330115907,
+        "is_anomaly": true
+      },
+      {
+        "metric": "in_stock_rate_pct",
+        "display_name": "In-Stock Rate %",
+        "kind": "risk",
+        "delta": -0.008635510781657807,
+        "delta_pct": -0.012057503490691653,
+        "is_anomaly": true
+      }
+    ],
+    "narrative": {
+      "lead": "Inventory Turnover rose +169.3% to 57.8x in the week of Oct 27-Nov 02. That is outside its normal range for the trailing period.",
+      "bullets": [
+        "Days of Inventory fell -62.9% to 6 days in the week of Oct 27-Nov 02. That is outside its normal range for the trailing period.",
+        "Inventory Value fell -62.3% to \u20ac122,676 in the week of Oct 27-Nov 02. That is outside its normal range for the trailing period.",
+        "Stockout Rate % rose +0.9 pts to 29.2% in the week of Oct 27-Nov 02. That is outside its normal range for the trailing period."
+      ],
+      "decomposition_note": "By category, Frozen lost \u20ac22,513 -- 11% of the total -\u20ac202,504 move.",
+      "engine": "template"
+    },
+    "scenario_label": "CSCO -- week of 2025-10-27 to 2025-11-02 (5 anomalies flagged)"
+  }
+]

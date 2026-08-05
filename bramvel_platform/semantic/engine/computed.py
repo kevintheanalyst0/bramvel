@@ -543,7 +543,16 @@ def ebitda(con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
 def ebitda_margin_pct(
     con: duckdb.DuckDBPyConnection, request: QueryRequest, registry: dict
 ) -> list[dict]:
-    """EBITDA / NULLIF(Revenue, 0)."""
+    """EBITDA / NULLIF(Revenue, 0).
+
+    `ebitda_value` is `None` for any period that captures no OPEX posting --
+    `fact_gl_entry` posts OPEX exactly once per calendar month, on the last
+    day (verified against the built `dev` warehouse: 12 distinct OPEX
+    posting dates in 2025, one per month), so any period not spanning a
+    month-end returns `NULL` from `ebitda()`'s own SQL. Guarded explicitly
+    here rather than left to raise `TypeError` on `None / revenue` -- found
+    while building EATP-023, which queries this metric at a weekly grain.
+    """
     ebitda_value = ebitda(con, request, registry)[0]["ebitda"]
     start_key = _date_key(_parse(request.period_start))
     end_key = _date_key(_parse(request.period_end))
@@ -551,7 +560,9 @@ def ebitda_margin_pct(
         con,
         f"SELECT SUM(net_sales_amount_eur) AS revenue FROM core.fact_sales_line WHERE date_key BETWEEN {start_key} AND {end_key}",
     )[0]["revenue"]
-    return [{"ebitda_margin_pct": (ebitda_value / revenue) if revenue else None}]
+    if ebitda_value is None or not revenue:
+        return [{"ebitda_margin_pct": None}]
+    return [{"ebitda_margin_pct": ebitda_value / revenue}]
 
 
 def days_payable_outstanding(
@@ -559,6 +570,21 @@ def days_payable_outstanding(
 ) -> list[dict]:
     """Accounts Payable / NULLIF(Cost of Goods Sold, 0) * 365. Accounts
     Payable = open (unpaid) invoice_amount_eur as of the period end.
+
+    The catalog formula's `* 365` assumes `Cost of Goods Sold` is an annual
+    figure -- true only when `request.period_start`/`period_end` happen to
+    span exactly 365 days, the same assumption `inventory_turnover` above
+    makes explicit by scaling its own COGS term to 365 days before dividing
+    ("Annualise by scaling to 365 days", kpi-catalog.md). This function
+    skipped that scaling, so every caller querying a period other than a
+    full year got a silently wrong multiple: a period's raw (non-annualised)
+    COGS divided AP by a fraction of the true annual figure, then multiplied
+    by 365 anyway. Every existing caller (EATP-011/014) only ever queries a
+    full fiscal year, where the missing scaling factor is 1 and the bug is
+    invisible -- found while building EATP-023, which queries this metric at
+    a monthly grain: FY2025 correctly returns ~136 days, December 2025 alone
+    returned ~1,198 days (an ~8.8x inflation) before this fix, using the
+    same annualisation `inventory_turnover` already applies.
     """
     end_key = _date_key(_parse(request.period_end))
     start_key = _date_key(_parse(request.period_start))
@@ -573,4 +599,8 @@ def days_payable_outstanding(
         WHERE date_key BETWEEN {start_key} AND {end_key}
     """
     cogs = _rows(con, cogs_sql)[0]["cogs"]
-    return [{"days_payable_outstanding": (ap / cogs * 365) if cogs else None}]
+    if not cogs:
+        return [{"days_payable_outstanding": None}]
+    period_days = (_parse(request.period_end) - _parse(request.period_start)).days + 1
+    cogs_annualised = cogs * (365 / period_days)
+    return [{"days_payable_outstanding": ap / cogs_annualised * 365}]
