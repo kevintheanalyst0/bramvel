@@ -156,8 +156,12 @@ STORE_FORMAT_VALUES: dict[str, str] = {
 }
 
 CHANNEL_VALUES: dict[str, str] = {
-    "store": "Store",
-    "tienda": "Store",
+    # Deliberately no bare "store" / "tienda" entry: both are substrings of
+    # "store format" / "formato de tienda" (a dimension phrase, not a
+    # channel value), so a bare entry falsely injected a Store-channel
+    # filter on any question naming a store format. "in store" / "en
+    # tienda" are unambiguous and don't collide with that phrase. Found
+    # while building EATP-022's multi-turn conversations.
     "in store": "Store",
     "en tienda": "Store",
     "web": "Web",
