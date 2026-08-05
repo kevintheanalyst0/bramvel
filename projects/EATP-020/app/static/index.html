@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Bramvel — Pricing Optimization</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="/design/tokens.css" />
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--font-family);
+    background: var(--bg-page);
+    color: var(--text-primary);
+  }
+  .shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: var(--sidebar-width);
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-divider);
+    padding: 24px 16px;
+    flex-shrink: 0;
+  }
+  .brand { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .brand-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 28px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: var(--radius-control);
+    font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    margin-bottom: 2px;
+  }
+  .nav-item .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--hue-green); flex-shrink: 0; }
+  .nav-item.active { background: var(--accent-tint); color: var(--accent); font-weight: 500; }
+  .main { flex: 1; padding: 28px 36px; max-width: 1320px; }
+  .header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .title-block { display: flex; gap: 14px; }
+  .icon-badge {
+    width: 38px; height: 38px; border-radius: 10px; background: var(--hue-blue);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+  }
+  .icon-badge svg { width: 20px; height: 20px; }
+  .title-block h1 { font-size: 23px; font-weight: 600; margin: 0 0 6px 0; }
+  .pill {
+    display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 500; background: var(--status-progress-bg); color: var(--status-progress-text);
+  }
+  .desc { font-size: 13px; color: var(--text-secondary); margin: 6px 0 0 0; max-width: 760px; }
+  .meta { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+  .controls { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+  select {
+    font-family: var(--font-family); font-size: 13px; color: var(--text-primary);
+    background: var(--bg-card); border: 1px solid var(--border-divider); border-radius: var(--radius-control);
+    padding: 7px 10px;
+  }
+  .tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--border-divider); margin-bottom: 22px; }
+  .tab {
+    padding: 10px 2px; font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    border-bottom: 2px solid transparent; user-select: none;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gap-grid); margin-bottom: 22px; }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card); padding: var(--pad-card);
+  }
+  .kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 8px; }
+  .kpi-value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .kpi-note { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .card-title { font-size: 13px; font-weight: 600; margin: 0 0 14px 0; }
+  .card-note { font-size: 11px; color: var(--text-muted); margin: -8px 0 14px 0; }
+  .chart { width: 100%; height: 320px; }
+  .chart.big { height: 400px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
+  table.seg-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.seg-table th { text-align: left; font-weight: 600; color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .02em; padding: 8px 10px; border-bottom: 1px solid var(--border-divider); }
+  table.seg-table td { padding: 9px 10px; border-bottom: 1px solid var(--border-divider); vertical-align: top; }
+  table.seg-table tr:last-child td { border-bottom: none; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .flag-pill { display: inline-block; padding: 1px 8px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 500; }
+  .flag-bad { background: color-mix(in srgb, var(--negative) 12%, white); color: var(--negative); }
+  .flag-ok { background: var(--status-done-bg); color: var(--status-done-text); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="sidebar">
+    <div class="brand">Bramvel Retail Group</div>
+    <div class="brand-sub">Enterprise Analytics Platform</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-blue)"></span>Sales Forecasting</div>
+    <div class="nav-item active"><span class="dot"></span>Pricing Optimization</div>
+  </div>
+  <div class="main">
+    <div class="header-row">
+      <div class="title-block">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Pricing Optimization <span class="pill">In progress</span></h1>
+          <p class="desc">Price elasticity by category and key SKU, promotional effectiveness net of pull-forward, cannibalisation between substitute products, and margin-impact simulation — EATP-020.</p>
+          <p class="meta" id="meta-row">Loading…</p>
+        </div>
+      </div>
+      <div class="controls">
+        <select id="category-select"></select>
+      </div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" data-page="elasticity">Elasticity</div>
+      <div class="tab" data-page="promotion">Promotional Effectiveness</div>
+      <div class="tab" data-page="cannibalization">Cannibalisation</div>
+    </div>
+
+    <!-- Elasticity -->
+    <div class="page active" id="page-elasticity">
+      <div class="kpi-row" id="elasticity-kpi-row"></div>
+      <div class="card" style="margin-bottom: var(--gap-grid);">
+        <p class="card-title">Elasticity curve — demand response to a simulated price change</p>
+        <p class="card-note" id="curve-note">Constant-elasticity demand response applied to the category's 2025 price, quantity and unit cost. The marked point is the margin-maximising step within the simulated range.</p>
+        <div id="elasticity-chart" class="chart big"></div>
+      </div>
+      <div class="card">
+        <p class="card-title">Price elasticity by category</p>
+        <p class="card-note">Log-log OLS, daily grain, 2021-2025 (1,826 days/category). 95% CI from HC1 robust standard errors.</p>
+        <div id="category-table"></div>
+      </div>
+    </div>
+
+    <!-- Promotion -->
+    <div class="page" id="page-promotion">
+      <div class="card" style="margin-bottom: var(--gap-grid);">
+        <p class="card-title">Promotional uplift — estimated vs. generator-documented</p>
+        <p class="card-note">Line-level mean quantity, promotional vs. non-promotional, by category. Documented = the platform's own calibration reference, not an input to this estimate.</p>
+        <div id="lift-chart" class="chart big"></div>
+      </div>
+      <div class="card">
+        <p class="card-title">Promotional net margin, per category</p>
+        <p class="card-note">Incremental margin from extra units, minus the margin given up on units that would have sold anyway, minus the pull-forward cost when statistically significant.</p>
+        <div id="scoring-table"></div>
+      </div>
+    </div>
+
+    <!-- Cannibalization -->
+    <div class="page" id="page-cannibalization">
+      <div class="card">
+        <p class="card-title">Cannibalisation between substitute products</p>
+        <p class="card-note">Each pair is the top-2-by-revenue products within one dim_product subcategory — the finest substitute proxy this warehouse's schema supports. Cross effect = product A's promotional share effect on product B's demand, net of B's own promotional share and seasonality.</p>
+        <div id="cannibalization-table"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script type="module">
+import { buildLineChart, buildBarChart } from '/design/static/charts.js';
+
+const fmtInt = (v) => v == null ? '—' : Math.round(v).toLocaleString('en-US');
+const fmtEur = (v) => v == null ? '—' : '€' + Math.round(v).toLocaleString('en-US');
+const fmtEur1 = (v) => v == null ? '—' : '€' + (+v).toFixed(2);
+const fmtNum2 = (v) => v == null ? '—' : (+v).toFixed(2);
+const fmtPct1 = (v) => v == null ? '—' : (v * 100).toFixed(1) + '%';
+const fmtSig = (p) => p == null ? '—' : (p < 0.05 ? 'significant (p=' + p.toFixed(3) + ')' : 'not significant (p=' + p.toFixed(2) + ')');
+
+const _charts = [];
+let _categoryOptions = [];
+let _selectedCategory = null;
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-' + tab.dataset.page).classList.add('active');
+    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+  });
+});
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url} -> ${r.status}`);
+  return r.json();
+}
+
+async function renderMeta() {
+  const d = await getJSON('/api/meta');
+  const s = d.summary || {};
+  document.getElementById('meta-row').textContent =
+    `Data profile: ${d.profile} · History: ${d.history_start} to ${d.history_end} · ${fmtInt(s.n_categories)} categories · ${fmtInt(s.n_key_skus)} key SKUs · Owner: EATP-020 Pricing Optimization`;
+
+  const kpis = [
+    { label: 'Categories With Negative Elasticity', value: `${fmtInt(s.n_negative_categories)} / ${fmtInt(s.n_categories)}` },
+    { label: 'Key SKUs Estimated', value: fmtInt(s.n_key_skus) },
+    { label: 'Substitute Pairs Tested', value: fmtInt(s.n_substitute_pairs) },
+    { label: 'Underperforming Categories', value: `${fmtInt(s.n_underperforming_categories)} / ${fmtInt(s.n_categories)}`, note: 'Net promotional margin < €0' },
+    { label: 'Margin Opportunity (dev scale)', value: fmtEur(s.total_margin_opportunity_eur), note: 'Sum of each category’s optimal-step upside' },
+  ];
+  document.getElementById('elasticity-kpi-row').innerHTML = kpis.map(k => `
+    <div class="card">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      ${k.note ? `<div class="kpi-note">${k.note}</div>` : ''}
+    </div>`).join('');
+  return d;
+}
+
+function categoryTableHTML(rows) {
+  return `<table class="seg-table"><thead><tr>
+    <th>Category</th><th class="num">Elasticity (β)</th><th class="num">95% CI</th><th class="num">p-value</th><th class="num">R²</th><th>Status</th>
+  </tr></thead><tbody>
+    ${rows.map(r => `<tr>
+      <td>${r.category}</td>
+      <td class="num">${fmtNum2(r.beta_price)}</td>
+      <td class="num">[${fmtNum2(r.ci_low)}, ${fmtNum2(r.ci_high)}]</td>
+      <td class="num">${fmtNum2(r.p_value)}</td>
+      <td class="num">${fmtNum2(r.r_squared)}</td>
+      <td>${r.is_plausible
+        ? '<span class="flag-pill flag-ok">Negative</span>'
+        : '<span class="flag-pill flag-bad">Positive (n.s.)</span>'}</td>
+    </tr>`).join('')}
+  </tbody></table>`;
+}
+
+async function populateCategorySelect() {
+  const d = await getJSON('/api/elasticity/categories');
+  _categoryOptions = d.rows;
+  document.getElementById('category-table').innerHTML = categoryTableHTML(d.rows);
+
+  const negativeFirst = [...d.rows].sort((a, b) => a.beta_price - b.beta_price);
+  const sel = document.getElementById('category-select');
+  sel.innerHTML = negativeFirst.map(r => `<option value="${r.category}">${r.category}</option>`).join('');
+  _selectedCategory = negativeFirst[0]?.category ?? null;
+  sel.addEventListener('change', async () => {
+    _selectedCategory = sel.value;
+    await renderElasticityChart();
+  });
+}
+
+async function renderElasticityChart() {
+  if (!_selectedCategory) return;
+  const d = await getJSON(`/api/margin-curve?category=${encodeURIComponent(_selectedCategory)}`);
+  const noteEl = document.getElementById('curve-note');
+  if (!d.available) {
+    noteEl.textContent = `${_selectedCategory}'s point-estimate elasticity is not negative, so no margin-maximising price exists under this model (revenue would rise without bound as price rises) — no curve to show.`;
+    document.getElementById('elasticity-chart').innerHTML = '';
+    return;
+  }
+  const rows = d.rows;
+  const optimalIdx = rows.findIndex(r => r.is_optimal);
+  const optimal = rows[optimalIdx];
+  noteEl.textContent = `${_selectedCategory}: current price €${optimal ? rows.find(r => r.price_change_pct === 0)?.price_eur.toFixed(2) : '—'} → optimal simulated step ${optimal?.price_change_pct > 0 ? '+' : ''}${optimal?.price_change_pct}% (€${optimal?.price_eur.toFixed(2)}), margin opportunity ${fmtEur(optimal?.margin_change_eur)}/year at dev scale. The curve hugging the edge of the simulated range reflects a near-zero, statistically insignificant elasticity — see the Method section in README.md.`;
+
+  const optimalMarker = rows.map((r, i) => i === optimalIdx ? r.quantity : null);
+  const chart = buildLineChart('elasticity-chart', {
+    categories: rows.map(r => (r.price_change_pct > 0 ? '+' : '') + r.price_change_pct + '%'),
+    series: [
+      { name: 'Demand (units/year)', data: rows.map(r => Math.round(r.quantity)), area: true },
+      { name: 'Optimal point', data: optimalMarker, showSymbol: true, dashed: true },
+    ],
+    tooltipFormatter: (params) => {
+      const idx = params[0]?.dataIndex;
+      if (idx == null) return '';
+      const row = rows[idx];
+      return `Price change: ${row.price_change_pct > 0 ? '+' : ''}${row.price_change_pct}%<br/>` +
+        `Price: €${row.price_eur.toFixed(2)}<br/>` +
+        `Demand: ${fmtInt(row.quantity)} units<br/>` +
+        `Margin: ${fmtEur(row.margin_eur)}${row.is_optimal ? ' <strong>(optimal)</strong>' : ''}`;
+    },
+    grid: { left: 55, right: 20, top: 20, bottom: 45 },
+  });
+  _charts.push(chart);
+}
+
+async function renderLiftChart() {
+  const d = await getJSON('/api/promotion/lift');
+  if (!d.available) return;
+  const rows = [...d.rows].sort((a, b) => a.documented_uplift_ratio - b.documented_uplift_ratio);
+  const chart = buildBarChart('lift-chart', {
+    categories: rows.map(r => r.category),
+    series: [
+      { name: 'Estimated uplift (×)', data: rows.map(r => +r.estimated_uplift_ratio.toFixed(2)) },
+      { name: 'Documented uplift (×)', data: rows.map(r => +r.documented_uplift_ratio.toFixed(2)) },
+    ],
+    valueFormatter: (v) => v + '×',
+    grid: { left: 45, right: 20, top: 20, bottom: 60 },
+  });
+  _charts.push(chart);
+}
+
+function scoringTableHTML(rows) {
+  return `<table class="seg-table"><thead><tr>
+    <th>Category</th><th class="num">Gross Promo Margin</th><th class="num">Pull-forward Cost</th><th class="num">Net Promo Margin</th><th>Status</th>
+  </tr></thead><tbody>
+    ${rows.map(r => `<tr>
+      <td>${r.category}</td>
+      <td class="num">${fmtEur(r.gross_promo_margin_eur)}</td>
+      <td class="num">${fmtEur(r.pullforward_cost_eur)}</td>
+      <td class="num">${fmtEur(r.net_promo_margin_eur)}</td>
+      <td>${r.is_underperforming
+        ? '<span class="flag-pill flag-bad">Underperforming</span>'
+        : '<span class="flag-pill flag-ok">Net positive</span>'}</td>
+    </tr>`).join('')}
+  </tbody></table>`;
+}
+
+async function renderScoringTable() {
+  const d = await getJSON('/api/promotion/scoring');
+  document.getElementById('scoring-table').innerHTML = d.available
+    ? scoringTableHTML(d.rows)
+    : '<p class="card-note">Not built yet.</p>';
+}
+
+function cannibalizationTableHTML(rows) {
+  return `<table class="seg-table"><thead><tr>
+    <th>Category</th><th>Product A</th><th>Product B</th><th class="num">Cross Effect</th><th class="num">p-value</th><th>Reading</th>
+  </tr></thead><tbody>
+    ${rows.map(r => `<tr>
+      <td>${r.category}</td>
+      <td>${r.product_a_id}</td>
+      <td>${r.product_b_id}</td>
+      <td class="num">${r.usable ? fmtNum2(r.cross_effect_coef) : '—'}</td>
+      <td class="num">${r.usable ? fmtNum2(r.p_value) : '—'}</td>
+      <td>${!r.usable ? 'Not enough overlapping months'
+        : r.p_value >= 0.05 ? 'No detectable cross effect'
+        : r.cross_effect_coef < 0 ? 'Cannibalisation (significant)' : 'Halo effect (significant)'}</td>
+    </tr>`).join('')}
+  </tbody></table>`;
+}
+
+async function renderCannibalizationTable() {
+  const d = await getJSON('/api/promotion/cannibalization');
+  document.getElementById('cannibalization-table').innerHTML = d.available
+    ? cannibalizationTableHTML(d.rows)
+    : '<p class="card-note">Not built yet.</p>';
+}
+
+populateCategorySelect()
+  .then(() => Promise.all([
+    renderMeta(),
+    renderElasticityChart(),
+    renderLiftChart(),
+    renderScoringTable(),
+    renderCannibalizationTable(),
+  ]))
+  .catch(err => {
+    document.querySelector('.main').insertAdjacentHTML(
+      'afterbegin',
+      `<p style="color:var(--negative)">Failed to load: ${err}</p>`
+    );
+    console.error(err);
+  });
+</script>
+</body>
+</html>

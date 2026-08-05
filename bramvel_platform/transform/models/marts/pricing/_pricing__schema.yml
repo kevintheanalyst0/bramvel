@@ -1,0 +1,206 @@
+version: 2
+
+models:
+  - name: elasticity_by_category
+    description: >
+      EATP-020 Pricing Optimization. Grain: one row per category (all 12).
+      Log-log OLS price elasticity from projects/EATP-020/src/elasticity/,
+      read from projects/EATP-020/outputs/elasticity_by_category.parquet
+      via read_parquet. See projects/EATP-020/README.md for the method,
+      the daily-vs-weekly grain decision, and why several categories have
+      a positive point estimate.
+    columns:
+      - name: category
+        tests:
+          - not_null
+          - unique
+      - name: beta_price
+        description: Price elasticity of demand (coefficient on log(price) in log(quantity) ~ log(price) + controls).
+      - name: ci_low
+      - name: ci_high
+      - name: p_value
+      - name: r_squared
+      - name: n_obs
+        tests:
+          - not_null
+      - name: is_plausible
+        description: beta_price within [-5, 0] -- the charter's "negative and plausible" acceptance criterion.
+      - name: note
+        description: Investigation note, populated for any non-plausible (non-negative) estimate.
+
+  - name: elasticity_by_sku
+    description: >
+      EATP-020 Pricing Optimization. Grain: one row per key SKU (top-3-
+      by-revenue per category with >= 24 months of history and >= 3
+      distinct own price levels -- see README.md). Same read_parquet
+      pattern as elasticity_by_category.sql.
+    columns:
+      - name: category
+        tests:
+          - not_null
+      - name: product_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: product_id
+        tests:
+          - not_null
+      - name: product_name
+      - name: beta_price
+      - name: ci_low
+      - name: ci_high
+      - name: p_value
+      - name: r_squared
+      - name: n_obs
+        tests:
+          - not_null
+      - name: is_plausible
+      - name: note
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - product_key
+
+  - name: margin_simulation
+    description: >
+      EATP-020 Pricing Optimization. Grain: one row per category (with a
+      negative beta_price only) per simulated price-change step (-20% to
+      +20%, 2-point steps). Constant-elasticity demand response applied
+      to each category's most recent full year (2025) price, quantity and
+      unit cost. See projects/EATP-020/src/elasticity/simulate.py.
+    columns:
+      - name: category
+        tests:
+          - not_null
+      - name: price_change_pct
+        tests:
+          - not_null
+      - name: price_eur
+      - name: quantity
+      - name: revenue_eur
+      - name: margin_eur
+      - name: margin_change_eur
+        description: margin_eur minus the 0%-change (current price) row's margin_eur, for the same category.
+      - name: is_optimal
+        description: Margin-maximising step within the simulated range, for that category.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - category
+              - price_change_pct
+
+  - name: promotional_lift
+    description: >
+      EATP-020 Pricing Optimization. Grain: one row per category (all
+      12). Line-level mean sold_quantity comparison between promotional
+      and non-promotional sales lines. See
+      projects/EATP-020/src/promotion/lift.py.
+    columns:
+      - name: category
+        tests:
+          - not_null
+          - unique
+      - name: n_promo_lines
+        tests:
+          - not_null
+      - name: n_nonpromo_lines
+        tests:
+          - not_null
+      - name: mean_qty_promo
+      - name: mean_qty_nonpromo
+      - name: incremental_units_per_promo_line
+      - name: ci_low
+      - name: ci_high
+      - name: p_value
+      - name: estimated_uplift_ratio
+        description: mean_qty_promo / mean_qty_nonpromo, checked against documented_uplift_ratio.
+      - name: documented_uplift_ratio
+        description: The generator's own _PROMO_UPLIFT_BY_CATEGORY constant for this category -- a calibration reference, not an input.
+
+  - name: pullforward
+    description: >
+      EATP-020 Pricing Optimization. Grain: one row per category (all
+      12). Tests promotional lift net of pull-forward -- see
+      projects/EATP-020/src/promotion/pullforward.py.
+    columns:
+      - name: category
+        tests:
+          - not_null
+          - unique
+      - name: gross_lift_coef
+      - name: gross_lift_p_value
+      - name: post_promo_coef
+        description: Coefficient of the post-promo window's demand residual on promo_share -- negative and significant would indicate pull-forward.
+      - name: post_promo_p_value
+      - name: net_lift_coef
+        description: gross_lift_coef + post_promo_coef -- the promotional lift net of pull-forward.
+      - name: post_window_weeks
+      - name: n_obs
+        tests:
+          - not_null
+
+  - name: cannibalization_pairs
+    description: >
+      EATP-020 Pricing Optimization. Grain: one row per substitute
+      product pair (>= 3 required by the charter; this project ships 4).
+      See projects/EATP-020/src/promotion/cannibalization.py and
+      README.md's Limitations for the subcategory-as-substitute-proxy
+      caveat.
+    columns:
+      - name: subcategory_id
+        tests:
+          - not_null
+          - unique
+      - name: category
+        tests:
+          - not_null
+      - name: product_a_id
+        tests:
+          - not_null
+      - name: product_a_name
+      - name: product_b_id
+        tests:
+          - not_null
+      - name: product_b_name
+      - name: n_overlap_months
+        tests:
+          - not_null
+      - name: usable
+        description: n_overlap_months >= 12 -- false rows have no coefficient (nulls below).
+      - name: cross_effect_coef
+        description: Product A's promo_share effect on product B's demand -- negative and significant would indicate cannibalisation.
+      - name: ci_low
+      - name: ci_high
+      - name: p_value
+      - name: r_squared
+
+  - name: promotion_scoring
+    description: >
+      EATP-020 Pricing Optimization. Grain: one row per category (all
+      12). Promotional-ROI decomposition (promotional_lift.sql +
+      pullforward.sql -> net EUR margin impact). See
+      projects/EATP-020/src/promotion/scoring.py.
+    columns:
+      - name: category
+        tests:
+          - not_null
+          - unique
+      - name: n_promo_lines
+        tests:
+          - not_null
+      - name: incremental_units_per_promo_line
+      - name: estimated_uplift_ratio
+      - name: documented_uplift_ratio
+      - name: unit_margin_normal
+      - name: unit_margin_promo
+      - name: gross_promo_margin_eur
+      - name: pullforward_cost_eur
+      - name: net_promo_margin_eur
+      - name: is_underperforming
+        tests:
+          - not_null

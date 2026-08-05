@@ -54,3 +54,5 @@ models:
         +schema: mart_operations
       forecast:
         +schema: mart_forecast
+      pricing:
+        +schema: mart_pricing
