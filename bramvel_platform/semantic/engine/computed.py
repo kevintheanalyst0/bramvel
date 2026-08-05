@@ -13,7 +13,7 @@ from datetime import date, timedelta
 
 import duckdb
 
-from bramvel_platform.semantic.engine.builder import QueryRequest
+from bramvel_platform.semantic.engine.builder import QueryRequest, UnknownDimensionError
 from bramvel_platform.semantic.engine.schema import (
     DIMENSION_TABLES,
     FACT_DIMENSIONS,
@@ -203,7 +203,27 @@ def inventory_turnover(
 ) -> list[dict]:
     """Cost of Goods Sold / NULLIF(Average Inventory Value, 0), annualised by
     scaling COGS to 365 days.
+
+    Both terms must group by the same dimensions to combine correctly: COGS
+    comes from `fact_sales_line`, Average Inventory Value from
+    `fact_inventory_snapshot`. `_dim_joins` silently drops any dimension a
+    fact doesn't carry (its documented behaviour, relied on elsewhere in
+    this file for single-fact metrics) -- here that would desync the two
+    sides' GROUP BY columns and either KeyError or, worse, silently merge
+    unrelated groups under a coincidentally-matching key. Validated up
+    front instead: a dimension missing from either fact is refused
+    explicitly, never guessed past.
     """
+    for spec in request.dimensions:
+        dim, _column = spec.split(".", 1)
+        if dim not in FACT_DIMENSIONS.get("fact_inventory_snapshot", {}):
+            raise UnknownDimensionError(
+                f"Dimension {dim!r} is not available for Inventory Turnover: "
+                "fact_inventory_snapshot (the inventory side of the ratio) has no "
+                f"{dim} join. Available: "
+                f"{sorted(FACT_DIMENSIONS.get('fact_inventory_snapshot', {}))}."
+            )
+
     start, end = _parse(request.period_start), _parse(request.period_end)
     days_in_period = (end - start).days + 1
     inv_rows = average_inventory_value(con, request, registry)
