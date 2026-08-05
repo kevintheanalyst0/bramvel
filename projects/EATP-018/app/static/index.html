@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Bramvel — Customer Segmentation</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="/design/tokens.css" />
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--font-family);
+    background: var(--bg-page);
+    color: var(--text-primary);
+  }
+  .shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: var(--sidebar-width);
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-divider);
+    padding: 24px 16px;
+    flex-shrink: 0;
+  }
+  .brand { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .brand-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 28px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: var(--radius-control);
+    font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    margin-bottom: 2px;
+  }
+  .nav-item .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--hue-coral); flex-shrink: 0; }
+  .nav-item.active { background: var(--accent-tint); color: var(--accent); font-weight: 500; }
+  .main { flex: 1; padding: 28px 36px; max-width: 1320px; }
+  .header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .title-block { display: flex; gap: 14px; }
+  .icon-badge {
+    width: 38px; height: 38px; border-radius: 10px; background: var(--hue-coral);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+  }
+  .icon-badge svg { width: 20px; height: 20px; }
+  .title-block h1 { font-size: 23px; font-weight: 600; margin: 0 0 6px 0; }
+  .pill {
+    display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 500; background: var(--status-done-bg); color: var(--status-done-text);
+  }
+  .desc { font-size: 13px; color: var(--text-secondary); margin: 6px 0 0 0; max-width: 700px; }
+  .meta { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+  .tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--border-divider); margin-bottom: 22px; }
+  .tab {
+    padding: 10px 2px; font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    border-bottom: 2px solid transparent; user-select: none;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap-grid); margin-bottom: 22px; }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card); padding: var(--pad-card);
+  }
+  .kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 8px; }
+  .kpi-value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .kpi-note { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .card-title { font-size: 13px; font-weight: 600; margin: 0 0 14px 0; }
+  .card-note { font-size: 11px; color: var(--text-muted); margin: -8px 0 14px 0; }
+  .chart { width: 100%; height: 320px; }
+  .chart.small { height: 260px; }
+  .chart.big { height: 520px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
+  .loading { color: var(--text-muted); font-size: 13px; padding: 40px 0; }
+  table.seg-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.seg-table th { text-align: left; font-weight: 600; color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .02em; padding: 8px 10px; border-bottom: 1px solid var(--border-divider); }
+  table.seg-table td { padding: 9px 10px; border-bottom: 1px solid var(--border-divider); vertical-align: top; }
+  table.seg-table tr:last-child td { border-bottom: none; }
+  .rec-cell { color: var(--text-secondary); max-width: 340px; }
+  .seg-name { font-weight: 500; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="sidebar">
+    <div class="brand">Bramvel Retail Group</div>
+    <div class="brand-sub">Enterprise Analytics Platform</div>
+    <div class="nav-item"><span class="dot"></span>Customer Intelligence</div>
+    <div class="nav-item active"><span class="dot"></span>Customer Segmentation</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-violet)"></span>Intelligent Recommendations</div>
+  </div>
+  <div class="main">
+    <div class="header-row">
+      <div class="title-block">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/>
+            <path d="M9.5 10.5 6.3 7.3M14.5 10.5l3.2-3.2M9.5 13.5l-3.2 3.2M14.5 13.5l3.2 3.2"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Customer Segmentation <span class="pill">Production ready</span></h1>
+          <p class="desc">RFM baseline and KMeans behavioural clustering (recency, frequency, monetary, category affinity, channel) — EATP-018. Cluster count chosen by silhouette score; stability tested across consecutive quarters.</p>
+          <p class="meta" id="meta-row">Loading…</p>
+        </div>
+      </div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" data-page="segments">Segments</div>
+      <div class="tab" data-page="rfm">RFM Baseline</div>
+      <div class="tab" data-page="method">Method &amp; Stability</div>
+    </div>
+
+    <!-- Segments -->
+    <div class="page active" id="page-segments">
+      <div class="kpi-row" id="segments-kpi-row"></div>
+      <div class="card" style="margin-bottom: var(--gap-grid);">
+        <p class="card-title">Behavioural clusters — 2D projection (PCA)</p>
+        <p class="card-note" id="scatter-note">Each point is a customer; color is the assigned segment. Axes are the top 2 principal components of the same scaled features KMeans clusters on.</p>
+        <div id="cluster-scatter" class="chart big"></div>
+      </div>
+      <div class="card">
+        <p class="card-title">Segment profiles &amp; commercial recommendations</p>
+        <p class="card-note">Sorted by trailing-12-month revenue contribution.</p>
+        <div id="segments-table"></div>
+      </div>
+    </div>
+
+    <!-- RFM Baseline -->
+    <div class="page" id="page-rfm">
+      <div class="grid-2">
+        <div class="card">
+          <p class="card-title">RFM segments — customers</p>
+          <div id="rfm-customers-chart" class="chart"></div>
+        </div>
+        <div class="card">
+          <p class="card-title">RFM segments — revenue share</p>
+          <p class="card-note">Trailing 12 months.</p>
+          <div id="rfm-revenue-chart" class="chart"></div>
+        </div>
+      </div>
+      <div class="card">
+        <p class="card-title">RFM segment detail</p>
+        <p class="card-note">Standard Recency/Frequency quintile heuristic — the interpretable baseline reported alongside the clustering result.</p>
+        <div id="rfm-table"></div>
+      </div>
+    </div>
+
+    <!-- Method & Stability -->
+    <div class="page" id="page-method">
+      <div class="grid-2">
+        <div class="card">
+          <p class="card-title">Cluster count selection — silhouette score by k</p>
+          <p class="card-note">k is chosen by the highest silhouette score, not picked by eye.</p>
+          <div id="silhouette-chart" class="chart"></div>
+        </div>
+        <div class="card">
+          <p class="card-title">Segment stability across quarters</p>
+          <p class="card-note">% of customers keeping the same cluster, consecutive quarter pairs. Target: &gt;80%.</p>
+          <div id="stability-chart" class="chart"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script type="module">
+import { buildScatter, buildBarChart, buildLineChart } from '/design/static/charts.js';
+
+const fmtInt = (v) => v == null ? '—' : Math.round(v).toLocaleString('en-US');
+const fmtPct1 = (v) => v == null ? '—' : (v * 100).toFixed(1) + '%';
+const fmtEur = (v) => v == null ? '—' : '€' + Math.round(v).toLocaleString('en-US');
+const fmtDays = (v) => v == null ? '—' : Math.round(v) + 'd';
+
+const _charts = [];
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-' + tab.dataset.page).classList.add('active');
+    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+  });
+});
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url} -> ${r.status}`);
+  return r.json();
+}
+
+async function renderMeta() {
+  const d = await getJSON('/api/meta');
+  document.getElementById('meta-row').textContent =
+    `Data profile: ${d.profile} · History: ${d.history_start} to ${d.history_end} · ${fmtInt(d.n_customers)} customers · Owner: EATP-018 Customer Segmentation`;
+
+  const kpis = [
+    { label: 'Customers Segmented', value: fmtInt(d.n_customers) },
+    { label: 'Clusters (k)', value: d.chosen_k ?? '—', note: d.chosen_silhouette != null ? `Silhouette ${d.chosen_silhouette.toFixed(3)}` : '' },
+    { label: 'Segment Stability', value: fmtPct1(d.avg_stability), note: d.min_stability != null ? `Min. quarter pair: ${fmtPct1(d.min_stability)}` : '' },
+    { label: 'Top 20% Revenue Share', value: d.pareto ? fmtPct1(d.pareto.lifetime_ever_purchased_top20_share) : '—', note: d.pareto ? `Documented pattern: ${fmtPct1(d.pareto.documented_pattern)}` : '' },
+  ];
+  document.getElementById('segments-kpi-row').innerHTML = kpis.map(k => `
+    <div class="card">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      ${k.note ? `<div class="kpi-note">${k.note}</div>` : ''}
+    </div>`).join('');
+  return d;
+}
+
+async function renderScatter(meta) {
+  const d = await getJSON('/api/scatter');
+  if (!d.available) return;
+  const totalShown = d.series.reduce((s, x) => s + x.point_count, 0);
+  const totalAll = d.series.reduce((s, x) => s + x.total_count, 0);
+  document.getElementById('scatter-note').textContent =
+    `Each point is a customer (${totalShown.toLocaleString('en-US')} of ${totalAll.toLocaleString('en-US')} shown, sampled per segment for render speed); color is the assigned segment.` +
+    (meta.pca_variance_explained != null ? ` 2D projection explains ${fmtPct1(meta.pca_variance_explained)} of feature variance.` : '');
+
+  const chart = buildScatter('cluster-scatter', {
+    series: d.series.map(s => ({ name: `${s.name} (${s.total_count.toLocaleString('en-US')})`, data: s.data, symbolSize: 5 })),
+    xName: 'PC1', yName: 'PC2',
+    tooltipFormatter: (p) => `${p.seriesName}`,
+    axisScale: true,
+    grid: { left: 55, right: 20, top: 96, bottom: 40 },
+  });
+  _charts.push(chart);
+}
+
+function segmentsTableHTML(rows) {
+  return `<table class="seg-table"><thead><tr>
+    <th>Segment</th><th class="num">Customers</th><th class="num">% Base</th>
+    <th class="num">Avg. Recency</th><th class="num">Avg. Freq. (12mo)</th><th class="num">Avg. Value (12mo)</th>
+    <th class="num">% Revenue</th><th>Top category</th><th>Top channel</th><th>Recommendation</th>
+  </tr></thead><tbody>
+    ${rows.map(r => `<tr>
+      <td class="seg-name">${r.segment_name}</td>
+      <td class="num">${fmtInt(r.customer_count)}</td>
+      <td class="num">${fmtPct1(r.customer_share)}</td>
+      <td class="num">${fmtDays(r.avg_recency_days)}</td>
+      <td class="num">${r.avg_transactions_12mo.toFixed(1)}</td>
+      <td class="num">${fmtEur(r.avg_net_sales_12mo_eur)}</td>
+      <td class="num">${fmtPct1(r.revenue_share)}</td>
+      <td>${r.top_category}</td>
+      <td>${r.top_channel}</td>
+      <td class="rec-cell">${r.commercial_recommendation}</td>
+    </tr>`).join('')}
+  </tbody></table>`;
+}
+
+async function renderSegmentsTable() {
+  const d = await getJSON('/api/segments');
+  if (!d.available) return;
+  document.getElementById('segments-table').innerHTML = segmentsTableHTML(d.rows);
+}
+
+async function renderRFM() {
+  const d = await getJSON('/api/rfm');
+  if (!d.available) return;
+  const rows = [...d.rows].sort((a, b) => b.customer_count - a.customer_count);
+
+  const custChart = buildBarChart('rfm-customers-chart', {
+    categories: rows.map(r => r.rfm_segment),
+    series: [{ name: 'Customers', data: rows.map(r => r.customer_count) }],
+    horizontal: true, showLegend: false,
+    valueFormatter: fmtInt,
+    grid: { left: 130, right: 30, top: 10, bottom: 20 },
+    barMaxWidth: 14,
+  });
+  _charts.push(custChart);
+
+  const revRows = [...d.rows].sort((a, b) => b.revenue_share - a.revenue_share);
+  const revChart = buildBarChart('rfm-revenue-chart', {
+    categories: revRows.map(r => r.rfm_segment),
+    series: [{ name: 'Revenue share', data: revRows.map(r => +(r.revenue_share * 100).toFixed(1)) }],
+    horizontal: true, showLegend: false,
+    valueFormatter: (v) => v + '%',
+    grid: { left: 130, right: 30, top: 10, bottom: 20 },
+    barMaxWidth: 14,
+  });
+  _charts.push(revChart);
+
+  document.getElementById('rfm-table').innerHTML = `<table class="seg-table"><thead><tr>
+    <th>RFM Segment</th><th class="num">Customers</th><th class="num">% Base</th>
+    <th class="num">Avg. Recency</th><th class="num">Avg. Freq. (12mo)</th><th class="num">Avg. Value (12mo)</th>
+    <th class="num">% Revenue</th>
+  </tr></thead><tbody>
+    ${rows.map(r => `<tr>
+      <td class="seg-name">${r.rfm_segment}</td>
+      <td class="num">${fmtInt(r.customer_count)}</td>
+      <td class="num">${fmtPct1(r.customer_share)}</td>
+      <td class="num">${fmtDays(r.avg_recency_days)}</td>
+      <td class="num">${r.avg_transactions_12mo.toFixed(1)}</td>
+      <td class="num">${fmtEur(r.avg_net_sales_12mo_eur)}</td>
+      <td class="num">${fmtPct1(r.revenue_share)}</td>
+    </tr>`).join('')}
+  </tbody></table>`;
+}
+
+async function renderMethod() {
+  const [sil, stab] = await Promise.all([getJSON('/api/silhouette'), getJSON('/api/stability')]);
+
+  if (sil.available) {
+    const chart = buildBarChart('silhouette-chart', {
+      categories: sil.rows.map(r => 'k=' + r.k),
+      series: [{ name: 'Silhouette score', data: sil.rows.map(r => +r.silhouette_score.toFixed(4)) }],
+      showLegend: false,
+      valueFormatter: (v) => v.toFixed(2),
+      grid: { left: 45, right: 20, top: 20, bottom: 30 },
+    });
+    _charts.push(chart);
+  }
+
+  if (stab.available) {
+    // Compact "Qn 'YY" labels instead of full ISO dates -- avoids needing
+    // an axisLabel.rotate override, which would have to go through
+    // charts.js's extraOption (a shallow spread over the whole computed
+    // xAxis/series, not a deep merge -- passing xAxis/series there
+    // replaces them outright rather than layering on top).
+    const qLabel = (iso) => {
+      const [y, m] = iso.split('-');
+      const q = Math.floor((+m - 1) / 3) + 1;
+      return `Q${q} '${y.slice(2)}`;
+    };
+    const chart = buildLineChart('stability-chart', {
+      categories: stab.rows.map(r => qLabel(r.quarter_to)),
+      series: [
+        {
+          name: '% unchanged', data: stab.rows.map(r => +(r.pct_customers_unchanged * 100).toFixed(1)),
+          area: true, showSymbol: false,
+        },
+        {
+          name: '80% target', data: stab.rows.map(() => 80),
+          dashed: true, showSymbol: false,
+        },
+      ],
+      valueFormatter: (v) => v + '%',
+      grid: { left: 45, right: 20, top: 30, bottom: 30 },
+    });
+    _charts.push(chart);
+  }
+}
+
+Promise.all([renderMeta(), renderSegmentsTable(), renderRFM(), renderMethod()])
+  .then(([meta]) => renderScatter(meta))
+  .catch(err => {
+    document.querySelector('.main').insertAdjacentHTML(
+      'afterbegin',
+      `<p style="color:var(--negative)">Failed to load: ${err}</p>`
+    );
+    console.error(err);
+  });
+</script>
+</body>
+</html>

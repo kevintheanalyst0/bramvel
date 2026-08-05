@@ -94,6 +94,62 @@ models:
               - registration_month
               - months_since_registration
 
+  - name: customer_segment
+    description: >
+      EATP-018 Customer Segmentation. Grain: one row per current,
+      identified customer (dim_customer.is_current, customer_key > 0).
+      Output of projects/EATP-018/src/run_pipeline.py -- RFM quintile
+      scoring (rfm_segment, the interpretable baseline) and KMeans
+      behavioural clustering on recency/frequency/monetary, category
+      affinity and channel (cluster_segment_id/cluster_segment_name, k
+      selected by silhouette score, the primary segmentation) -- read via
+      read_parquet, not a SQL aggregation. See that project's README.md
+      for segment profiles, stability results and commercial
+      recommendations.
+    columns:
+      - name: customer_key
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: customer_id
+        tests:
+          - unique
+          - not_null
+      - name: rfm_segment
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Champions
+                  - Loyal Customers
+                  - Needs Attention
+                  - At Risk
+                  - About To Sleep
+                  - Promising
+                  - New Customers
+                  - Lost
+                  - Never Purchased
+      - name: cluster_segment_id
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: cluster_segment_name
+        tests:
+          - not_null
+      - name: as_of_date
+        tests:
+          - not_null
+      - name: generated_at
+        tests:
+          - not_null
+
   - name: customer_channel_migration
     description: >
       EATP-012 Customer Intelligence. Grain: one row per
