@@ -149,3 +149,93 @@ models:
               - store_key
               - year
               - month
+
+  - name: volume_forecast
+    description: >
+      EATP-021 Operational Forecasting. Grain: one row per series
+      (series_type, series_key), forecasted calendar day, model. Output of
+      projects/EATP-021/src/ (a pooled LightGBM model over 46 daily series
+      across three volume streams), read from
+      projects/EATP-021/outputs/forecast_output.parquet via read_parquet --
+      same pattern as mart_forecast's EATP-016/017 marts. See
+      projects/EATP-021/README.md for the model, backtested accuracy,
+      labour translation and limitations.
+    columns:
+      - name: series_type
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["store_txn", "warehouse_throughput", "service_case"]
+      - name: series_key
+        description: Natural series identity — "{country_code}_{store_format}" for store_txn, warehouse_id for warehouse_throughput, country_code for service_case.
+        tests:
+          - not_null
+      - name: series_country
+        tests:
+          - not_null
+      - name: series_attr
+        description: store_format (store_txn) or warehouse_type (warehouse_throughput); null for service_case.
+      - name: calendar_date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: horizon_days
+        description: 1..42 days ahead of the forecast's generation date.
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 42
+      - name: model_name
+        tests:
+          - not_null
+      - name: warehouse_key
+        description: Populated for series_type = warehouse_throughput only.
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_warehouse')
+                field: warehouse_key
+              config:
+                where: "series_type = 'warehouse_throughput'"
+      - name: geography_key
+        description: Populated for series_type = service_case only.
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_geography')
+                field: geography_key
+              config:
+                where: "series_type = 'service_case'"
+      - name: forecast_volume
+        description: Point forecast — transaction/shipment/case count for that series-day.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: forecast_lower
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: forecast_upper
+      - name: forecast_labour_hours
+        description: forecast_volume / the series' stated productivity rate (projects/EATP-021/src/labour.py) — an implementation-choice assumption, not derived from fact_employee_snapshot (full_time_equivalent is status:blocked in the semantic registry).
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: generated_at
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - series_type
+              - series_key
+              - calendar_date_key
+              - model_name

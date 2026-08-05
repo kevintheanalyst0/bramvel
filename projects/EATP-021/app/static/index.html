@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Bramvel — Operational Forecasting</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="/design/tokens.css" />
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--font-family);
+    background: var(--bg-page);
+    color: var(--text-primary);
+  }
+  .shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: var(--sidebar-width);
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-divider);
+    padding: 24px 16px;
+    flex-shrink: 0;
+  }
+  .brand { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .brand-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 28px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: var(--radius-control);
+    font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    margin-bottom: 2px;
+  }
+  .nav-item .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--hue-teal); flex-shrink: 0; }
+  .nav-item.active { background: var(--accent-tint); color: var(--accent); font-weight: 500; }
+  .main { flex: 1; padding: 28px 36px; max-width: 1320px; }
+  .header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .title-block { display: flex; gap: 14px; }
+  .icon-badge {
+    width: 38px; height: 38px; border-radius: 10px; background: var(--hue-amber);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+  }
+  .icon-badge svg { width: 20px; height: 20px; }
+  .title-block h1 { font-size: 23px; font-weight: 600; margin: 0 0 6px 0; }
+  .pill {
+    display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 500; background: var(--status-done-bg); color: var(--status-done-text);
+  }
+  .desc { font-size: 13px; color: var(--text-secondary); margin: 6px 0 0 0; max-width: 700px; }
+  .meta { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+  .tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--border-divider); margin-bottom: 22px; }
+  .tab {
+    padding: 10px 2px; font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    border-bottom: 2px solid transparent; user-select: none;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap-grid); margin-bottom: 22px; }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card); padding: var(--pad-card); margin-bottom: var(--gap-grid);
+  }
+  .kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 8px; }
+  .kpi-value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .kpi-note { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .controls-row { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
+  .controls-row label { font-size: 12px; color: var(--text-muted); margin-right: 6px; }
+  .controls-row select {
+    font-family: var(--font-family); font-size: 13px; color: var(--text-primary);
+    border: 1px solid var(--border-divider); border-radius: var(--radius-control);
+    padding: 7px 10px; background: #FFFFFF;
+  }
+  .card-title { font-size: 13px; font-weight: 600; margin: 0 0 14px 0; }
+  .card-note { font-size: 11px; color: var(--text-muted); margin: -8px 0 14px 0; }
+  .chart { width: 100%; height: 320px; }
+  .chart.small { height: 260px; }
+  .chart.big { height: 420px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-grid); }
+  .loading { color: var(--text-muted); font-size: 13px; padding: 40px 0; }
+  .legend-swatches { display: flex; gap: 16px; font-size: 12px; color: var(--text-secondary); margin: -8px 0 14px 0; }
+  .legend-swatches span.sw { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="sidebar">
+    <div class="brand">Bramvel Retail Group</div>
+    <div class="brand-sub">Enterprise Analytics Platform</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-green)"></span>Sales Forecasting</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-pink)"></span>Demand Prediction</div>
+    <div class="nav-item active"><span class="dot" style="background:var(--hue-amber)"></span>Operational Forecasting</div>
+  </div>
+  <div class="main">
+    <div class="header-row">
+      <div class="title-block">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="7" y1="2" x2="7" y2="6"/><line x1="17" y1="2" x2="17" y2="6"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Operational Forecasting <span class="pill">Production ready</span></h1>
+          <p class="desc">Daily volume forecast, 42-day horizon — store transactions, warehouse throughput and service cases — translated into labour hours via stated productivity assumptions. EATP-021.</p>
+          <p class="meta" id="meta-row">Loading…</p>
+        </div>
+      </div>
+    </div>
+    <div class="tabs">
+      <div class="tab active" data-page="capacity">Capacity Plan</div>
+      <div class="tab" data-page="forecast">Forecast</div>
+      <div class="tab" data-page="seasonality">Seasonality &amp; Intraday</div>
+      <div class="tab" data-page="accuracy">Backtest Accuracy</div>
+    </div>
+
+    <!-- Capacity Plan -->
+    <div class="page active" id="page-capacity">
+      <div class="controls-row">
+        <div><label for="capacity-stream-select">Stream</label>
+          <select id="capacity-stream-select">
+            <option value="store_txn">Store transactions</option>
+            <option value="warehouse_throughput">Warehouse throughput</option>
+            <option value="service_case">Service cases</option>
+          </select>
+        </div>
+      </div>
+      <div class="card">
+        <p class="card-title">42-day labour capacity plan, by week</p>
+        <p class="card-note">Each bar is one series' average forecast labour-hours/day that week, vs. its own trailing 28-day actual average.</p>
+        <div class="legend-swatches">
+          <span><span class="sw" style="background:#16A34A"></span>Normal (&lt;15% above trailing average)</span>
+          <span><span class="sw" style="background:#B45309"></span>Elevated (15–35% above)</span>
+          <span><span class="sw" style="background:#DC2626"></span>High (&gt;35% above)</span>
+        </div>
+        <div id="capacity-gantt" class="chart big"></div>
+      </div>
+    </div>
+
+    <!-- Forecast -->
+    <div class="page" id="page-forecast">
+      <div class="controls-row">
+        <div><label for="forecast-stream-select">Stream</label>
+          <select id="forecast-stream-select">
+            <option value="store_txn">Store transactions</option>
+            <option value="warehouse_throughput">Warehouse throughput</option>
+            <option value="service_case">Service cases</option>
+          </select>
+        </div>
+        <div><label for="forecast-series-select">Series</label><select id="forecast-series-select"></select></div>
+      </div>
+      <div class="kpi-row" id="forecast-kpi-row"></div>
+      <div class="card">
+        <p class="card-title">Volume — actuals &amp; 42-day forecast</p>
+        <p class="card-note" id="forecast-model-note"></p>
+        <div id="forecast-band" class="chart big"></div>
+      </div>
+    </div>
+
+    <!-- Seasonality & Intraday -->
+    <div class="page" id="page-seasonality">
+      <div class="controls-row">
+        <div><label for="season-stream-select">Stream</label>
+          <select id="season-stream-select">
+            <option value="store_txn">Store transactions</option>
+            <option value="warehouse_throughput">Warehouse throughput</option>
+            <option value="service_case">Service cases</option>
+          </select>
+        </div>
+        <div><label for="season-series-select">Series</label><select id="season-series-select"></select></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <p class="card-title">Weekly seasonality, recovered from actuals</p>
+          <p class="card-note">Day's average volume / series mean. 1.0 = an average day.</p>
+          <div id="dow-index" class="chart"></div>
+        </div>
+        <div class="card">
+          <p class="card-title">Annual seasonality, recovered from actuals</p>
+          <p class="card-note">Month's average volume / series mean.</p>
+          <div id="month-index" class="chart"></div>
+        </div>
+      </div>
+      <div class="card">
+        <p class="card-title">Intraday distribution — store transactions, by format</p>
+        <p class="card-note">Documented implementation choice, not fitted from data — <code>fact_sales_transaction</code> carries no time-of-day (see README.md's Limitations). Shows share of a day's volume by hour.</p>
+        <div id="intraday-curve" class="chart"></div>
+      </div>
+    </div>
+
+    <!-- Backtest Accuracy -->
+    <div class="page" id="page-accuracy">
+      <div class="kpi-row" id="accuracy-kpi-row"></div>
+      <div class="card">
+        <p class="card-title">WAPE by stream — baseline vs. LightGBM</p>
+        <p class="card-note">Pooled across every rolling-origin backtest window and horizon (1–42 days). Lower is better.</p>
+        <div id="wape-by-type" class="chart big"></div>
+      </div>
+      <div class="card">
+        <p class="card-title">WAPE by horizon</p>
+        <div id="wape-by-horizon" class="chart"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script type="module">
+import { buildForecastBand, buildBarChart, buildLineChart, buildGantt } from '/design/static/charts.js';
+
+const fmtNum = (v) => v == null ? '—' : Math.round(v).toLocaleString('en-US');
+const fmtHours = (v) => v == null ? '—' : Math.round(v).toLocaleString('en-US') + ' h';
+const fmtPct1 = (v) => v == null ? '—' : (v * 100).toFixed(1) + '%';
+const fmtWape = (v) => v == null ? '—' : (v * 100).toFixed(1) + '%';
+const MODEL_LABELS = { seasonal_naive: 'Seasonal naive (baseline)', lightgbm: 'LightGBM' };
+const STREAM_LABELS = { store_txn: 'Store transactions', warehouse_throughput: 'Warehouse throughput', service_case: 'Service cases', ALL: 'All streams' };
+
+const _charts = [];
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-' + tab.dataset.page).classList.add('active');
+    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+  });
+});
+
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url} -> ${r.status}`);
+  return r.json();
+}
+
+async function renderMeta() {
+  const d = await getJSON('/api/meta');
+  document.getElementById('meta-row').textContent =
+    `Data profile: ${d.profile} · History: ${d.history_start} to ${d.history_end} · Model: ${MODEL_LABELS[d.model_name] || d.model_name} · Owner: EATP-021 Operational Forecasting`;
+}
+
+let seriesOptionsCache = null;
+async function getSeriesOptions() {
+  if (!seriesOptionsCache) seriesOptionsCache = await getJSON('/api/series-options');
+  return seriesOptionsCache;
+}
+
+// --- Capacity Plan ---
+let ganttChart = null;
+async function renderCapacity() {
+  const stream = document.getElementById('capacity-stream-select').value;
+  const d = await getJSON(`/api/capacity?series_type=${stream}`);
+  if (ganttChart) ganttChart.dispose();
+  if (!d.rows.length) {
+    document.getElementById('capacity-gantt').innerHTML = '<p class="loading">Forecast not built yet — run the pipeline first (see README.md).</p>';
+    return;
+  }
+  ganttChart = buildGantt('capacity-gantt', { rows: d.rows, tasks: d.tasks, grid: { left: 160, right: 20, top: 20, bottom: 30 } });
+  _charts.push(ganttChart);
+}
+
+// --- Forecast ---
+let forecastChart = null;
+async function populateSeriesSelect(selectEl, stream) {
+  const opts = await getSeriesOptions();
+  selectEl.innerHTML = opts[stream].map(s => `<option value="${s.series_key}">${s.label}</option>`).join('');
+}
+async function renderForecast() {
+  const stream = document.getElementById('forecast-stream-select').value;
+  const key = document.getElementById('forecast-series-select').value;
+  if (!key) return;
+  const d = await getJSON(`/api/forecast?series_type=${stream}&series_key=${encodeURIComponent(key)}`);
+
+  document.getElementById('forecast-kpi-row').innerHTML = `
+    <div class="card"><div class="kpi-label">42-Day Forecast Volume</div><div class="kpi-value">${fmtNum(d.total_forecast_volume)}</div></div>
+    <div class="card"><div class="kpi-label">42-Day Forecast Labour</div><div class="kpi-value">${fmtHours(d.total_forecast_labour_hours)}</div></div>
+    <div class="card"><div class="kpi-label">Trailing Daily Avg. (28d)</div><div class="kpi-value">${fmtNum(d.trailing_avg_daily_volume)}</div></div>
+    <div class="card"><div class="kpi-label">Model</div><div class="kpi-value" style="font-size:16px">${MODEL_LABELS[d.model_name] || d.model_name || '—'}</div></div>
+  `;
+  document.getElementById('forecast-model-note').textContent = 'Shaded band is an 80% confidence interval. Last 90 days of actuals shown, 42 days forecast ahead.';
+
+  if (forecastChart) forecastChart.dispose();
+  forecastChart = buildForecastBand('forecast-band', {
+    categories: d.categories, historical: d.historical, forecast: d.forecast,
+    lowerBound: d.lower, upperBound: d.upper, valueFormatter: fmtNum,
+    grid: { left: 60, right: 20, top: 40, bottom: 30 },
+  });
+  _charts.push(forecastChart);
+}
+async function initForecastControls() {
+  const streamSelect = document.getElementById('forecast-stream-select');
+  const seriesSelect = document.getElementById('forecast-series-select');
+  await populateSeriesSelect(seriesSelect, streamSelect.value);
+  streamSelect.addEventListener('change', async () => { await populateSeriesSelect(seriesSelect, streamSelect.value); renderForecast(); });
+  seriesSelect.addEventListener('change', renderForecast);
+  await renderForecast();
+}
+
+// --- Seasonality & Intraday ---
+let dowChart = null, monthChart = null, intradayChart = null;
+async function renderSeasonality() {
+  const stream = document.getElementById('season-stream-select').value;
+  const key = document.getElementById('season-series-select').value;
+  if (!key) return;
+  const d = await getJSON(`/api/seasonality?series_type=${stream}&series_key=${encodeURIComponent(key)}`);
+
+  if (dowChart) dowChart.dispose();
+  dowChart = buildBarChart('dow-index', {
+    categories: d.dow_index.map(r => r.label),
+    series: [{ name: 'Index', data: d.dow_index.map(r => +r.index.toFixed(2)) }],
+    grid: { left: 45, right: 20, top: 20, bottom: 30 },
+  });
+  _charts.push(dowChart);
+
+  if (monthChart) monthChart.dispose();
+  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  monthChart = buildBarChart('month-index', {
+    categories: d.month_index.map(r => monthNames[r.label - 1]),
+    series: [{ name: 'Index', data: d.month_index.map(r => +r.index.toFixed(2)) }],
+    grid: { left: 45, right: 20, top: 20, bottom: 30 },
+  });
+  _charts.push(monthChart);
+}
+async function renderIntraday() {
+  const formats = ['hyper', 'market', 'express'];
+  const series = [];
+  for (const f of formats) {
+    const d = await getJSON(`/api/intraday?store_format=${f}`);
+    series.push({ name: f, data: d.share.map(v => +(v * 100).toFixed(2)), area: false });
+    if (!renderIntraday._hours) renderIntraday._hours = d.hours.map(h => h + ':00');
+  }
+  if (intradayChart) intradayChart.dispose();
+  intradayChart = buildLineChart('intraday-curve', {
+    categories: renderIntraday._hours, series, smooth: true,
+    valueFormatter: (v) => v + '%', grid: { left: 50, right: 20, top: 40, bottom: 30 },
+  });
+  _charts.push(intradayChart);
+}
+async function initSeasonalityControls() {
+  const streamSelect = document.getElementById('season-stream-select');
+  const seriesSelect = document.getElementById('season-series-select');
+  await populateSeriesSelect(seriesSelect, streamSelect.value);
+  streamSelect.addEventListener('change', async () => { await populateSeriesSelect(seriesSelect, streamSelect.value); renderSeasonality(); });
+  seriesSelect.addEventListener('change', renderSeasonality);
+  await renderSeasonality();
+  await renderIntraday();
+}
+
+// --- Backtest Accuracy ---
+async function renderAccuracy() {
+  const d = await getJSON('/api/accuracy');
+  if (!d.available) {
+    document.getElementById('page-accuracy').innerHTML = '<p class="loading">Backtest results not found — run the backtest pipeline first (see README.md).</p>';
+    return;
+  }
+
+  const overallByModel = Object.fromEntries(d.overall.map(r => [r.model, r]));
+  const modelOrder = ['seasonal_naive', 'lightgbm'].filter(m => overallByModel[m]);
+  document.getElementById('accuracy-kpi-row').innerHTML = modelOrder.map(m => `
+    <div class="card">
+      <div class="kpi-label">${MODEL_LABELS[m] || m} — WAPE</div>
+      <div class="kpi-value">${fmtWape(overallByModel[m].wape)}</div>
+      <div class="kpi-note">MAPE ${fmtWape(overallByModel[m].mape)} · n=${overallByModel[m].n}</div>
+    </div>
+  `).join('');
+
+  const byTypeByModel = {};
+  d.by_type.forEach(r => { byTypeByModel[r.model] = byTypeByModel[r.model] || {}; byTypeByModel[r.model][r.series_type] = r.wape; });
+  const typeChart = buildBarChart('wape-by-type', {
+    categories: d.series_types.map(t => STREAM_LABELS[t] || t),
+    series: modelOrder.map(m => ({ name: MODEL_LABELS[m] || m, data: d.series_types.map(t => +(100 * (byTypeByModel[m]?.[t] ?? 0)).toFixed(1)) })),
+    horizontal: true, valueFormatter: (v) => v + '%', grid: { left: 150, right: 30, top: 40, bottom: 20 }, barMaxWidth: 14,
+  });
+  _charts.push(typeChart);
+
+  const byHorByModel = {};
+  d.by_horizon.forEach(r => { byHorByModel[r.model] = byHorByModel[r.model] || {}; byHorByModel[r.model][r.horizon] = r.wape; });
+  const horChart = buildLineChart('wape-by-horizon', {
+    categories: d.horizons.map(h => `D${h}`),
+    series: modelOrder.map(m => ({ name: MODEL_LABELS[m] || m, data: d.horizons.map(h => +(100 * (byHorByModel[m]?.[h] ?? 0)).toFixed(1)), showSymbol: false })),
+    valueFormatter: (v) => v + '%', grid: { left: 55, right: 20, top: 40, bottom: 30 },
+  });
+  _charts.push(horChart);
+}
+
+document.getElementById('capacity-stream-select').addEventListener('change', renderCapacity);
+
+Promise.all([
+  renderMeta(),
+  renderCapacity(),
+  initForecastControls(),
+  initSeasonalityControls(),
+  renderAccuracy(),
+]).catch(err => {
+  document.querySelector('.main').insertAdjacentHTML('afterbegin', `<p style="color:var(--negative)">Failed to load: ${err}</p>`);
+  console.error(err);
+});
+</script>
+</body>
+</html>
