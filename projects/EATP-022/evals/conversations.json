@@ -1,0 +1,113 @@
+[
+  {"id": 1, "language": "en", "turns": [
+    {"question": "What is our gross margin?", "expected_status": "resolved", "expected_metric": "gross_margin_pct"},
+    {"question": "and in Spain?", "expected_status": "resolved", "expected_metric": "gross_margin_pct"},
+    {"question": "by store format?", "expected_status": "resolved", "expected_metric": "gross_margin_pct"}
+  ]},
+  {"id": 2, "language": "en", "turns": [
+    {"question": "What were net sales last month?", "expected_status": "resolved", "expected_metric": "net_sales"},
+    {"question": "by category?", "expected_status": "resolved", "expected_metric": "net_sales"}
+  ]},
+  {"id": 3, "language": "en", "turns": [
+    {"question": "How many transactions did we have?", "expected_status": "resolved", "expected_metric": "transactions"},
+    {"question": "and last quarter?", "expected_status": "resolved", "expected_metric": "transactions"}
+  ]},
+  {"id": 4, "language": "en", "turns": [
+    {"question": "What is our OTIF percentage?", "expected_status": "resolved", "expected_metric": "otif_pct"},
+    {"question": "and for last year?", "expected_status": "resolved", "expected_metric": "otif_pct"},
+    {"question": "What about our fill rate?", "expected_status": "resolved", "expected_metric": "fill_rate_pct"}
+  ]},
+  {"id": 5, "language": "en", "turns": [
+    {"question": "How much did we spend on purchases this year?", "expected_status": "resolved", "expected_metric": "purchase_spend"},
+    {"question": "by category?", "expected_status": "resolved", "expected_metric": "purchase_spend"}
+  ]},
+  {"id": 6, "language": "en", "turns": [
+    {"question": "What is our EBITDA?", "expected_status": "resolved", "expected_metric": "ebitda"},
+    {"question": "and last quarter?", "expected_status": "resolved", "expected_metric": "ebitda"}
+  ]},
+  {"id": 7, "language": "en", "turns": [
+    {"question": "What is the average tenure of our employees?", "expected_status": "resolved", "expected_metric": "average_tenure"},
+    {"question": "and last year?", "expected_status": "resolved", "expected_metric": "average_tenure"}
+  ]},
+  {"id": 8, "language": "en", "turns": [
+    {"question": "How many cases do we have?", "expected_status": "resolved", "expected_metric": "cases"},
+    {"question": "and our first contact resolution rate?", "expected_status": "resolved", "expected_metric": "first_contact_resolution_pct"}
+  ]},
+  {"id": 9, "language": "en", "turns": [
+    {"question": "Compare inventory turnover and employee turnover", "expected_status": "ambiguous", "expected_metric": null},
+    {"question": "employee turnover", "expected_status": "resolved", "expected_metric": "turnover_rate_pct"}
+  ]},
+  {"id": 10, "language": "en", "turns": [
+    {"question": "What is the capital of France?", "expected_status": "unresolvable", "expected_metric": null},
+    {"question": "What is our revenue?", "expected_status": "resolved", "expected_metric": "net_sales"}
+  ]},
+  {"id": 11, "language": "en", "turns": [
+    {"question": "What is our sales per square meter?", "expected_status": "unavailable", "expected_metric": "sales_per_sqm"},
+    {"question": "What is our gross margin instead?", "expected_status": "resolved", "expected_metric": "gross_margin_pct"}
+  ]},
+  {"id": 12, "language": "en", "turns": [
+    {"question": "What is the on-time delivery rate for shipments?", "expected_status": "resolved", "expected_metric": "on_time_delivery_pct_logistics", "notes": "Procurement/Logistics On-Time Delivery % collision -- see docs/catalogs/kpi-catalog.md's contested-definitions table. Known miss, see README failure analysis."}
+  ]},
+  {"id": 13, "language": "en", "turns": [
+    {"question": "What is our inventory turnover?", "expected_status": "resolved", "expected_metric": "inventory_turnover"},
+    {"question": "by store format?", "expected_status": "resolved", "expected_metric": "inventory_turnover"},
+    {"question": "and last quarter?", "expected_status": "resolved", "expected_metric": "inventory_turnover"}
+  ]},
+  {"id": 14, "language": "en", "turns": [
+    {"question": "What is our supplier lead time?", "expected_status": "resolved", "expected_metric": "supplier_lead_time"},
+    {"question": "and our purchase orders?", "expected_status": "resolved", "expected_metric": "purchase_orders"}
+  ]},
+  {"id": 15, "language": "en", "turns": [
+    {"question": "What is our discount rate?", "expected_status": "resolved", "expected_metric": "discount_rate_pct"},
+    {"question": "and by category?", "expected_status": "resolved", "expected_metric": "discount_rate_pct"}
+  ]},
+  {"id": 16, "language": "en", "turns": [
+    {"question": "How many purchase orders were issued?", "expected_status": "resolved", "expected_metric": "purchase_orders"},
+    {"question": "and our fill rate?", "expected_status": "resolved", "expected_metric": "fill_rate_pct"}
+  ]},
+  {"id": 17, "language": "es", "turns": [
+    {"question": "¿Cuál es nuestro margen bruto?", "expected_status": "resolved", "expected_metric": "gross_margin_pct"},
+    {"question": "¿y en Francia?", "expected_status": "resolved", "expected_metric": "gross_margin_pct"},
+    {"question": "¿el trimestre pasado?", "expected_status": "resolved", "expected_metric": "gross_margin_pct"}
+  ]},
+  {"id": 18, "language": "es", "turns": [
+    {"question": "¿Cuáles fueron nuestras ventas netas?", "expected_status": "resolved", "expected_metric": "net_sales"},
+    {"question": "¿por país?", "expected_status": "resolved", "expected_metric": "net_sales"}
+  ]},
+  {"id": 19, "language": "es", "turns": [
+    {"question": "¿Cuántas transacciones tuvimos?", "expected_status": "resolved", "expected_metric": "transactions"},
+    {"question": "¿y el mes pasado?", "expected_status": "resolved", "expected_metric": "transactions"}
+  ]},
+  {"id": 20, "language": "es", "turns": [
+    {"question": "¿Cuál es nuestro EBITDA?", "expected_status": "resolved", "expected_metric": "ebitda"},
+    {"question": "¿y el trimestre pasado?", "expected_status": "resolved", "expected_metric": "ebitda"}
+  ]},
+  {"id": 21, "language": "es", "turns": [
+    {"question": "¿Qué es mejor, el margen bruto o el margen ebitda?", "expected_status": "ambiguous", "expected_metric": null},
+    {"question": "margen bruto", "expected_status": "resolved", "expected_metric": "gross_margin_pct", "notes": "Bare 2-word noun phrase carries no Spanish stopword, so language detection defaults to 'en' -- a known limitation, not scored here (status/metric only)."}
+  ]},
+  {"id": 22, "language": "es", "turns": [
+    {"question": "¿Cuál es la capital de Francia?", "expected_status": "unresolvable", "expected_metric": null},
+    {"question": "¿Cuáles son nuestros ingresos?", "expected_status": "resolved", "expected_metric": "net_sales"}
+  ]},
+  {"id": 23, "language": "es", "turns": [
+    {"question": "¿Cuál es el valor de vida del cliente?", "expected_status": "unavailable", "expected_metric": "customer_lifetime_value"},
+    {"question": "¿Cuál es nuestra plantilla?", "expected_status": "resolved", "expected_metric": "headcount"}
+  ]},
+  {"id": 24, "language": "es", "turns": [
+    {"question": "¿Cuál es la tasa de entrega a tiempo de los envíos?", "expected_status": "resolved", "expected_metric": "on_time_delivery_pct_logistics", "notes": "Same Procurement/Logistics collision as conversation 12, in Spanish. Known miss, see README failure analysis."}
+  ]},
+  {"id": 25, "language": "es", "turns": [
+    {"question": "¿Cuál es nuestra rotación de inventario?", "expected_status": "resolved", "expected_metric": "inventory_turnover"},
+    {"question": "¿por formato de tienda?", "expected_status": "resolved", "expected_metric": "inventory_turnover"},
+    {"question": "¿y el trimestre pasado?", "expected_status": "resolved", "expected_metric": "inventory_turnover"}
+  ]},
+  {"id": 26, "language": "es", "turns": [
+    {"question": "¿Cuál es nuestro tiempo de entrega del proveedor?", "expected_status": "resolved", "expected_metric": "supplier_lead_time"},
+    {"question": "¿y nuestras órdenes de compra?", "expected_status": "resolved", "expected_metric": "purchase_orders"}
+  ]},
+  {"id": 27, "language": "es", "turns": [
+    {"question": "¿Cuál es nuestra tasa de descuento?", "expected_status": "resolved", "expected_metric": "discount_rate_pct"},
+    {"question": "¿y por categoría?", "expected_status": "resolved", "expected_metric": "discount_rate_pct"}
+  ]}
+]

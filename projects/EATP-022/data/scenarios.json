@@ -1,0 +1,281 @@
+[
+  {
+    "id": 1,
+    "language": "en",
+    "turns": [
+      {
+        "question": "What is our gross margin?",
+        "status": "resolved",
+        "followup": false,
+        "metric": "gross_margin_pct",
+        "metric_display_name": "Gross Margin %",
+        "formula": "Gross Profit / NULLIF(Net Sales, 0)",
+        "notes": "Non-additive. Gross Profit and Net Sales are each aggregated fresh at the requested grain and only then divided, so line/store/country/total all return the correct figure -- never an average of pre-computed ratios.",
+        "dimensions": [],
+        "filters": {},
+        "period_label": null,
+        "as_of_date": "2025-12-31",
+        "rows": [{"gross_margin_pct": 0.22826186989056282}],
+        "suggested_followups": ["By country?", "And last quarter?", "Revenue"]
+      },
+      {
+        "question": "and in Mexico?",
+        "status": "resolved",
+        "followup": true,
+        "metric": "gross_margin_pct",
+        "metric_display_name": "Gross Margin %",
+        "formula": "Gross Profit / NULLIF(Net Sales, 0)",
+        "notes": "Non-additive. Gross Profit and Net Sales are each aggregated fresh at the requested grain and only then divided, so line/store/country/total all return the correct figure -- never an average of pre-computed ratios.",
+        "dimensions": [],
+        "filters": {"geography.country_code": "MX"},
+        "period_label": null,
+        "as_of_date": "2025-12-31",
+        "rows": [{"gross_margin_pct": 0.2316976547106051}],
+        "suggested_followups": ["And last quarter?", "By store format?", "Revenue"]
+      },
+      {
+        "question": "what about last quarter?",
+        "status": "resolved",
+        "followup": true,
+        "metric": "gross_margin_pct",
+        "metric_display_name": "Gross Margin %",
+        "formula": "Gross Profit / NULLIF(Net Sales, 0)",
+        "notes": "Non-additive. Gross Profit and Net Sales are each aggregated fresh at the requested grain and only then divided, so line/store/country/total all return the correct figure -- never an average of pre-computed ratios.",
+        "dimensions": [],
+        "filters": {"geography.country_code": "MX"},
+        "period_label": "Q3 2025",
+        "as_of_date": "2025-12-31",
+        "rows": [{"gross_margin_pct": 0.26290696054405277}],
+        "suggested_followups": ["By country?", "By store format?", "Revenue"]
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "language": "en",
+    "turns": [
+      {
+        "question": "What were our net sales last quarter?",
+        "status": "resolved",
+        "followup": false,
+        "metric": "net_sales",
+        "metric_display_name": "Net Sales",
+        "formula": "SUM(net_sales_amount_eur)",
+        "notes": "The headline revenue metric. Excludes tax.",
+        "dimensions": [],
+        "filters": {},
+        "period_label": "Q3 2025",
+        "as_of_date": "2025-12-31",
+        "rows": [{"net_sales": 2191164.02}],
+        "suggested_followups": ["By country?", "By store format?", "Gross Margin %"]
+      },
+      {
+        "question": "by country?",
+        "status": "resolved",
+        "followup": true,
+        "metric": "net_sales",
+        "metric_display_name": "Net Sales",
+        "formula": "SUM(net_sales_amount_eur)",
+        "notes": "The headline revenue metric. Excludes tax.",
+        "dimensions": ["geography.country_code"],
+        "filters": {},
+        "period_label": "Q3 2025",
+        "as_of_date": "2025-12-31",
+        "rows": [
+          {"geography_country_code": "ES", "net_sales": 819348.73},
+          {"geography_country_code": "FR", "net_sales": 390879.81},
+          {"geography_country_code": "MX", "net_sales": 325004.48},
+          {"geography_country_code": "PT", "net_sales": 321493.92},
+          {"geography_country_code": "CO", "net_sales": 183398.06},
+          {"geography_country_code": "CL", "net_sales": 151039.02}
+        ],
+        "suggested_followups": ["And last quarter?", "By store format?", "Gross Margin %"]
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "language": "en",
+    "turns": [
+      {
+        "question": "How many active customers do we have?",
+        "status": "resolved",
+        "followup": false,
+        "metric": "active_customers",
+        "metric_display_name": "Active Customers",
+        "formula": "COUNT(DISTINCT customer_key) with a purchase in the last 90 days",
+        "notes": "Excludes -1 (unidentified). The 90-day window is trailing from the query period's end date.",
+        "dimensions": [],
+        "filters": {},
+        "period_label": "2025 (default -- no period stated)",
+        "as_of_date": "2025-12-31",
+        "rows": [{"active_customers": 5528}],
+        "suggested_followups": ["What about our churn rate?", "By country?", "Retention Rate %"]
+      },
+      {
+        "question": "What about our churn rate?",
+        "status": "resolved",
+        "followup": false,
+        "metric": "churn_rate_pct",
+        "metric_display_name": "Churn Rate %",
+        "formula": "1 - Retention Rate",
+        "notes": "1 - Retention Rate.",
+        "dimensions": [],
+        "filters": {},
+        "period_label": "2025 (default -- no period stated)",
+        "as_of_date": "2025-12-31",
+        "rows": [{"churn_rate_pct": 0.2125345986555951}],
+        "suggested_followups": ["By country?", "And last year?", "Retention Rate %"]
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "language": "en",
+    "turns": [
+      {
+        "question": "Compare inventory turnover and employee turnover",
+        "status": "ambiguous",
+        "followup": false,
+        "clarification": "Your question could match more than one catalog metric: \"Inventory Turnover\", \"Turnover Rate %\". Which one do you mean?"
+      },
+      {
+        "question": "inventory turnover",
+        "status": "resolved",
+        "followup": false,
+        "metric": "inventory_turnover",
+        "metric_display_name": "Inventory Turnover",
+        "formula": "Cost of Goods Sold / NULLIF(Average Inventory Value, 0)",
+        "notes": "Cost of Goods Sold / NULLIF(Average Inventory Value, 0), annualised by scaling to 365 days.",
+        "dimensions": [],
+        "filters": {},
+        "period_label": "2025",
+        "as_of_date": "2025-12-31",
+        "rows": [{"inventory_turnover": 22.605753936649133}],
+        "suggested_followups": ["By country?", "And last quarter?", "Days of Inventory"]
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "language": "en",
+    "turns": [
+      {
+        "question": "What's the weather like today?",
+        "status": "unresolvable",
+        "followup": false,
+        "unresolved_term": "What's the weather like today?"
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "language": "en",
+    "turns": [
+      {
+        "question": "What is the customer lifetime value?",
+        "status": "unavailable",
+        "followup": false,
+        "metric": "customer_lifetime_value",
+        "metric_display_name": "Customer Lifetime Value",
+        "blocked_reason": "Average Customer Value x Purchase Frequency x Expected Lifespan (years) x Gross Margin %. \"Expected Lifespan (years)\" is a business parameter that must come from docs/business/parameters.md per the hard rule against inventing business figures -- parameters.md has no such figure. The catalog itself calls this \"a simple model\" pending EATP-012's refined version; this one additionally needs a parameter that does not yet exist."
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "language": "es",
+    "turns": [
+      {
+        "question": "¿Cuál es nuestra rotación de inventario este año?",
+        "status": "resolved",
+        "followup": false,
+        "metric": "inventory_turnover",
+        "metric_display_name": "Inventory Turnover",
+        "formula": "Cost of Goods Sold / NULLIF(Average Inventory Value, 0)",
+        "notes": "Cost of Goods Sold / NULLIF(Average Inventory Value, 0), annualised by scaling to 365 days.",
+        "dimensions": [],
+        "filters": {},
+        "period_label": "2025",
+        "as_of_date": "2025-12-31",
+        "rows": [{"inventory_turnover": 22.605753936649133}],
+        "suggested_followups": ["¿Por país?", "¿Y el trimestre pasado?", "Days of Inventory"]
+      },
+      {
+        "question": "¿y el trimestre pasado?",
+        "status": "resolved",
+        "followup": true,
+        "metric": "inventory_turnover",
+        "metric_display_name": "Inventory Turnover",
+        "formula": "Cost of Goods Sold / NULLIF(Average Inventory Value, 0)",
+        "notes": "Cost of Goods Sold / NULLIF(Average Inventory Value, 0), annualised by scaling to 365 days.",
+        "dimensions": [],
+        "filters": {},
+        "period_label": "Q3 2025",
+        "as_of_date": "2025-12-31",
+        "rows": [{"inventory_turnover": 20.84144165491715}],
+        "suggested_followups": ["¿Por país?", "¿Por formato de tienda?", "Days of Inventory"]
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "language": "es",
+    "turns": [
+      {
+        "question": "¿Cuál es nuestro headcount actual?",
+        "status": "resolved",
+        "followup": false,
+        "metric": "headcount",
+        "metric_display_name": "Headcount",
+        "formula": "COUNT(DISTINCT employee_key) at the latest snapshot in period",
+        "notes": "Semi-additive: never summed across time, only the latest snapshot per group.",
+        "dimensions": [],
+        "filters": {},
+        "period_label": "2025 (default -- no period stated)",
+        "as_of_date": "2025-12-31",
+        "rows": [{"headcount": 33321}],
+        "suggested_followups": ["¿Y el margen bruto?", "¿Por país?", "Turnover Rate %"]
+      },
+      {
+        "question": "¿y el margen bruto?",
+        "status": "resolved",
+        "followup": false,
+        "metric": "gross_margin_pct",
+        "metric_display_name": "Gross Margin %",
+        "formula": "Gross Profit / NULLIF(Net Sales, 0)",
+        "notes": "Non-additive. Gross Profit and Net Sales are each aggregated fresh at the requested grain and only then divided, so line/store/country/total all return the correct figure -- never an average of pre-computed ratios.",
+        "dimensions": [],
+        "filters": {},
+        "period_label": null,
+        "as_of_date": "2025-12-31",
+        "rows": [{"gross_margin_pct": 0.22826186989052602}],
+        "suggested_followups": ["¿Por país?", "¿Y el trimestre pasado?", "Revenue"]
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "language": "es",
+    "turns": [
+      {
+        "question": "¿Cuál es mejor, el margen bruto o el margen ebitda?",
+        "status": "ambiguous",
+        "followup": false,
+        "clarification": "Tu pregunta podría referirse a más de una métrica del catálogo: \"EBITDA Margin %\", \"Gross Margin %\". ¿Cuál quieres consultar?"
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "language": "es",
+    "turns": [
+      {
+        "question": "¿Quién es nuestro director general?",
+        "status": "unresolvable",
+        "followup": false,
+        "unresolved_term": "¿Quién es nuestro director general?"
+      }
+    ]
+  }
+]
