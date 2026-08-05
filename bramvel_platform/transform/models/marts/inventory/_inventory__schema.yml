@@ -198,3 +198,126 @@ models:
               arguments:
                 values: ["A", "B", "C"]
       - name: loaded_at
+
+  - name: replenishment_policy
+    description: >
+      EATP-019 Inventory Optimization. Grain: one row per SKU, store --
+      narrowed from the charter's generic "SKU-location", and Fresh Food
+      excluded; see the model's own header comment and projects/EATP-019/
+      README.md "Scope". Safety stock, reorder point (= order-up-to level
+      under this project's periodic-review policy) and order quantity, per
+      SKU-store, at an ABC-class-differentiated target service level.
+    columns:
+      - name: product_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_key
+      - name: store_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store_key
+      - name: category
+        tests:
+          - not_null
+      - name: abc_class
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["A", "B", "C"]
+      - name: service_level_target
+        description: "ABC-class cycle service level target -- A 0.98, B 0.95, C 0.90 (src/policy/service_level.py)."
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+      - name: weekly_demand_mean_units
+        description: EATP-017's horizon-1 forecast_demand_units, unchanged.
+      - name: weekly_demand_std_units
+        description: >
+          Implied by EATP-017's calibrated 80% prediction interval:
+          (forecast_upper_units - forecast_lower_units) / (2 * z_0.90).
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: protection_interval_weeks_mean
+        description: >
+          Fixed at 1.0 -- the documented weekly DC-to-store replenishment
+          cadence (docs/domains/inventory.md), not re-derived from the
+          scale-distorted raw TRANSFER_IN gap (see src/policy/lead_time.py
+          module docstring for why the raw gap is unusable at dev scale).
+      - name: protection_interval_weeks_std
+        description: >
+          The measured coefficient of variation of TRANSFER_IN gaps
+          (scale-invariant, unlike their raw mean), scaled onto the fixed
+          1-week mean.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: lead_time_source
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["own", "category_store_format_pooled"]
+      - name: on_hand_quantity
+        description: Latest snapshot, passed through from mart_inventory.inventory_weekly_position_by_sku_location.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: standard_cost_eur
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: safety_stock_units
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: reorder_point_units
+        description: Also the order-up-to level under this project's periodic-review policy -- see the model's own header comment.
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: order_quantity_units
+        description: "max(reorder_point_units - on_hand_quantity, 0)."
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: safety_stock_value_eur
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: reorder_point_value_eur
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: on_hand_value_eur
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: generated_at
+        tests:
+          - not_null
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - product_key
+              - store_key

@@ -29,6 +29,7 @@ The only authoritative list of approved technologies. `docs/adr/` records why.
 | Visual verification | Playwright (Python) | Headless-Chromium screenshot capture for methodology.md's Phase 4 visual verification step. See ADR-012. |
 | SQL parsing | sqlglot | Column-level lineage parsing from compiled dbt SQL (EATP-007). See ADR-014. |
 | ML | scikit-learn | Default for tabular problems |
+| Statistics | scipy | Standard-normal quantiles (service-level z-scores, EATP-019). Already present as a scikit-learn/statsmodels dependency; EATP-019 is the first project to import it directly, so it is now a direct `pyproject.toml` dependency too |
 | Forecasting | statsmodels, Prophet | Time series |
 | Gradient boosting | LightGBM | When linear models are insufficient |
 | LLM | Anthropic API, optional at runtime | Demo mode (pre-authored scenario library) is the default; live calls only when ANTHROPIC_API_KEY is configured. Prefer Haiku; use Sonnet only where task complexity requires it. |

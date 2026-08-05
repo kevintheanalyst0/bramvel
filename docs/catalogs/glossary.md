@@ -14,12 +14,16 @@ must appear here.
 | Basket | The set of lines in one transaction |
 | Click and Collect | Ordered online, collected in store. A sales channel, fulfilled by a store |
 | Cross-dock | Goods received and shipped without being stocked |
+| Cycle service level | The target probability of not stocking out within one protection interval. Differentiated by ABC class (A 98%, B 95%, C 90%) — EATP-019 design decision, no formula in the KPI catalog; see `projects/EATP-019/src/policy/service_level.py` |
 | Delisting | Permanent removal of a SKU from the assortment |
 | Fresh | Categories with short shelf life: produce, meat, fish, bakery |
 | Like-for-like | Comparison restricted to stores trading in both periods without format change |
 | Own brand / Private label | Products sold under a Bramvel brand |
 | Planogram | The physical layout of products on a shelf |
+| Protection interval | The time a reorder must cover before the next replenishment arrives — review period and transit time combined. EATP-019 measures it empirically per SKU-store from `TRANSFER_IN` gaps rather than assuming a fixed lead time; see `projects/EATP-019/src/policy/lead_time.py` |
+| Reorder point | The on-hand level that triggers a replenishment order — expected demand over the protection interval plus safety stock. Under EATP-019's periodic-review policy this equals the order-up-to level |
 | Replenishment | Restocking a location from an upstream location |
+| Safety stock | The buffer held above expected demand to absorb demand and protection-interval variability at a target service level (King's formula) — EATP-019, `projects/EATP-019/src/policy/formula.py` |
 | Shrinkage | Inventory loss from theft, damage or spoilage |
 | SKU | Stock Keeping Unit. The lowest sellable product identifier |
 | Sell-through | Proportion of received stock that has been sold |
