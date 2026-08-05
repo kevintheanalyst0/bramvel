@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Bramvel — Natural Language Analytics</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="/design/tokens.css" />
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--font-family);
+    background: var(--bg-page);
+    color: var(--text-primary);
+  }
+  .shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: var(--sidebar-width);
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-divider);
+    padding: 24px 16px;
+    flex-shrink: 0;
+  }
+  .brand { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .brand-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 28px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: var(--radius-control);
+    font-size: 13px; color: var(--text-secondary); cursor: default;
+    margin-bottom: 2px;
+  }
+  .nav-item .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--hue-violet); flex-shrink: 0; }
+  .nav-item.active { background: var(--accent-tint); color: var(--accent); font-weight: 500; }
+  .main { flex: 1; padding: 28px 36px; max-width: 980px; margin: 0 auto; }
+  .header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 26px; }
+  .title-block { display: flex; gap: 14px; }
+  .icon-badge {
+    width: 38px; height: 38px; border-radius: 10px; background: var(--hue-violet);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+  }
+  .icon-badge svg { width: 20px; height: 20px; }
+  .title-block h1 { font-size: 23px; font-weight: 600; margin: 0 0 6px 0; display: flex; align-items: center; gap: 10px; }
+  .pill {
+    display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 500; background: var(--status-done-bg); color: var(--status-done-text);
+  }
+  .pill.mode-live { background: var(--status-done-bg); color: var(--status-done-text); }
+  .pill.mode-demo { background: var(--status-planned-bg); color: var(--status-planned-text); }
+  .desc { font-size: 13px; color: var(--text-secondary); margin: 6px 0 0 0; max-width: 640px; }
+  .meta { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+
+  .search-card {
+    background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card); padding: 22px; margin-bottom: 22px;
+  }
+  .search-row { display: flex; gap: 10px; }
+  .search-input {
+    flex: 1; font-family: var(--font-family); font-size: 16px; color: var(--text-primary);
+    border: 1px solid var(--border-divider); border-radius: var(--radius-control);
+    padding: 14px 16px; outline: none; transition: border-color .15s ease;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-btn {
+    font-family: var(--font-family); font-size: 14px; font-weight: 500; color: #FFFFFF;
+    background: var(--accent); border: none; border-radius: var(--radius-control);
+    padding: 0 22px; cursor: pointer;
+  }
+  .search-btn:disabled { opacity: .5; cursor: default; }
+  .chips-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .chip {
+    font-size: 12px; color: var(--text-secondary); background: var(--bg-sidebar);
+    border: 1px solid var(--border-divider); border-radius: var(--radius-pill);
+    padding: 6px 12px; cursor: pointer; transition: background .15s ease;
+  }
+  .chip:hover { background: var(--accent-tint); color: var(--accent); }
+
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card); padding: var(--pad-card); margin-bottom: var(--gap-grid);
+  }
+  .card-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--text-muted); margin: 0 0 12px 0; }
+  .query-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .query-chip {
+    font-size: 13px; color: var(--text-primary); background: var(--accent-tint);
+    border-radius: var(--radius-control); padding: 6px 12px;
+  }
+  .query-chip b { color: var(--accent); font-weight: 600; }
+
+  .chart { width: 100%; height: 320px; }
+  .kpi-wrap { max-width: 260px; }
+  .explanation { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
+  .explanation .formula { font-family: 'SFMono-Regular', Consolas, monospace; background: var(--bg-sidebar); padding: 1px 6px; border-radius: 4px; }
+  .sources { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+
+  .status-card { display: flex; gap: 12px; align-items: flex-start; }
+  .status-card .badge { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 15px; }
+  .status-card.ambiguous .badge { background: rgba(180,83,9,0.12); color: var(--status-progress-text, #B45309); }
+  .status-card.unresolvable .badge, .status-card.error .badge { background: rgba(220,38,38,0.1); color: var(--negative); }
+  .status-card.unavailable .badge { background: rgba(156,163,175,0.15); color: var(--text-muted); }
+  .status-card p { margin: 0; font-size: 13px; color: var(--text-primary); line-height: 1.6; }
+  .status-card .label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--text-muted); margin-bottom: 4px; }
+
+  .loading { color: var(--text-muted); font-size: 13px; padding: 30px 0; text-align: center; }
+  .skel { background: linear-gradient(90deg, #F0F0F2 25%, #F7F7F8 37%, #F0F0F2 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; border-radius: 6px; height: 220px; }
+  @keyframes shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="sidebar">
+    <div class="brand">Bramvel Retail Group</div>
+    <div class="brand-sub">Enterprise Analytics Platform</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-violet)"></span>Business Copilot</div>
+    <div class="nav-item active"><span class="dot" style="background:var(--hue-violet)"></span>Natural Language Analytics</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-violet)"></span>Executive AI Assistant</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-violet)"></span>Intelligent Recommendations</div>
+    <div class="nav-item"><span class="dot" style="background:var(--hue-violet)"></span>AI Decision Support</div>
+  </div>
+  <div class="main">
+    <div class="header-row">
+      <div class="title-block">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Natural Language Analytics <span class="pill">Production ready</span> <span class="pill" id="mode-pill">…</span></h1>
+          <p class="desc">Ask a business question in Spanish or English. Every number comes from the governed semantic layer (EATP-002) -- never generated by the model. Out-of-catalog questions are refused, not guessed. EATP-024.</p>
+          <p class="meta" id="meta-row">Loading…</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="search-card">
+      <div class="search-row">
+        <input id="question-input" class="search-input" type="text" placeholder="Ask a business question…" />
+        <button id="ask-btn" class="search-btn">Ask</button>
+      </div>
+      <div class="chips-row" id="chips-row"></div>
+    </div>
+
+    <div id="result-area"></div>
+  </div>
+</div>
+
+<script type="module">
+import { buildBarChart, buildKPICard } from '/design/static/charts.js';
+
+const input = document.getElementById('question-input');
+const askBtn = document.getElementById('ask-btn');
+const chipsRow = document.getElementById('chips-row');
+const resultArea = document.getElementById('result-area');
+const modePill = document.getElementById('mode-pill');
+const metaRow = document.getElementById('meta-row');
+
+let examples = [];
+let rotateIndex = 0;
+let rotateTimer = null;
+
+function escapeHtml(s) {
+  const div = document.createElement('div');
+  div.textContent = s ?? '';
+  return div.innerHTML;
+}
+
+async function loadMeta() {
+  const meta = await fetch('/api/meta').then((r) => r.json());
+  modePill.textContent = meta.mode === 'live' ? 'Live' : 'Demo mode';
+  modePill.className = 'pill ' + (meta.mode === 'live' ? 'mode-live' : 'mode-demo');
+  const warehouseNote = meta.warehouse_available ? '' : ' -- warehouse not built; scenario library only.';
+  metaRow.textContent = `${meta.metric_count} governed metrics -- data as of ${meta.as_of_date}${warehouseNote}`;
+}
+
+async function loadExamples() {
+  examples = await fetch('/api/examples').then((r) => r.json());
+  if (!examples.length) return;
+  chipsRow.innerHTML = examples
+    .slice(0, 6)
+    .map((e) => `<span class="chip" data-q="${escapeHtml(e.question)}">${escapeHtml(e.question)}</span>`)
+    .join('');
+  chipsRow.querySelectorAll('.chip').forEach((el) => {
+    el.addEventListener('click', () => {
+      input.value = el.dataset.q;
+      runAsk();
+    });
+  });
+  rotatePlaceholder();
+  rotateTimer = setInterval(rotatePlaceholder, 3200);
+}
+
+function rotatePlaceholder() {
+  if (!examples.length || document.activeElement === input) return;
+  const ex = examples[rotateIndex % examples.length];
+  input.placeholder = ex.question;
+  rotateIndex += 1;
+}
+
+function dimensionLabel(spec) {
+  if (!spec) return '';
+  const [dim, col] = spec.split('.');
+  return `${dim} ${col}`.replace(/_/g, ' ');
+}
+
+function renderResolvedQuery(data) {
+  const chips = [];
+  chips.push(`<span class="query-chip"><b>Metric</b> ${escapeHtml(data.metric_display_name)}</span>`);
+  if (data.period_label) chips.push(`<span class="query-chip"><b>Period</b> ${escapeHtml(data.period_label)}</span>`);
+  (data.dimensions || []).forEach((d) => chips.push(`<span class="query-chip"><b>By</b> ${escapeHtml(dimensionLabel(d))}</span>`));
+  Object.entries(data.filters || {}).forEach(([k, v]) => {
+    chips.push(`<span class="query-chip"><b>${escapeHtml(dimensionLabel(k))}</b> = ${escapeHtml(String(v))}</span>`);
+  });
+  return `<div class="card"><div class="card-title">Resolved query</div><div class="query-chips">${chips.join('')}</div></div>`;
+}
+
+function metricLabel(row, valueKey) {
+  const dimKey = Object.keys(row).find((k) => k !== valueKey);
+  return dimKey ? String(row[dimKey]) : valueKey;
+}
+
+function renderResult(data) {
+  const valueKey = data.metric;
+  const rows = data.rows || [];
+  const html = `<div class="card"><div class="card-title">Result</div><div id="chart-slot"></div></div>`;
+  resultArea.insertAdjacentHTML('beforeend', html);
+  const slot = document.getElementById('chart-slot');
+
+  if (rows.length <= 1) {
+    const value = rows[0] ? rows[0][valueKey] : null;
+    const display = typeof value === 'number'
+      ? (Math.abs(value) < 3 ? `${(value * 100).toFixed(1)}%` : value.toLocaleString('en-US', { maximumFractionDigits: 1 }))
+      : String(value);
+    const kpiEl = document.createElement('div');
+    kpiEl.className = 'kpi-wrap';
+    slot.appendChild(kpiEl);
+    buildKPICard(kpiEl, { label: data.metric_display_name, value: display, note: data.period_label });
+  } else {
+    const chartEl = document.createElement('div');
+    chartEl.className = 'chart';
+    slot.appendChild(chartEl);
+    const categories = rows.map((r) => metricLabel(r, valueKey));
+    const values = rows.map((r) => r[valueKey]);
+    buildBarChart(chartEl, {
+      categories,
+      series: [{ name: data.metric_display_name, data: values }],
+      horizontal: true,
+      showLegend: false,
+    });
+  }
+}
+
+function renderExplanation(data) {
+  const notesLine = data.notes
+    ? `<p class="explanation" style="margin:8px 0 0 0;">${escapeHtml(data.notes)}</p>`
+    : '';
+  return `<div class="card">
+    <div class="card-title">Explanation</div>
+    <p class="explanation" style="margin:0;"><b>${escapeHtml(data.metric_display_name)}</b>: <span class="formula">${escapeHtml(data.formula || '')}</span></p>
+    ${notesLine}
+    <div class="sources">Source: docs/catalogs/kpi-catalog.md via the EATP-002 semantic layer -- data as of ${escapeHtml(data.as_of_date)}.</div>
+  </div>`;
+}
+
+function renderNonResolved(data) {
+  const kind = data.status;
+  const icons = { ambiguous: '?', unresolvable: '✕', unavailable: '⚠', error: '✕' };
+  const labels = {
+    ambiguous: 'Ambiguous question',
+    unresolvable: 'Not in the governed catalog',
+    unavailable: 'Metric not available',
+    error: 'Could not compute',
+  };
+  let message = '';
+  if (kind === 'ambiguous') message = data.clarification;
+  else if (kind === 'unresolvable') message = `"${data.unresolved_term}" does not match any metric in the governed catalog or glossary. Try rephrasing, or ask about a metric from docs/catalogs/kpi-catalog.md.`;
+  else if (kind === 'unavailable') message = data.blocked_reason;
+  else message = data.error;
+
+  return `<div class="card status-card ${kind}">
+    <div class="badge">${icons[kind] || '?'}</div>
+    <div>
+      <div class="label">${labels[kind] || kind}</div>
+      <p>${escapeHtml(message || '')}</p>
+    </div>
+  </div>`;
+}
+
+async function runAsk() {
+  const question = input.value.trim();
+  if (!question) return;
+  askBtn.disabled = true;
+  resultArea.innerHTML = '<div class="card"><div class="skel"></div></div>';
+
+  try {
+    const data = await fetch('/api/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question }),
+    }).then((r) => r.json());
+
+    resultArea.innerHTML = '';
+    if (data.status === 'resolved') {
+      resultArea.insertAdjacentHTML('beforeend', renderResolvedQuery(data));
+      renderResult(data);
+      resultArea.insertAdjacentHTML('beforeend', renderExplanation(data));
+    } else {
+      resultArea.insertAdjacentHTML('beforeend', renderNonResolved(data));
+    }
+  } catch (err) {
+    resultArea.innerHTML = `<div class="card status-card error"><div class="badge">✕</div><div><div class="label">Request failed</div><p>${escapeHtml(String(err))}</p></div></div>`;
+  } finally {
+    askBtn.disabled = false;
+  }
+}
+
+askBtn.addEventListener('click', runAsk);
+input.addEventListener('keydown', (e) => { if (e.key === 'Enter') runAsk(); });
+
+loadMeta();
+loadExamples();
+</script>
+</body>
+</html>
