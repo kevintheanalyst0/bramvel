@@ -131,7 +131,7 @@
 </div>
 
 <script type="module">
-import { buildKPICard, buildRadarChart, buildGaugeChart } from '/design/static/charts.js';
+import { buildKPICard, buildRadarChart, buildGaugeChart, buildBubble } from '/design/static/charts.js';
 
 const CATEGORY_HUES = {
   'enterprise-data-platform': '#4F63E8',
@@ -174,6 +174,7 @@ function withAlpha(hex, alpha) {
 // the platform home's own KPI row already uses (no icon library).
 const BI_KPI_ICONS = { 'EATP-008': '▲', 'EATP-009': '▦', 'EATP-011': '€', 'EATP-012': '●' };
 const DP_KPI_ICONS = { 'EATP-003': '▤', 'EATP-004': '▦', 'EATP-006': '◎', 'EATP-007': '⇄' };
+const AA_KPI_ICONS = { 'EATP-016': '≈', 'EATP-018': '◐', 'EATP-019': '▣', 'EATP-020': '€' };
 
 function openProject(port) {
   document.body.classList.add('leaving');
@@ -432,6 +433,82 @@ function renderEnterpriseDataPlatformCockpit(group) {
   renderCategoryNav(group.slug);
 }
 
+// Advanced Analytics cockpit: same molde again, central visual is a bubble
+// per project -- confidence/accuracy (x) vs. impact/savings (y), bubble
+// size = scope -- instead of a radar or gauge, since these 6 projects use
+// 6 different ML techniques with no single comparable headline KPI (see
+// build_portfolio_data.py's per-project functions for how each axis is a
+// real number already required by that project's own charter, not
+// re-derived for this view).
+function renderAdvancedAnalyticsCockpit(group) {
+  const hue = CATEGORY_HUES[group.slug];
+  const cockpit = group.cockpit;
+  const projects = group.projects.map((id) => portfolio.projectsById[id]);
+
+  contentEl.innerHTML = `
+    <div class="breadcrumb" id="back-to-platform">← Platform</div>
+    <div class="cockpit-header">
+      <div class="cockpit-badge" style="background:${hue}">${CATEGORY_INITIALS[group.slug]}</div>
+      <div>
+        <h1 class="cockpit-title">${escapeHtml(group.category)}</h1>
+        <p class="cockpit-subtitle">${projects.length} domains · FY2025</p>
+      </div>
+    </div>
+    <div class="cockpit-kpi-row" id="cockpit-kpi-row"></div>
+    <div class="cockpit-columns">
+      <div class="cockpit-visual-card">
+        <p class="card-title" style="margin:0 0 14px;">Confidence vs. impact by domain — bubble size = scope</p>
+        <div id="cockpit-bubble" class="chart"></div>
+      </div>
+      <div class="cockpit-list-card" id="cockpit-list"></div>
+    </div>
+    ${cockpit.insight ? `
+      <div class="cockpit-insight" style="background:${withAlpha(hue, 0.08)}">
+        <span class="cockpit-insight-icon" style="color:${hue}">◆</span>${escapeHtml(cockpit.insight)}
+      </div>` : ''}
+  `;
+
+  document.getElementById('back-to-platform').addEventListener('click', () => { location.hash = '#/'; });
+
+  document.getElementById('cockpit-kpi-row').innerHTML = cockpit.kpis.map((k) => `
+    <div class="cockpit-kpi-card">
+      <div class="cockpit-kpi-icon" style="color:${hue}">${AA_KPI_ICONS[k.project_id] || '●'}</div>
+      <div class="cockpit-kpi-label">${escapeHtml(k.label)}</div>
+      <div class="cockpit-kpi-value">${escapeHtml(k.value_display)}</div>
+      ${k.trend ? `<div class="cockpit-kpi-trend ${k.trend.direction === 'down' ? 'down' : 'up'}">${k.trend.direction === 'down' ? '↓' : '↑'} ${escapeHtml(k.trend.text)}</div>` : ''}
+    </div>
+  `).join('');
+
+  buildBubble('cockpit-bubble', {
+    data: cockpit.bubble,
+    xName: 'Confidence',
+    yName: 'Impact',
+    grid: { right: 85 },
+    tooltipFormatter: (p) => {
+      const d = cockpit.bubble[p.dataIndex];
+      return `<strong>${p.name}</strong><br/>Confidence/accuracy: ${d.x}%<br/>${escapeHtml(d.impact_note)}<br/>${escapeHtml(d.scope_note)}`;
+    },
+  });
+
+  const listEl = document.getElementById('cockpit-list');
+  listEl.innerHTML = cockpit.list.map((row) => {
+    const p = portfolio.projectsById[row.project_id];
+    return `
+      <div class="cockpit-list-row" data-port="${p.port ?? ''}">
+        <span class="cockpit-list-dot" style="background:${hue}"></span>
+        <span class="cockpit-list-name">${escapeHtml(p.name)}</span>
+        <span class="cockpit-list-value">${escapeHtml(row.value_display)}</span>
+        <span class="cockpit-list-arrow">→</span>
+      </div>
+    `;
+  }).join('');
+  listEl.querySelectorAll('.cockpit-list-row').forEach((el) => {
+    el.addEventListener('click', () => openProject(el.dataset.port));
+  });
+
+  renderCategoryNav(group.slug);
+}
+
 function renderGroupGrid(group) {
   const projects = group.projects.map((id) => portfolio.projectsById[id]);
   const done = projects.filter((p) => p.status === 'Done').length;
@@ -459,6 +536,8 @@ function renderGroup(slug) {
     renderBusinessIntelligenceCockpit(group);
   } else if (group.slug === 'enterprise-data-platform' && group.cockpit) {
     renderEnterpriseDataPlatformCockpit(group);
+  } else if (group.slug === 'advanced-analytics' && group.cockpit) {
+    renderAdvancedAnalyticsCockpit(group);
   } else {
     renderGroupGrid(group);
   }

@@ -28,6 +28,7 @@ project's own charter -- never invented (hard rule 5).
 
 from __future__ import annotations
 
+import csv
 import json
 import re
 import sys
@@ -413,6 +414,175 @@ def build_data_platform_cockpit(project_ids: list[str]) -> dict:
     }
 
 
+def _fmt_eur_auto(v: float) -> str:
+    return f"€{v / 1e6:.2f}M" if abs(v) >= 1e6 else f"€{v / 1e3:.0f}K"
+
+
+def _read_csv_dicts(path: Path) -> list[dict]:
+    with path.open() as f:
+        return list(csv.DictReader(f))
+
+
+# Each Advanced Analytics project uses a different technique (forecasting,
+# clustering, simulation, econometrics) with no shared "Summary" page like
+# Business Intelligence's -- so unlike BI_PROJECT_KPIS, there is no single
+# metric name reused across all 6. Instead every project gets its own
+# function returning the same shape: a confidence/accuracy % (bubble x), an
+# impact % (bubble y, see each function's own comment for why it's a real,
+# already-computed percentage and not a re-scaled invented one), and a scope
+# count (bubble size). Every number is read from that project's own
+# committed outputs/ file -- the same backtest_summary.csv, stability_report
+# .csv etc. its own charter's Acceptance criteria already requires it to
+# produce, never a figure invented for this cockpit.
+def _aa_forecasting_project(projects_dir: Path, project_id: str, category_col: str, baseline_model: str, label: str) -> dict:
+    rows = _read_csv_dicts(projects_dir / project_id / "outputs" / "backtest_summary.csv")
+    overall = [r for r in rows if r[category_col] == "ALL" and r["horizon"] == "0"]
+    # Some projects backtest more than one candidate model (016 also reports
+    # holt_winters alongside lightgbm) -- "the chosen model" is whichever
+    # non-baseline candidate actually wins on WAPE, not just the first row.
+    candidates = [r for r in overall if r["model"] != baseline_model]
+    chosen = min(candidates, key=lambda r: float(r["wape"]))
+    baseline = next(r for r in overall if r["model"] == baseline_model)
+    wape = float(chosen["wape"])
+    baseline_wape = float(baseline["wape"])
+    confidence_pct = max(0.0, 1 - wape) * 100
+    impact_pct = max(0.0, (baseline_wape - wape) / baseline_wape * 100) if baseline_wape else 0.0
+    scope = int(chosen["n"])
+    return {
+        "label": label,
+        "value_display": f"{confidence_pct:.1f}%",
+        "confidence_pct": round(confidence_pct, 1),
+        "impact_pct": round(impact_pct, 1),
+        "impact_note": f"{impact_pct:.1f}% lower error than the {baseline_model.replace('_', ' ')} baseline",
+        "scope": scope,
+        "scope_note": f"{scope:,} backtested weeks",
+    }
+
+
+def _aa_customer_segmentation(projects_dir: Path) -> dict:
+    project_dir = projects_dir / "EATP-018"
+    stability_rows = _read_csv_dicts(project_dir / "outputs" / "stability_report.csv")
+    stability_values = [float(r["pct_customers_unchanged"]) for r in stability_rows]
+    confidence_pct = sum(stability_values) / len(stability_values) * 100
+
+    cluster_rows = _read_csv_dicts(project_dir / "outputs" / "cluster_profile.csv")
+    total_customers = sum(int(r["customer_count"]) for r in cluster_rows)
+    top = max(cluster_rows, key=lambda r: float(r["revenue_share"]))
+    impact_pct = float(top["revenue_share"]) * 100
+
+    return {
+        "label": "Segment Stability",
+        "value_display": f"{confidence_pct:.1f}%",
+        "confidence_pct": round(confidence_pct, 1),
+        "impact_pct": round(impact_pct, 1),
+        "impact_note": f"top segment ({top['segment_name']}, {float(top['customer_share']) * 100:.1f}% of customers) drives {impact_pct:.1f}% of net sales",
+        "scope": total_customers,
+        "scope_note": f"{total_customers:,} customers segmented",
+        "insight_extra": {
+            "segment_name": top["segment_name"],
+            "customer_share_pct": round(float(top["customer_share"]) * 100, 1),
+            "revenue_share_pct": round(impact_pct, 1),
+        },
+    }
+
+
+def _aa_inventory_optimization(projects_dir: Path) -> dict:
+    rows = _read_csv_dicts(projects_dir / "EATP-019" / "outputs" / "simulation_curve.csv")
+    at_target = {r["csl_target"]: r for r in rows if r["abc_class"] == "ALL"}
+    chosen = at_target["0.95"]
+    ceiling = at_target["0.99"]
+    confidence_pct = float(chosen["achieved_service_level"]) * 100
+    ceiling_value = float(ceiling["avg_inventory_value_eur"])
+    chosen_value = float(chosen["avg_inventory_value_eur"])
+    impact_pct = max(0.0, (ceiling_value - chosen_value) / ceiling_value * 100) if ceiling_value else 0.0
+    scope = int(chosen["n_series"])
+    return {
+        "label": "Service Level Achieved",
+        "value_display": f"{confidence_pct:.1f}%",
+        "confidence_pct": round(confidence_pct, 1),
+        "impact_pct": round(impact_pct, 1),
+        "impact_note": f"{impact_pct:.1f}% less inventory value than the 99% service-level ceiling, at a comparable achieved service level",
+        "scope": scope,
+        "scope_note": f"{scope:,} SKU-location series simulated",
+    }
+
+
+def _aa_pricing_optimization(sem: _Semantic, projects_dir: Path) -> dict:
+    import duckdb
+
+    con = duckdb.connect()
+    project_dir = projects_dir / "EATP-020"
+    elasticity = con.execute(
+        f"select is_plausible, n_obs from read_parquet('{project_dir / 'outputs' / 'elasticity_by_category.parquet'}')"
+    ).fetchall()
+    plausible_frac = sum(1 for row in elasticity if row[0]) / len(elasticity)
+    confidence_pct = plausible_frac * 100
+    scope = sum(row[1] for row in elasticity)
+
+    margin_total = con.execute(
+        f"select sum(margin_change_eur) from read_parquet('{project_dir / 'outputs' / 'margin_opportunity.parquet'}')"
+    ).fetchone()[0]
+    con.close()
+
+    gross_profit_fy2025 = sem.scalar("gross_profit", period_start=f"{CURRENT_FY}-01-01", period_end=f"{CURRENT_FY}-12-31")
+    impact_pct = margin_total / gross_profit_fy2025 * 100 if gross_profit_fy2025 else 0.0
+
+    return {
+        "label": "Margin Opportunity",
+        "value_display": _fmt_eur_auto(margin_total),
+        "confidence_pct": round(confidence_pct, 1),
+        "impact_pct": round(impact_pct, 1),
+        "impact_note": f"{_fmt_eur_auto(margin_total)} in modeled margin opportunity -- {impact_pct:.1f}% of FY{CURRENT_FY} gross profit",
+        "scope": int(scope),
+        "scope_note": f"{int(scope):,} price-week observations across 12 categories",
+    }
+
+
+AA_HEADLINE_PROJECTS = ("EATP-016", "EATP-018", "EATP-019", "EATP-020")
+
+
+def build_advanced_analytics_cockpit(sem: _Semantic, project_ids: list[str], project_names: dict[str, str]) -> dict:
+    log("Advanced Analytics: reading each project's own committed backtest/simulation/elasticity outputs...")
+    projects_dir = REPO_ROOT / "projects"
+
+    per_project = {
+        "EATP-016": _aa_forecasting_project(projects_dir, "EATP-016", "category", "seasonal_naive", "Forecast Accuracy"),
+        "EATP-017": _aa_forecasting_project(projects_dir, "EATP-017", "is_promo_week", "naive", "Forecast Accuracy"),
+        "EATP-018": _aa_customer_segmentation(projects_dir),
+        "EATP-019": _aa_inventory_optimization(projects_dir),
+        "EATP-020": _aa_pricing_optimization(sem, projects_dir),
+        "EATP-021": _aa_forecasting_project(projects_dir, "EATP-021", "series_type", "seasonal_naive", "Forecast Accuracy"),
+    }
+
+    kpis = [
+        {"project_id": pid, "label": per_project[pid]["label"], "value_display": per_project[pid]["value_display"], "trend": None}
+        for pid in AA_HEADLINE_PROJECTS
+    ]
+
+    bubble_data = [
+        {
+            "project_id": pid,
+            "name": project_names[pid],
+            "x": per_project[pid]["confidence_pct"],
+            "y": per_project[pid]["impact_pct"],
+            "size": per_project[pid]["scope"],
+            "impact_note": per_project[pid]["impact_note"],
+            "scope_note": per_project[pid]["scope_note"],
+        }
+        for pid in project_ids
+    ]
+
+    list_rows = [{"project_id": pid, "value_display": per_project[pid]["value_display"]} for pid in project_ids]
+
+    seg = per_project["EATP-018"]["insight_extra"]
+    insight = (
+        f"{seg['segment_name']} customers ({seg['customer_share_pct']}% of the base) "
+        f"drive {seg['revenue_share_pct']}% of FY{CURRENT_FY} net sales"
+    )
+
+    return {"kpis": kpis, "bubble": bubble_data, "list": list_rows, "insight": insight}
+
+
 def build() -> dict:
     projects = []
     for row in parse_roadmap_projects():
@@ -436,10 +606,9 @@ def build() -> dict:
         for category in CATEGORY_ORDER
     ]
 
-    # Group cockpit data -- built for Enterprise Data Platform and Business
-    # Intelligence now; Advanced Analytics and Artificial Intelligence get
-    # theirs in their own Fase 4 checkpoint (each group is its own reviewed
-    # step, not a batch of four sight-unseen).
+    # Group cockpit data -- built for 3 of 4 groups now; Artificial
+    # Intelligence gets theirs in its own Fase 4 checkpoint (each group is
+    # its own reviewed step, not a batch of four sight-unseen).
     project_names = {p["id"]: p["name"] for p in projects}
     sem = _Semantic()
     try:
@@ -448,6 +617,8 @@ def build() -> dict:
                 g["cockpit"] = build_data_platform_cockpit(g["projects"])
             elif g["slug"] == "business-intelligence":
                 g["cockpit"] = build_business_intelligence_cockpit(sem, g["projects"], project_names)
+            elif g["slug"] == "advanced-analytics":
+                g["cockpit"] = build_advanced_analytics_cockpit(sem, g["projects"], project_names)
             else:
                 g["cockpit"] = None
     finally:

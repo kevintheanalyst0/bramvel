@@ -604,7 +604,117 @@
         "EATP-020",
         "EATP-021"
       ],
-      "cockpit": null
+      "cockpit": {
+        "kpis": [
+          {
+            "project_id": "EATP-016",
+            "label": "Forecast Accuracy",
+            "value_display": "33.3%",
+            "trend": null
+          },
+          {
+            "project_id": "EATP-018",
+            "label": "Segment Stability",
+            "value_display": "89.7%",
+            "trend": null
+          },
+          {
+            "project_id": "EATP-019",
+            "label": "Service Level Achieved",
+            "value_display": "99.7%",
+            "trend": null
+          },
+          {
+            "project_id": "EATP-020",
+            "label": "Margin Opportunity",
+            "value_display": "€983K",
+            "trend": null
+          }
+        ],
+        "bubble": [
+          {
+            "project_id": "EATP-016",
+            "name": "Sales Forecasting",
+            "x": 33.3,
+            "y": 28.7,
+            "size": 385632,
+            "impact_note": "28.7% lower error than the seasonal naive baseline",
+            "scope_note": "385,632 backtested weeks"
+          },
+          {
+            "project_id": "EATP-017",
+            "name": "Demand Prediction",
+            "x": 11.4,
+            "y": 62.6,
+            "size": 946,
+            "impact_note": "62.6% lower error than the naive baseline",
+            "scope_note": "946 backtested weeks"
+          },
+          {
+            "project_id": "EATP-018",
+            "name": "Customer Segmentation",
+            "x": 89.7,
+            "y": 85.2,
+            "size": 15000,
+            "impact_note": "top segment (Loyal Customers, 28.7% of customers) drives 85.2% of net sales",
+            "scope_note": "15,000 customers segmented"
+          },
+          {
+            "project_id": "EATP-019",
+            "name": "Inventory Optimization",
+            "x": 99.7,
+            "y": 27.4,
+            "size": 450,
+            "impact_note": "27.4% less inventory value than the 99% service-level ceiling, at a comparable achieved service level",
+            "scope_note": "450 SKU-location series simulated"
+          },
+          {
+            "project_id": "EATP-020",
+            "name": "Pricing Optimization",
+            "x": 50.0,
+            "y": 41.3,
+            "size": 21912,
+            "impact_note": "€983K in modeled margin opportunity -- 41.3% of FY2025 gross profit",
+            "scope_note": "21,912 price-week observations across 12 categories"
+          },
+          {
+            "project_id": "EATP-021",
+            "name": "Operational Forecasting",
+            "x": 77.5,
+            "y": 35.1,
+            "size": 15456,
+            "impact_note": "35.1% lower error than the seasonal naive baseline",
+            "scope_note": "15,456 backtested weeks"
+          }
+        ],
+        "list": [
+          {
+            "project_id": "EATP-016",
+            "value_display": "33.3%"
+          },
+          {
+            "project_id": "EATP-017",
+            "value_display": "11.4%"
+          },
+          {
+            "project_id": "EATP-018",
+            "value_display": "89.7%"
+          },
+          {
+            "project_id": "EATP-019",
+            "value_display": "99.7%"
+          },
+          {
+            "project_id": "EATP-020",
+            "value_display": "€983K"
+          },
+          {
+            "project_id": "EATP-021",
+            "value_display": "77.5%"
+          }
+        ],
+        "insight": "Loyal Customers customers (28.7% of the base) drive 85.2% of FY2025 net sales"
+      }
     },
     {
       "category": "Artificial Intelligence",
