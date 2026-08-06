@@ -23,7 +23,11 @@ PROJECT_DIR = APP_DIR.parent  # projects/EATP-027
 REPO_ROOT = PROJECT_DIR.parents[1]
 STATIC_DIR = APP_DIR / "static"
 DESIGN_DIR = REPO_ROOT / "platform" / "design"
-DATA_DIR = PROJECT_DIR / "data"
+# portfolio.json now lives under platform/design/static/ (build_portfolio_data.py's
+# OUTPUT_PATH) so every project's sidebar can read the identical file this
+# route serves -- /data is kept as its own mount only so the portal frontend's
+# existing `fetch('/data/portfolio.json')` and test_app.py don't need to change.
+DATA_DIR = DESIGN_DIR / "static"
 
 app = FastAPI(
     title="Bramvel Platform Portal",

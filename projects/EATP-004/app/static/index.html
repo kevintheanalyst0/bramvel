@@ -17,6 +17,28 @@
   }
   body { min-height: 100vh; }
 
+  .shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: var(--sidebar-width);
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-divider);
+    padding: 24px 16px;
+    flex-shrink: 0;
+  }
+  .brand { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .brand-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 28px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: var(--radius-control);
+    font-size: 13px; color: var(--text-secondary); text-decoration: none;
+    cursor: pointer; margin-bottom: 2px;
+  }
+  .nav-item:hover:not(.active):not(.disabled) { background: rgba(0,0,0,0.04); }
+  .nav-item .dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
+  .nav-item.active { background: var(--accent-tint); color: var(--accent); font-weight: 500; cursor: default; }
+  .nav-item.disabled { color: var(--text-muted); cursor: not-allowed; }
+  .content-col { flex: 1; min-width: 0; }
+
   header.top {
     display: flex; align-items: center; gap: 14px;
     padding: 24px 32px;
@@ -145,6 +167,14 @@
 </head>
 <body>
 
+<div class="shell">
+  <div class="sidebar">
+    <div class="brand">Bramvel Retail Group</div>
+    <div class="brand-sub">Enterprise Analytics Platform</div>
+    <div id="group-nav"></div>
+  </div>
+  <div class="content-col">
+
 <header class="top">
   <div class="icon-badge">
     <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
@@ -176,6 +206,14 @@
   <p class="result-count" id="result-count"></p>
   <div class="catalog-list" id="catalog-list"></div>
 </main>
+
+  </div>
+</div>
+
+<script type="module">
+import { renderGroupSidebar } from '/design/static/sidebar.js';
+renderGroupSidebar(document.getElementById('group-nav'), 'EATP-004');
+</script>
 
 <script>
 const state = { tables: [], detailCache: {} };

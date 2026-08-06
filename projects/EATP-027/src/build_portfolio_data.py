@@ -1,6 +1,8 @@
-"""Builds data/portfolio.json -- the single static registry every page of
-the portal reads (master dashboard, the 4 group dashboards, and the port
-map the launcher/frontend use to link out to each project's own interface).
+"""Builds portfolio.json -- the single static registry every page of the
+portal reads (master dashboard, the 4 group dashboards, and the port map
+the launcher/frontend use to link out to each project's own interface) --
+and that every OTHER project's own sidebar also reads to know its group
+siblings (see platform/design/static/sidebar.js).
 
 Deliberately static rather than queried live: this project's charter (see
 "Notes") keeps the door open for a future static export of the portal onto
@@ -10,6 +12,13 @@ host would serve as-is, and it means this build step, not a live warehouse
 query, is the single place project metadata is assembled. Same "pre-
 authored, written during development" precedent as the AI projects' own
 scenario libraries (ADR-016).
+
+Output lives under platform/design/static/ -- not projects/EATP-027/data/ --
+because that directory is the one physical location every project's own
+FastAPI app already mounts at /design (docs/governance/design-system.md:
+"No project defines its own colors, fonts, or chart styling", same rule
+applied to shared data now). One file on disk, read by 24 different
+servers on 24 different ports; nothing to keep in sync by hand.
 
 Every field here is read straight from roadmap/ROADMAP.md and each
 project's own charter -- never invented (hard rule 5).
@@ -33,7 +42,7 @@ from bramvel_platform.lib import parameters  # noqa: E402
 
 ROADMAP_PATH = REPO_ROOT / "roadmap" / "ROADMAP.md"
 CHARTERS_DIR = REPO_ROOT / "roadmap" / "charters"
-OUTPUT_PATH = PROJECT_DIR / "data" / "portfolio.json"
+OUTPUT_PATH = REPO_ROOT / "platform" / "design" / "static" / "portfolio.json"
 
 # Category order fixed by Kevin's own grouping (matches roadmap/ROADMAP.md's
 # "Execution order" waves) -- this drives the master dashboard's section
