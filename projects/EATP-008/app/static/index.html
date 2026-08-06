@@ -51,6 +51,7 @@
   .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
   .page { display: none; }
   .page.active { display: block; }
+  .hidden { display: none !important; }
   .kpi-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--gap-grid); margin-bottom: 22px; }
   .card {
     background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card);
@@ -105,12 +106,12 @@
         <p class="meta" id="meta-row">Loading…</p>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Summary</button>
+        <button class="summary-btn hidden" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/business-intelligence">↑ Portal</a>
       </div>
     </div>
-    <div class="tabs">
-      <div class="tab active" data-page="exec">Executive Summary</div>
+    <div class="tabs hidden">
+      <div class="tab" data-page="exec">Executive Summary</div>
       <div class="tab" data-page="product">Product Performance</div>
       <div class="tab" data-page="store">Store Performance</div>
       <div class="tab" data-page="channel">Channel</div>
@@ -118,7 +119,7 @@
     </div>
 
     <!-- Executive Summary -->
-    <div class="page active" id="page-exec">
+    <div class="page" id="page-exec">
       <div class="kpi-row" id="kpi-row"></div>
       <div class="card">
         <p class="card-title">Net Sales — monthly, current year vs. prior year</p>
@@ -189,8 +190,7 @@
          is a hand-rolled world map (not a charts.js builder function), so
          it doesn't fit the "reuse the exact same buildXChart call" rule the
          other four mini cards follow. -->
-    <div class="page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
+    <div class="page active" id="page-summary">
       <div class="kpi-row" id="summary-kpi-row"></div>
       <div class="summary-grid">
         <div class="card">
@@ -247,44 +247,41 @@ const fmtInt = (v) => Math.round(v).toLocaleString('en-US');
 const _charts = [];
 const _cache = {}; // populated by each render*() below, reused by renderSummary() so the
                     // summary never re-fetches -- same data, a condensed view of it.
-let _lastActiveTab = document.querySelector('.tab.active');
 let _summaryRendered = false;
 
-function switchToPage(pageName) {
+function showDetail(pageName) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   const tab = document.querySelector(`.tab[data-page="${pageName}"]`);
-  if (tab) { tab.classList.add('active'); _lastActiveTab = tab; }
+  if (tab) tab.classList.add('active');
   document.getElementById('page-' + pageName).classList.add('active');
+  document.querySelector('.tabs').classList.remove('hidden');
+  document.getElementById('summary-toggle').classList.remove('hidden');
   requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+}
+
+function showSummary() {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-summary').classList.add('active');
+  document.querySelector('.tabs').classList.add('hidden');
+  document.getElementById('summary-toggle').classList.add('hidden');
+  renderSummary();
 }
 
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
-    const go = () => switchToPage(tab.dataset.page);
+    const go = () => showDetail(tab.dataset.page);
     document.startViewTransition ? document.startViewTransition(go) : go();
   });
 });
 
 document.getElementById('summary-toggle').addEventListener('click', () => {
-  const go = () => {
-    _lastActiveTab = document.querySelector('.tab.active') || _lastActiveTab;
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    document.getElementById('page-summary').classList.add('active');
-    renderSummary();
-  };
-  document.startViewTransition ? document.startViewTransition(go) : go();
+  document.startViewTransition ? document.startViewTransition(showSummary) : showSummary();
 });
-
-document.getElementById('back-to-detail').addEventListener('click', () => {
-  const go = () => switchToPage(_lastActiveTab ? _lastActiveTab.dataset.page : 'exec');
-  document.startViewTransition ? document.startViewTransition(go) : go();
-});
-
 document.querySelectorAll('.summary-card-link').forEach(el => {
   el.addEventListener('click', () => {
-    const go = () => switchToPage(el.dataset.goto);
+    const go = () => showDetail(el.dataset.goto);
     document.startViewTransition ? document.startViewTransition(go) : go();
   });
 });
@@ -292,18 +289,14 @@ document.querySelectorAll('.summary-card-link').forEach(el => {
 // EATP-014 (Executive Dashboard Platform) drill-through: reads ?tab=&
 // country= from an incoming link and applies them. Both params are
 // optional -- a plain visit to this page (no query string) behaves exactly
-// as before this was added.
+// as before this was added. A drill-through link always lands on the
+// target Detail tab, never the Resumen -- the destination was already
+// chosen by the link that sent the user here.
 const _drillParams = new URLSearchParams(location.search);
 const DRILL_TAB = _drillParams.get('tab');
 const DRILL_COUNTRY = _drillParams.get('country');
-if (DRILL_TAB) {
-  const targetTab = document.querySelector(`.tab[data-page="${DRILL_TAB}"]`);
-  if (targetTab) {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    targetTab.classList.add('active');
-    document.getElementById('page-' + DRILL_TAB).classList.add('active');
-  }
+if (DRILL_TAB && document.querySelector(`.tab[data-page="${DRILL_TAB}"]`)) {
+  showDetail(DRILL_TAB);
 }
 if (DRILL_COUNTRY) {
   document.querySelector('.main').insertAdjacentHTML('afterbegin',
@@ -567,7 +560,9 @@ Promise.all([
   renderStorePerformance(),
   renderChannel(),
   renderPromotions(),
-]).catch(err => {
+]).then(() => {
+  if (!DRILL_TAB) renderSummary();
+}).catch(err => {
   document.querySelector('.main').insertAdjacentHTML(
     'afterbegin',
     `<p style="color:var(--negative)">Failed to load: ${err}</p>`
