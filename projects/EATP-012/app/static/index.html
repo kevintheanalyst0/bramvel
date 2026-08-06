@@ -118,13 +118,13 @@
           </svg>
         </div>
         <div>
-          <h1>Customer Intelligence <span class="pill">Production ready</span></h1>
-          <p class="desc">Who buys, how often, retention, value and channel behaviour on the golden customer record — EATP-012. Every KPI calls the semantic layer directly (ADR-008 / ADR-015).</p>
+          <h1>Customer Intelligence</h1>
+          <p class="desc">Who buys, how often, retention, value and channel behaviour on the golden customer record.</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <button class="summary-btn" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/business-intelligence">↑ Portal</a>
       </div>
     </div>
@@ -196,27 +196,27 @@
 
     <!-- Resumen (EATP-027 Wave 2) -- one glance at all 4 tabs above. -->
     <div class="page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
       <div class="kpi-row" id="summary-kpi-row"></div>
       <div class="summary-grid">
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Base Health</p>
-            <span class="summary-card-link" data-goto="health">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="health">View detail →</span>
           </div>
           <div id="summary-active-trend" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Retention</p>
-            <span class="summary-card-link" data-goto="retention">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="retention">View detail →</span>
           </div>
           <div id="summary-retention-trend" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Value</p>
-            <span class="summary-card-link" data-goto="value">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="value">View detail →</span>
           </div>
           <div id="summary-clv-tiers" class="chart mini"></div>
         </div>
@@ -292,7 +292,7 @@ async function renderBaseHealth() {
   const d = await getJSON('/api/base-health');
   _cache.health = d;
   document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-012 Customer Intelligence`;
+    `As of ${d.as_of}`;
 
   const k = d.kpis;
   document.getElementById('health-kpi-row').innerHTML = `
@@ -304,8 +304,8 @@ async function renderBaseHealth() {
   `;
 
   document.getElementById('coverage-note').innerHTML =
-    `<strong>Coverage:</strong> store customer analysis covers only ${fmtPct(d.coverage_note.parameter_pct)} of transactions ` +
-    `(docs/business/parameters.md parameter; ${fmtPct(d.coverage_note.measured_pct)} measured at this data profile) — customer metrics are structurally biased toward identified, large-format shoppers. ` +
+    `<strong>Coverage:</strong> store customer analysis covers only ${fmtPct(d.coverage_note.measured_pct)} of transactions — ` +
+    `customer metrics are structurally biased toward identified, large-format shoppers. ` +
     `E-commerce identification is separately near-total at ${fmtPct(d.ecommerce_identification_rate_pct)} (an account is required at checkout).`;
 
   const byFormat = d.identification_by_format;
@@ -383,7 +383,7 @@ async function renderValue() {
     `<strong>CLV method:</strong> net sales (trailing 12 months) × Expected Lifespan (1 / annual churn rate, clamped to ` +
     `[${d.assumptions.min_lifespan_years}, ${d.assumptions.max_lifespan_years}] years) × gross margin (customer's own trailing-12-month margin, ` +
     `falling back to the company FY2025 parameter of ${fmtPct(d.assumptions.company_gross_margin_fallback)} with no trailing activity to compute one from). ` +
-    `A customer with no purchase in the trailing 12 months scores CLV = 0 under this model — a forward-looking estimate, not a historical one. Full method in README.md.`;
+    `A customer with no purchase in the trailing 12 months scores CLV = 0 under this model — a forward-looking estimate, not a historical one.`;
 
   const tiers = d.tiers;
   const tierChart = buildBarChart('clv-tiers', {

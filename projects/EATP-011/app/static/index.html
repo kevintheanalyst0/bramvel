@@ -116,13 +116,13 @@
           </svg>
         </div>
         <div>
-          <h1>Financial Intelligence <span class="pill">Production ready</span></h1>
-          <p class="desc">P&amp;L by business unit and country, budget position, payables and profitability — EATP-011. Every KPI calls the semantic layer directly (ADR-008 / ADR-015).</p>
+          <h1>Financial Intelligence</h1>
+          <p class="desc">P&amp;L by business unit and country, budget position, payables and profitability.</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <button class="summary-btn" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/business-intelligence">↑ Portal</a>
       </div>
     </div>
@@ -149,10 +149,9 @@
 
     <!-- Budget vs Actual -->
     <div class="page" id="page-budget">
-      <p class="blocked-note" id="budget-blocked-note"></p>
       <div class="card">
         <p class="card-title">Actual Revenue, OPEX &amp; EBITDA by business unit — FY2025</p>
-        <p class="card-note">"Business unit" = department_group (Corporate, Distribution Centres, Regional Warehouses, Store Operations) — no business-unit column exists in the warehouse; see projects/EATP-011/README.md.</p>
+        <p class="card-note">"Business unit" = department_group (Corporate, Distribution Centres, Regional Warehouses, Store Operations).</p>
         <div id="budget-by-group" class="chart"></div>
       </div>
       <div class="card">
@@ -164,7 +163,6 @@
     <!-- Payables -->
     <div class="page" id="page-payables">
       <div class="kpi-row" id="payables-kpi-row" style="grid-template-columns: repeat(2, 1fr); max-width: 420px;"></div>
-      <p class="blocked-note" id="ccc-blocked-note"></p>
       <div class="grid-2">
         <div class="card">
           <p class="card-title">Accounts payable position</p>
@@ -181,7 +179,7 @@
     <div class="page" id="page-country">
       <div class="card">
         <p class="card-title">Revenue, Gross Margin % and EBITDA Margin % by country — FY2025</p>
-        <p class="card-note">Store Operations only — Corporate, Distribution Centre, Regional Warehouse overhead and e-commerce are not attributable to a single country (docs/domains/finance.md excludes store-level overhead allocation from this project's scope).</p>
+        <p class="card-note">Store Operations only — Corporate, Distribution Centre, Regional Warehouse overhead and e-commerce are not attributable to a single country.</p>
         <div id="country-bar" class="chart big"></div>
       </div>
     </div>
@@ -190,34 +188,34 @@
          a tab itself: reached only via the header's "Resumen" button, and
          "Volver al detalle" below returns to whichever tab was last open. -->
     <div class="page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
       <div class="kpi-row" id="summary-kpi-row"></div>
       <div class="summary-grid">
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">P&amp;L</p>
-            <span class="summary-card-link" data-goto="pnl">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="pnl">View detail →</span>
           </div>
           <div id="summary-waterfall" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Budget vs. Actual</p>
-            <span class="summary-card-link" data-goto="budget">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="budget">View detail →</span>
           </div>
           <div id="summary-budget" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Payables</p>
-            <span class="summary-card-link" data-goto="payables">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="payables">View detail →</span>
           </div>
           <div id="summary-aging" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Country Comparison</p>
-            <span class="summary-card-link" data-goto="country">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="country">View detail →</span>
           </div>
           <div id="summary-country" class="chart mini"></div>
         </div>
@@ -323,8 +321,7 @@ function kpiCardsHTML(d) {
     <div class="card"><div class="kpi-label">Revenue (FY2025)</div><div class="kpi-value">${fmtEUR(k.revenue)}</div></div>
     <div class="card"><div class="kpi-label">Gross Margin %</div><div class="kpi-value">${fmtPct(k.gross_margin_pct)}</div></div>
     <div class="card"><div class="kpi-label">EBITDA (FY2025)</div><div class="kpi-value">${fmtEUR(k.ebitda)}</div></div>
-    <div class="card"><div class="kpi-label">EBITDA Margin %</div><div class="kpi-value">${fmtPct(k.ebitda_margin_pct)}</div>
-      <div class="kpi-note">parameter: 6.9%</div></div>
+    <div class="card"><div class="kpi-label">EBITDA Margin %</div><div class="kpi-value">${fmtPct(k.ebitda_margin_pct)}</div></div>
   `;
 }
 
@@ -332,7 +329,7 @@ async function renderPnl() {
   const d = await getJSON('/api/pnl');
   _cache.pnl = d;
   document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-011 Financial Intelligence`;
+    `As of ${d.as_of}`;
 
   document.getElementById('pnl-kpi-row').innerHTML = kpiCardsHTML(d);
 
@@ -362,8 +359,6 @@ async function renderPnl() {
 async function renderBudgetVsActual() {
   const d = await getJSON('/api/budget-vs-actual');
   _cache.budget = d;
-  document.getElementById('budget-blocked-note').innerHTML =
-    `<strong>Budget vs. Actual</strong> shows actuals only: ${d.budget_variance_blocked_reason}`;
 
   const groups = d.by_department_group;
   const chart = buildBarChart('budget-by-group', {
@@ -396,8 +391,6 @@ async function renderPayables() {
   document.getElementById('payables-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">Days Payable Outstanding</div><div class="kpi-value">${fmtDays(d.kpis.days_payable_outstanding)}d</div></div>
   `;
-  document.getElementById('ccc-blocked-note').innerHTML =
-    `<strong>Cash Conversion Cycle</strong> is not shown: ${d.kpis.cash_conversion_cycle_blocked_reason}`;
 
   const donut = buildDonutChart('aging-donut', {
     data: d.aging_donut.map((r, i) => ({

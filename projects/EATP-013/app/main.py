@@ -215,7 +215,7 @@ def headcount_cost() -> dict:
         "seasonal_note": (
             "Store operations hires seasonal contracts every November and ends them every "
             "January -- December headcount is structurally inflated by this uplift, not organic "
-            "growth (docs/domains/human-resources.md)."
+            "growth."
         ),
         "headcount_by_group": headcount_by_group,
         "org_chart": [
@@ -289,14 +289,13 @@ def turnover() -> dict:
     """)
 
     return {
-        "period_note": "Turnover Rate % is always annualised (docs/catalogs/kpi-catalog.md). KPI figure covers FY2025 (2025-01-01 to 2025-12-31).",
+        "period_note": "Turnover Rate % is always annualised. Figure covers FY2025 (2025-01-01 to 2025-12-31).",
         "kpis": kpis,
         "monthly_trend": trend,
         "by_department_group": by_group,
         "leaver_mix_note": (
-            "The source has no separation-reason field (bramvel_platform/semantic/registry/hr.yaml), "
-            "so leavers cannot be split into voluntary/involuntary. What IS observable: whether the "
-            "leaver's contract was employment_type = 'seasonal' (an expected, planned contract end) or not."
+            "Leavers cannot be split into voluntary/involuntary. What IS observable: whether the "
+            "leaver's contract was seasonal (an expected, planned contract end) or not."
         ),
         "leaver_mix": leaver_mix,
     }
@@ -367,10 +366,8 @@ def tenure_productivity() -> dict:
         "tenure_bucket_order": TENURE_BUCKET_ORDER,
         "cohort_survival": survival_rows,
         "labour_cost_ratio_note": (
-            "Store operations labour cost against store-channel net sales only (charter scope) -- "
-            "narrower than the general Labour Cost Ratio %, which would be company-wide. Net sales "
-            "at `dev` scale is corrected by the documented scale factor (1/0.001) to be comparable "
-            "to labour cost, which is generated unscaled (hr_labour_cost_vs_sales_store_ops.sql)."
+            "Store operations labour cost against store-channel net sales only -- narrower than "
+            "the general Labour Cost Ratio %, which would be company-wide."
         ),
         "labour_cost_ratio_trend": cost_ratio_trend,
     }

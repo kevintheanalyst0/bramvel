@@ -149,13 +149,13 @@
           </svg>
         </div>
         <div>
-          <h1>Executive Dashboard Platform <span class="pill">Planned</span></h1>
-          <p class="desc">One page per committee concern, drawing from Sales, Inventory and Financial Intelligence with consistent, reconciled numbers — EATP-014. Every KPI calls the semantic layer directly (ADR-008 / ADR-015); no metric is redefined here.</p>
+          <h1>Executive Dashboard Platform</h1>
+          <p class="desc">One page per committee concern, drawing from Sales, Inventory and Financial Intelligence with consistent, reconciled numbers.</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <button class="summary-btn" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/business-intelligence">↑ Portal</a>
       </div>
     </div>
@@ -292,35 +292,35 @@
     <!-- Resumen (EATP-027 Wave 2) -- one glance across the 7 tabs above;
          reached only via the Resumen button, never a permanent tab. -->
     <div class="page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
       <div class="kpi-row cols-6" id="summary-kpi-row"></div>
       <p class="info-note" id="inventory-grain-note-summary"></p>
       <div class="summary-grid">
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Executive Summary</p>
-            <span class="summary-card-link" data-goto="exec">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="exec">View detail →</span>
           </div>
           <div id="summary-exec-trend" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">CEO</p>
-            <span class="summary-card-link" data-goto="ceo">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="ceo">View detail →</span>
           </div>
           <div id="summary-ceo-trend" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">CFO</p>
-            <span class="summary-card-link" data-goto="cfo">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="cfo">View detail →</span>
           </div>
           <div id="summary-cfo-trend" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">CSCO</p>
-            <span class="summary-card-link" data-goto="csco">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="csco">View detail →</span>
           </div>
           <div id="summary-csco-trend" class="chart mini"></div>
         </div>
@@ -437,7 +437,7 @@ async function renderExecutiveSummary() {
   const d = await getJSON('/api/executive-summary');
   _cache.exec = d;
   document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · Fiscal year ${d.current_year} · Owner: EATP-014 Executive Dashboard Platform`;
+    `Fiscal year ${d.current_year}`;
 
   document.getElementById('exec-kpi-row').innerHTML = execKpiCardsHTML(d);
 

@@ -190,7 +190,7 @@ def _evaluate_alerts(inputs: dict) -> list[dict]:
                 "metric": "gross_margin_pct",
                 "message": (
                     f"Gross Margin % ({gm * 100:.1f}%) is more than 1pp below the "
-                    "FY2025 target of 24.8% (docs/business/parameters.md)."
+                    "FY2025 target of 24.8%."
                 ),
             }
         )
@@ -203,7 +203,7 @@ def _evaluate_alerts(inputs: dict) -> list[dict]:
                 "metric": "ebitda_margin_pct",
                 "message": (
                     f"EBITDA Margin % ({em * 100:.1f}%) is more than 0.5pp below the "
-                    "FY2025 target of 6.9% (docs/business/parameters.md)."
+                    "FY2025 target of 6.9%."
                 ),
             }
         )
@@ -216,7 +216,7 @@ def _evaluate_alerts(inputs: dict) -> list[dict]:
                 "metric": "shrinkage_pct",
                 "message": (
                     f"Shrinkage % ({shrink * 100:.2f}%) exceeds the FY2025 target of "
-                    "1.6% (docs/business/parameters.md)."
+                    "1.6%."
                 ),
             }
         )
@@ -256,24 +256,21 @@ def _evaluate_alerts(inputs: dict) -> list[dict]:
 
 BY_COUNTRY_INVENTORY_NOTE = (
     "Inventory Turnover and Stockout Rate % in the country table below are computed at "
-    "store locations only: breaking either metric down by store.country_code structurally "
-    "excludes warehouse-held stock (dim_warehouse's own country_code is never reached "
-    "through this dimension) from both the numerator and denominator. Verified against the "
-    "built dev warehouse: warehouse-only snapshot rows are 56% of all inventory snapshot "
-    "rows company-wide and carry a 47.3% stockout rate versus 1.0% at stores, and hold the "
-    "large majority of on-hand value -- so this is a different, narrower measurement than "
-    "the company-wide figures on the Executive Summary and CSCO pages, not a smaller sample "
-    "of the same one. Shown here because store-network health is still a legitimate "
+    "store locations only -- warehouse-held stock is excluded from both the numerator and "
+    "denominator. Warehouse-held stock carries a much higher stockout rate than stores and "
+    "holds the large majority of on-hand value, so this is a different, narrower measurement "
+    "than the company-wide figures on the Executive Summary and CSCO pages, not a smaller "
+    "sample of the same one. Shown here because store-network health is still a legitimate "
     "cross-country comparison in its own right; do not compare these two columns directly "
     "against this dashboard's company-wide Inventory Turnover / Stockout Rate % elsewhere."
 )
 
 INVENTORY_GRAIN_NOTE = (
-    "Stockout Rate %, Inventory Turnover and Days of Inventory are measured from the "
+    "Stockout Rate %, Inventory Turnover and Days of Inventory are measured from a "
     "weekly, activity-scoped inventory snapshot -- a permanently different grain from the "
-    "daily/full-assortment figures narrated in docs/business/parameters.md, not a gap that "
-    "narrows over time (projects/EATP-009/README.md). Shown here for period-over-period "
-    "trend; excluded from this page's alert thresholds for the same reason."
+    "daily, full-assortment figures shown elsewhere, not a gap that narrows over time. "
+    "Shown here for period-over-period trend; excluded from this page's alert thresholds "
+    "for the same reason."
 )
 
 
@@ -753,12 +750,9 @@ def comparison() -> dict:
         "inventory_grain_note": INVENTORY_GRAIN_NOTE,
         "by_country_inventory_note": BY_COUNTRY_INVENTORY_NOTE,
         "business_unit_note": (
-            "'Business unit' has no column anywhere in the warehouse (no source system emits "
-            "it, docs/catalogs/conformed-dimensions.md has no such attribute). department_group "
-            "(Corporate / Distribution Centre / Regional Warehouse / Store Operations) is the "
-            "nearest thing that actually exists at the fact grain, and is used here as the "
-            "operative business-unit segmentation -- the same EATP-011 design decision "
-            "(bramvel_platform/transform/models/marts/finance/finance_pnl_by_department_month.sql)."
+            "'Business unit' here means department group (Corporate / Distribution Centre / "
+            "Regional Warehouse / Store Operations), the operative business-unit segmentation "
+            "used consistently across this platform."
         ),
         "by_country": by_country,
         "by_business_unit": by_business_unit,

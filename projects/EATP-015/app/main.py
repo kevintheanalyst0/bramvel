@@ -351,8 +351,7 @@ def customer_service() -> dict:
         "channel_mix": channel_rows,
         "in_store_understated_note": (
             "In-store complaints are frequently resolved without a case being "
-            "logged, so store service volume is understated (docs/domains/"
-            "customer-service.md)."
+            "logged, so store service volume is understated."
         ),
     }
 

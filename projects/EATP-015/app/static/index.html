@@ -109,13 +109,13 @@
           </svg>
         </div>
         <div>
-          <h1>Operational Performance Analytics <span class="pill">Production ready</span></h1>
-          <p class="desc">Logistics, warehouse throughput, store service levels and customer service performance — EATP-015. Every KPI calls the semantic layer directly (ADR-008 / ADR-015).</p>
+          <h1>Operational Performance Analytics</h1>
+          <p class="desc">Logistics, warehouse throughput, store service levels and customer service performance.</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <button class="summary-btn" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/business-intelligence">↑ Portal</a>
       </div>
     </div>
@@ -197,34 +197,34 @@
 
     <!-- Resumen (EATP-027 Wave 2) -- one glance at all 4 tabs above. -->
     <div class="page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
       <div class="kpi-row" id="summary-kpi-row"></div>
       <div class="summary-grid">
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Network Performance</p>
-            <span class="summary-card-link" data-goto="network">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="network">View detail →</span>
           </div>
           <div id="summary-network-trend" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Service Levels</p>
-            <span class="summary-card-link" data-goto="service">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="service">View detail →</span>
           </div>
           <div id="summary-throughput" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Customer Service</p>
-            <span class="summary-card-link" data-goto="cs">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="cs">View detail →</span>
           </div>
           <div id="summary-channel-donut" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Incident Impact</p>
-            <span class="summary-card-link" data-goto="incidents">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="incidents">View detail →</span>
           </div>
           <div id="summary-failure-scatter" class="chart mini"></div>
         </div>
@@ -305,7 +305,7 @@ async function renderNetworkPerformance() {
   const d = await getJSON('/api/network-performance');
   _cache.network = d;
   document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-015 Operational Performance Analytics`;
+    `As of ${d.as_of}`;
 
   const k = d.kpis;
   document.getElementById('network-kpi-row').innerHTML = networkKpiCardsHTML(k);

@@ -120,13 +120,13 @@
           </svg>
         </div>
         <div>
-          <h1>Human Resources Intelligence <span class="pill">In progress</span></h1>
-          <p class="desc">Headcount, cost, turnover, tenure and store productivity on the monthly workforce snapshot — EATP-013. Every KPI the semantic layer exposes calls it directly (ADR-008 / ADR-015).</p>
+          <h1>Human Resources Intelligence</h1>
+          <p class="desc">Headcount, cost, turnover, tenure and store productivity on the monthly workforce snapshot.</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <button class="summary-btn" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/business-intelligence">↑ Portal</a>
       </div>
     </div>
@@ -153,7 +153,7 @@
       </div>
       <div class="card">
         <p class="card-title">Workforce by department group and country — Dec 2025</p>
-        <p class="card-note">Node size = headcount. Only Store Operations departments carry a country in dim_department (they are grouped by country and format); Corporate, Distribution Centre and Regional Warehouse departments carry no country at all, shown as "Not split by country".</p>
+        <p class="card-note">Node size = headcount. Only Store Operations departments carry a country (they are grouped by country and format); Corporate, Distribution Centre and Regional Warehouse departments carry no country at all, shown as "Not split by country".</p>
         <div id="org-chart" class="chart big"></div>
       </div>
     </div>
@@ -181,8 +181,7 @@
 
     <!-- Tenure & Productivity -->
     <div class="page" id="page-tenure">
-      <div class="kpi-row cols-3" id="tenure-kpi-row"></div>
-      <p class="warn-note" id="sales-per-fte-note"></p>
+      <div class="kpi-row" id="tenure-kpi-row" style="grid-template-columns: repeat(2, 1fr); max-width: 480px;"></div>
       <div class="grid-2">
         <div class="card">
           <p class="card-title">Average tenure by department group — Dec 2025</p>
@@ -207,27 +206,27 @@
 
     <!-- Resumen (EATP-027 Wave 2) -- one glance at all 3 tabs above. -->
     <div class="page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
       <div class="kpi-row" id="summary-kpi-row"></div>
       <div class="summary-grid">
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Headcount &amp; Cost</p>
-            <span class="summary-card-link" data-goto="headcount">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="headcount">View detail →</span>
           </div>
           <div id="summary-headcount-trend" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Turnover</p>
-            <span class="summary-card-link" data-goto="turnover">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="turnover">View detail →</span>
           </div>
           <div id="summary-turnover-trend" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Tenure &amp; Productivity</p>
-            <span class="summary-card-link" data-goto="tenure">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="tenure">View detail →</span>
           </div>
           <div id="summary-tenure-by-group" class="chart mini"></div>
         </div>
@@ -313,7 +312,7 @@ async function renderHeadcountCost() {
   const d = await getJSON('/api/headcount-cost');
   _cache.headcount = d;
   document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-013 Human Resources Intelligence`;
+    `As of ${d.as_of}`;
 
   const k = d.kpis;
   document.getElementById('headcount-kpi-row').innerHTML = headcountKpiRowHTML(k);
@@ -428,9 +427,7 @@ async function renderTenure() {
   document.getElementById('tenure-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">Average Tenure</div><div class="kpi-value">${fmtYears(k.average_tenure_years)}</div></div>
     <div class="card"><div class="kpi-label">Labour Cost Ratio % (Store Ops)</div><div class="kpi-value">${fmtPct(k.labour_cost_ratio_pct_store_ops_fy2025)}</div><div class="kpi-note">FY2025</div></div>
-    <div class="card"><div class="kpi-label">Sales per FTE</div><div class="kpi-value">—</div><div class="kpi-note">Not available</div></div>
   `;
-  document.getElementById('sales-per-fte-note').innerHTML = `<strong>Sales per FTE:</strong> ${d.sales_per_fte_note}`;
 
   const byGroup = d.average_tenure_by_group;
   const tenureGroupChart = buildBarChart('tenure-by-group', {

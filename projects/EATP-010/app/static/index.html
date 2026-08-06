@@ -114,13 +114,13 @@
           </svg>
         </div>
         <div>
-          <h1>Procurement Intelligence <span class="pill">Production ready</span></h1>
-          <p class="desc">Supplier spend, delivery reliability, lead times and price competitiveness across 2,840 active suppliers — EATP-010. Every KPI and dimensional cut calls the semantic layer directly (ADR-008 / ADR-015).</p>
+          <h1>Procurement Intelligence</h1>
+          <p class="desc">Supplier spend, delivery reliability, lead times and price competitiveness across 2,840 active suppliers.</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <button class="summary-btn" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/business-intelligence">↑ Portal</a>
       </div>
     </div>
@@ -194,7 +194,6 @@
     <!-- Price & Concentration -->
     <div class="page" id="page-price">
       <div class="kpi-row" id="price-kpi-row" style="grid-template-columns: repeat(1, 1fr); max-width: 260px;"></div>
-      <p class="card-note" id="ppv-note" style="margin-bottom: 18px;"></p>
       <div class="grid-2">
         <div class="card">
           <p class="card-title">Spend concentration — top 10 suppliers</p>
@@ -212,34 +211,34 @@
          a tab itself: reached only via the header's "Resumen" button, and
          "Volver al detalle" below returns to whichever tab was last open. -->
     <div class="page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
       <div class="kpi-row" id="summary-kpi-row"></div>
       <div class="summary-grid">
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Spend Analysis</p>
-            <span class="summary-card-link" data-goto="spend">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="spend">View detail →</span>
           </div>
           <div id="summary-spend-trend" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Supplier Scorecard</p>
-            <span class="summary-card-link" data-goto="scorecard">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="scorecard">View detail →</span>
           </div>
           <div id="summary-reliability-price" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Lead Times</p>
-            <span class="summary-card-link" data-goto="leadtimes">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="leadtimes">View detail →</span>
           </div>
           <div id="summary-leadtime-distribution" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Price &amp; Concentration</p>
-            <span class="summary-card-link" data-goto="price">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="price">View detail →</span>
           </div>
           <div id="summary-concentration-donut" class="chart mini"></div>
         </div>
@@ -356,7 +355,7 @@ async function renderSpendAnalysis() {
   const d = await getJSON('/api/spend-analysis');
   _cache.spend = d;
   document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-010 Procurement Intelligence`;
+    `As of ${d.as_of}`;
 
   document.getElementById('spend-kpi-row').innerHTML = kpiCardsHTML(d.kpis);
 
@@ -475,8 +474,6 @@ async function renderPriceAndConcentration() {
     <div class="card"><div class="kpi-label">Supplier Concentration %</div><div class="kpi-value">${fmtPct(d.kpis.supplier_concentration_pct)}</div>
       <div class="kpi-note">top 10 suppliers' share of spend</div></div>
   `;
-  document.getElementById('ppv-note').innerHTML =
-    `<strong>Purchase Price Variance</strong> is not shown: ${d.kpis.purchase_price_variance_blocked_reason}`;
 
   const supplierCount = d.concentration_donut.filter(r => r.name !== 'All other suppliers').length;
   const donut = buildDonutChart('concentration-donut', {
