@@ -67,5 +67,14 @@ def resolve(
         return fn(con, request, registry)
 
     sql = build_sql(metric, request)
-    columns = [d[0] for d in con.execute(sql).description]
-    return [dict(zip(columns, row, strict=True)) for row in con.execute(sql).fetchall()]
+    # A fresh cursor, not `con` itself: `con` is one long-lived connection shared
+    # across concurrent request threads (FastAPI runs sync route handlers in a
+    # threadpool), and DuckDBPyConnection.execute() mutates that connection's own
+    # result state and returns `self` -- calling it twice on `con` gave a second,
+    # unrelated concurrent query's results a chance to land between the
+    # `.description` read and the `.fetchall()` read, mismatching columns to rows.
+    # `con.cursor()` is DuckDB's documented way to get an execution context no
+    # other thread touches.
+    cur = con.cursor().execute(sql)
+    columns = [d[0] for d in cur.description]
+    return [dict(zip(columns, row, strict=True)) for row in cur.fetchall()]

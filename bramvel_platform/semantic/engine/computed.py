@@ -57,7 +57,11 @@ def _dim_joins(fact: str, dimensions: list[str]) -> tuple[str, list[str], list[s
 
 
 def _rows(con: duckdb.DuckDBPyConnection, sql: str) -> list[dict]:
-    cur = con.execute(sql)
+    # See resolver.py's `resolve()`: `con` is shared across concurrent request
+    # threads, so query on a fresh `con.cursor()` rather than `con` itself --
+    # otherwise a concurrent query on the same connection can overwrite this
+    # one's result between the `.description` and `.fetchall()` reads below.
+    cur = con.cursor().execute(sql)
     columns = [d[0] for d in cur.description]
     return [dict(zip(columns, row, strict=True)) for row in cur.fetchall()]
 
