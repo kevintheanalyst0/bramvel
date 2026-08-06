@@ -117,13 +117,13 @@
           </svg>
         </div>
         <div>
-          <h1>Operational Forecasting <span class="pill">Production ready</span></h1>
-          <p class="desc">Daily volume forecast, 42-day horizon — store transactions, warehouse throughput and service cases — translated into labour hours via stated productivity assumptions. EATP-021.</p>
+          <h1>Operational Forecasting</h1>
+          <p class="desc">Daily volume forecast, 42-day horizon — store transactions, warehouse throughput and service cases — translated into labour hours via stated productivity assumptions.</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <button class="summary-btn" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/advanced-analytics">↑ Portal</a>
       </div>
     </div>
@@ -203,7 +203,7 @@
       </div>
       <div class="card">
         <p class="card-title">Intraday distribution — store transactions, by format</p>
-        <p class="card-note">Documented implementation choice, not fitted from data — <code>fact_sales_transaction</code> carries no time-of-day (see README.md's Limitations). Shows share of a day's volume by hour.</p>
+        <p class="card-note">Documented implementation choice, not fitted from data — the source transaction data carries no time-of-day. Shows share of a day's volume by hour.</p>
         <div id="intraday-curve" class="chart"></div>
       </div>
     </div>
@@ -229,27 +229,27 @@
          Gantt has up to 22 rows (one per series in the selected stream) and
          doesn't miniaturize legibly at chart.mini's 190px height. -->
     <div class="page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
       <div class="kpi-row" id="summary-kpi-row"></div>
       <div class="summary-grid">
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Forecast</p>
-            <span class="summary-card-link" data-goto="forecast">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="forecast">View detail →</span>
           </div>
           <div id="summary-forecast-band" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Seasonality &amp; Intraday</p>
-            <span class="summary-card-link" data-goto="seasonality">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="seasonality">View detail →</span>
           </div>
           <div id="summary-dow-index" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Backtest Accuracy</p>
-            <span class="summary-card-link" data-goto="accuracy">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="accuracy">View detail →</span>
           </div>
           <div id="summary-wape-by-type" class="chart mini"></div>
         </div>
@@ -323,7 +323,7 @@ async function getJSON(url) {
 async function renderMeta() {
   const d = await getJSON('/api/meta');
   document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · History: ${d.history_start} to ${d.history_end} · Model: ${MODEL_LABELS[d.model_name] || d.model_name} · Owner: EATP-021 Operational Forecasting`;
+    `History: ${d.history_start} to ${d.history_end} · Model: ${MODEL_LABELS[d.model_name] || d.model_name}`;
 }
 
 let seriesOptionsCache = null;
@@ -339,7 +339,7 @@ async function renderCapacity() {
   const d = await getJSON(`/api/capacity?series_type=${stream}`);
   if (ganttChart) ganttChart.dispose();
   if (!d.rows.length) {
-    document.getElementById('capacity-gantt').innerHTML = '<p class="loading">Forecast not built yet — run the pipeline first (see README.md).</p>';
+    document.getElementById('capacity-gantt').closest('.card')?.remove();
     return;
   }
   ganttChart = buildGantt('capacity-gantt', { rows: d.rows, tasks: d.tasks, grid: { left: 160, right: 20, top: 20, bottom: 30 } });
@@ -452,7 +452,8 @@ async function renderAccuracy() {
   const d = await getJSON('/api/accuracy');
   _cache.accuracy = d;
   if (!d.available) {
-    document.getElementById('page-accuracy').innerHTML = '<p class="loading">Backtest results not found — run the backtest pipeline first (see README.md).</p>';
+    document.querySelector('.tab[data-page="accuracy"]')?.remove();
+    document.getElementById('page-accuracy')?.remove();
     return;
   }
 

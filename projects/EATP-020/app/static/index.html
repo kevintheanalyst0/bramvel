@@ -119,8 +119,8 @@
           </svg>
         </div>
         <div>
-          <h1>Pricing Optimization <span class="pill">In progress</span></h1>
-          <p class="desc">Price elasticity by category and key SKU, promotional effectiveness net of pull-forward, cannibalisation between substitute products, and margin-impact simulation — EATP-020.</p>
+          <h1>Pricing Optimization</h1>
+          <p class="desc">Price elasticity by category and key SKU, promotional effectiveness net of pull-forward, cannibalisation between substitute products, and margin-impact simulation.</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
@@ -129,7 +129,7 @@
           <select id="category-select"></select>
         </div>
         <div class="header-actions">
-          <button class="summary-btn" id="summary-toggle">Resumen</button>
+          <button class="summary-btn" id="summary-toggle">Summary</button>
           <a class="portal-btn" href="http://localhost:8000/#/group/advanced-analytics">↑ Portal</a>
         </div>
       </div>
@@ -173,7 +173,7 @@
     <div class="page" id="page-cannibalization">
       <div class="card">
         <p class="card-title">Cannibalisation between substitute products</p>
-        <p class="card-note">Each pair is the top-2-by-revenue products within one dim_product subcategory — the finest substitute proxy this warehouse's schema supports. Cross effect = product A's promotional share effect on product B's demand, net of B's own promotional share and seasonality.</p>
+        <p class="card-note">Each pair is the top-2-by-revenue products within one product subcategory — the finest substitute proxy available. Cross effect = product A's promotional share effect on product B's demand, net of B's own promotional share and seasonality.</p>
         <div id="cannibalization-table"></div>
       </div>
     </div>
@@ -182,27 +182,27 @@
          a tab itself: reached only via the header's "Resumen" button, and
          "Volver al detalle" below returns to whichever tab was last open. -->
     <div class="page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
       <div class="kpi-row" id="summary-kpi-row"></div>
       <div class="summary-grid">
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Elasticity</p>
-            <span class="summary-card-link" data-goto="elasticity">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="elasticity">View detail →</span>
           </div>
           <div id="summary-elasticity" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Promotional Effectiveness</p>
-            <span class="summary-card-link" data-goto="promotion">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="promotion">View detail →</span>
           </div>
           <div id="summary-lift" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Cannibalisation</p>
-            <span class="summary-card-link" data-goto="cannibalization">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="cannibalization">View detail →</span>
           </div>
           <div id="summary-cannib" class="chart mini"></div>
         </div>
@@ -282,7 +282,7 @@ function kpiCardsHTML(s) {
     { label: 'Key SKUs Estimated', value: fmtInt(s.n_key_skus) },
     { label: 'Substitute Pairs Tested', value: fmtInt(s.n_substitute_pairs) },
     { label: 'Underperforming Categories', value: `${fmtInt(s.n_underperforming_categories)} / ${fmtInt(s.n_categories)}`, note: 'Net promotional margin < €0' },
-    { label: 'Margin Opportunity (dev scale)', value: fmtEur(s.total_margin_opportunity_eur), note: 'Sum of each category’s optimal-step upside' },
+    { label: 'Margin Opportunity', value: fmtEur(s.total_margin_opportunity_eur), note: 'Sum of each category’s optimal-step upside' },
   ];
   return kpis.map(k => `
     <div class="card">
@@ -297,7 +297,7 @@ async function renderMeta() {
   _cache.meta = d;
   const s = d.summary || {};
   document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · History: ${d.history_start} to ${d.history_end} · ${fmtInt(s.n_categories)} categories · ${fmtInt(s.n_key_skus)} key SKUs · Owner: EATP-020 Pricing Optimization`;
+    `History: ${d.history_start} to ${d.history_end} · ${fmtInt(s.n_categories)} categories · ${fmtInt(s.n_key_skus)} key SKUs`;
   document.getElementById('elasticity-kpi-row').innerHTML = kpiCardsHTML(s);
   return d;
 }
@@ -347,7 +347,7 @@ async function renderElasticityChart() {
   const rows = d.rows;
   const optimalIdx = rows.findIndex(r => r.is_optimal);
   const optimal = rows[optimalIdx];
-  noteEl.textContent = `${_selectedCategory}: current price €${optimal ? rows.find(r => r.price_change_pct === 0)?.price_eur.toFixed(2) : '—'} → optimal simulated step ${optimal?.price_change_pct > 0 ? '+' : ''}${optimal?.price_change_pct}% (€${optimal?.price_eur.toFixed(2)}), margin opportunity ${fmtEur(optimal?.margin_change_eur)}/year at dev scale. The curve hugging the edge of the simulated range reflects a near-zero, statistically insignificant elasticity — see the Method section in README.md.`;
+  noteEl.textContent = `${_selectedCategory}: current price €${optimal ? rows.find(r => r.price_change_pct === 0)?.price_eur.toFixed(2) : '—'} → optimal simulated step ${optimal?.price_change_pct > 0 ? '+' : ''}${optimal?.price_change_pct}% (€${optimal?.price_eur.toFixed(2)}), margin opportunity ${fmtEur(optimal?.margin_change_eur)}/year.`;
 
   const optimalMarker = rows.map((r, i) => i === optimalIdx ? r.quantity : null);
   const chart = buildLineChart('elasticity-chart', {
@@ -405,9 +405,11 @@ function scoringTableHTML(rows) {
 
 async function renderScoringTable() {
   const d = await getJSON('/api/promotion/scoring');
-  document.getElementById('scoring-table').innerHTML = d.available
-    ? scoringTableHTML(d.rows)
-    : '<p class="card-note">Not built yet.</p>';
+  if (!d.available) {
+    document.getElementById('scoring-table').closest('.card')?.remove();
+    return;
+  }
+  document.getElementById('scoring-table').innerHTML = scoringTableHTML(d.rows);
 }
 
 function cannibalizationTableHTML(rows) {
@@ -430,9 +432,12 @@ function cannibalizationTableHTML(rows) {
 async function renderCannibalizationTable() {
   const d = await getJSON('/api/promotion/cannibalization');
   _cache.cannib = d;
-  document.getElementById('cannibalization-table').innerHTML = d.available
-    ? cannibalizationTableHTML(d.rows)
-    : '<p class="card-note">Not built yet.</p>';
+  if (!d.available) {
+    document.querySelector('.tab[data-page="cannibalization"]')?.remove();
+    document.getElementById('page-cannibalization')?.remove();
+    return;
+  }
+  document.getElementById('cannibalization-table').innerHTML = cannibalizationTableHTML(d.rows);
 }
 
 function renderSummary() {

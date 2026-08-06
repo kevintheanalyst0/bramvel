@@ -120,8 +120,8 @@
           </svg>
         </div>
         <div>
-          <h1>Inventory Optimization <span class="pill">Production ready</span></h1>
-          <p class="desc">Safety stock, reorder point and order quantity per SKU-store, converted from EATP-017's demand forecast — EATP-019. Service level targets differentiated by ABC class; Fresh Food excluded (no shelf-life parameter).</p>
+          <h1>Inventory Optimization</h1>
+          <p class="desc">Safety stock, reorder point and order quantity per SKU-store, converted from the demand forecast. Service level targets differentiated by ABC class; Fresh Food excluded (no shelf-life parameter).</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
@@ -130,7 +130,7 @@
           <select id="store-select"></select>
         </div>
         <div class="header-actions">
-          <button class="summary-btn" id="summary-toggle">Resumen</button>
+          <button class="summary-btn" id="summary-toggle">Summary</button>
           <a class="portal-btn" href="http://localhost:8000/#/group/advanced-analytics">↑ Portal</a>
         </div>
       </div>
@@ -156,7 +156,7 @@
       </div>
       <div class="card">
         <p class="card-title">Highest-value SKUs needing reorder now</p>
-        <p class="card-note">order_quantity_units &gt; 0 at the selected store, sorted by order value.</p>
+        <p class="card-note">SKUs with a recommended order quantity greater than zero at the selected store, sorted by order value.</p>
         <div id="reorder-table"></div>
       </div>
     </div>
@@ -180,7 +180,7 @@
         </div>
         <div class="card">
           <p class="card-title">Service level target by ABC class</p>
-          <p class="card-note">Standard cycle-service-level convention (Silver, Pyke &amp; Peterson) — an explicit EATP-019 design decision, no catalog formula exists for this.</p>
+          <p class="card-note">Standard cycle-service-level convention (Silver, Pyke &amp; Peterson) — an explicit design decision, no catalog formula exists for this.</p>
           <div id="abc-target-table"></div>
         </div>
       </div>
@@ -190,27 +190,27 @@
          a tab itself: reached only via the header's "Resumen" button, and
          "Volver al detalle" below returns to whichever tab was last open. -->
     <div class="page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
       <div class="kpi-row" id="summary-kpi-row"></div>
       <div class="summary-grid">
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Portfolio</p>
-            <span class="summary-card-link" data-goto="portfolio">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="portfolio">View detail →</span>
           </div>
           <div id="summary-bubble" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Service Level Trade-off</p>
-            <span class="summary-card-link" data-goto="tradeoff">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="tradeoff">View detail →</span>
           </div>
           <div id="summary-tradeoff" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Method</p>
-            <span class="summary-card-link" data-goto="method">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="method">View detail →</span>
           </div>
           <div id="summary-leadtime" class="chart mini"></div>
         </div>
@@ -304,7 +304,7 @@ async function renderMeta() {
   _cache.meta = d;
   const s = d.summary || {};
   document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · History: ${d.history_start} to ${d.history_end} · ${fmtInt(s.n_series)} SKU-store pairs across ${fmtInt(s.n_stores)} stores · Owner: EATP-019 Inventory Optimization`;
+    `History: ${d.history_start} to ${d.history_end} · ${fmtInt(s.n_series)} SKU-store pairs across ${fmtInt(s.n_stores)} stores`;
 
   document.getElementById('portfolio-kpi-row').innerHTML = kpiCardsHTML(s);
   return d;
@@ -382,8 +382,8 @@ async function renderTradeoff(meta) {
   const d = await getJSON('/api/simulation-curve');
   _cache.tradeoff = d;
   if (!d.available) {
-    document.getElementById('page-tradeoff').innerHTML =
-      '<p class="card-note">Simulation not built yet — run src/simulation/run_simulation.py.</p>';
+    document.querySelector('.tab[data-page="tradeoff"]')?.remove();
+    document.getElementById('page-tradeoff')?.remove();
     return;
   }
   const overall = d.rows.filter(r => r.abc_class === 'ALL').sort((a, b) => a.csl_target - b.csl_target);

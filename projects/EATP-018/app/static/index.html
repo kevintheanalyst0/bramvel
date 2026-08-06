@@ -116,13 +116,13 @@
           </svg>
         </div>
         <div>
-          <h1>Customer Segmentation <span class="pill">Production ready</span></h1>
-          <p class="desc">RFM baseline and KMeans behavioural clustering (recency, frequency, monetary, category affinity, channel) — EATP-018. Cluster count chosen by silhouette score; stability tested across consecutive quarters.</p>
+          <h1>Customer Segmentation</h1>
+          <p class="desc">RFM baseline and KMeans behavioural clustering (recency, frequency, monetary, category affinity, channel). Cluster count chosen by silhouette score; stability tested across consecutive quarters.</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <button class="summary-btn" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/advanced-analytics">↑ Portal</a>
       </div>
     </div>
@@ -187,27 +187,27 @@
          a tab itself: reached only via the header's "Resumen" button, and
          "Volver al detalle" below returns to whichever tab was last open. -->
     <div class="page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
       <div class="kpi-row" id="summary-kpi-row"></div>
       <div class="summary-grid">
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Segments</p>
-            <span class="summary-card-link" data-goto="segments">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="segments">View detail →</span>
           </div>
           <div id="summary-scatter" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">RFM Baseline</p>
-            <span class="summary-card-link" data-goto="rfm">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="rfm">View detail →</span>
           </div>
           <div id="summary-rfm-revenue" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Method &amp; Stability</p>
-            <span class="summary-card-link" data-goto="method">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="method">View detail →</span>
           </div>
           <div id="summary-stability" class="chart mini"></div>
         </div>
@@ -295,7 +295,7 @@ async function renderMeta() {
   const d = await getJSON('/api/meta');
   _cache.meta = d;
   document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · History: ${d.history_start} to ${d.history_end} · ${fmtInt(d.n_customers)} customers · Owner: EATP-018 Customer Segmentation`;
+    `History: ${d.history_start} to ${d.history_end} · ${fmtInt(d.n_customers)} customers`;
   document.getElementById('segments-kpi-row').innerHTML = kpiCardsHTML(d);
   return d;
 }

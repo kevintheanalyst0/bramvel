@@ -115,13 +115,13 @@
           </svg>
         </div>
         <div>
-          <h1>Demand Prediction <span class="pill">Production ready</span></h1>
-          <p class="desc">Unit demand forecast at SKU-store-week grain, 4-week horizon — EATP-017. Censoring-corrected for stockouts, cold-start via product attributes, pooled LightGBM.</p>
+          <h1>Demand Prediction</h1>
+          <p class="desc">Unit demand forecast at SKU-store-week grain, 4-week horizon. Censoring-corrected for stockouts, cold-start via product attributes, pooled LightGBM.</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <button class="summary-btn" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/advanced-analytics">↑ Portal</a>
       </div>
     </div>
@@ -168,20 +168,20 @@
          a tab itself: reached only via the header's "Resumen" button, and
          "Volver al detalle" below returns to whichever tab was last open. -->
     <div class="page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
       <div class="kpi-row" id="summary-kpi-row"></div>
       <div class="summary-grid">
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Demand Heatmap</p>
-            <span class="summary-card-link" data-goto="heatmap">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="heatmap">View detail →</span>
           </div>
           <div id="summary-heatmap" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Model Diagnostics</p>
-            <span class="summary-card-link" data-goto="diagnostics">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="diagnostics">View detail →</span>
           </div>
           <div id="summary-wape-horizon" class="chart mini"></div>
         </div>
@@ -284,7 +284,7 @@ async function initHeatmapControls() {
 async function renderMeta() {
   const d = await getJSON('/api/meta');
   document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · History: ${d.history_start} to ${d.history_end} · Model: ${MODEL_LABELS[d.model_name] || d.model_name} · Owner: EATP-017 Demand Prediction`;
+    `History: ${d.history_start} to ${d.history_end} · Model: ${MODEL_LABELS[d.model_name] || d.model_name}`;
 }
 
 function kpiCardsHTML(acc, calib, uplift) {
