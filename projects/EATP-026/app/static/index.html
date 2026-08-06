@@ -19,7 +19,7 @@
   .nav-item.active { background: var(--accent-tint); color: var(--accent); font-weight: 500; }
 
   .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-  .header-row { padding: 24px 32px 18px; border-bottom: 1px solid var(--border-divider); }
+  .header-row { padding: 24px 32px 18px; border-bottom: 1px solid var(--border-divider); display: flex; justify-content: space-between; align-items: flex-start; }
   .title-block { display: flex; gap: 14px; }
   .icon-badge { width: 38px; height: 38px; border-radius: 10px; background: var(--hue-violet); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
   .icon-badge svg { width: 20px; height: 20px; }
@@ -84,6 +84,25 @@
   .lang-toggle { display: flex; gap: 4px; margin-top: 14px; }
   .lang-btn { flex: 1; font-family: var(--font-family); font-size: 12px; color: var(--text-secondary); background: var(--bg-sidebar); border: 1px solid var(--border-divider); border-radius: var(--radius-control); padding: 6px; cursor: pointer; }
   .lang-btn.active { background: var(--accent-tint); color: var(--accent); border-color: var(--accent); }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; }
+  .portal-btn, .summary-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover, .summary-btn:hover { filter: brightness(0.96); }
+  .type-summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--gap-grid); }
+  .type-summary-card { cursor: pointer; transition: transform .15s ease; }
+  .type-summary-card:hover { transform: translateY(-2px); }
+  .type-summary-card .lever-desc { font-size: 12px; color: var(--text-secondary); margin: 4px 0 10px; }
+  .type-summary-card .example-q { font-size: 12px; color: var(--accent); }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -110,6 +129,10 @@
           <p class="desc">Pose a business decision -- a price change, a promotion, a service-level target, an assortment cut -- and see its simulated consequences across sales, inventory and margin, chained through EATP-016/017/019/020's own models. EATP-026.</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
+      </div>
+      <div class="header-actions">
+        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <a class="portal-btn" href="http://localhost:8000/#/group/artificial-intelligence">↑ Portal</a>
       </div>
     </div>
     <div class="disclaimer">
@@ -228,21 +251,54 @@ async function loadMeta() {
   renderCategoryAndLever();
 }
 
+async function loadLibraryEntry(id) {
+  const entry = await fetch(`/api/library/${id}`).then((r) => r.json());
+  renderResult(
+    { result: entry.result, explanation: state.language === 'es' ? entry.explanation_es : entry.explanation_en, mode: 'demo', from_scenario_library: true },
+    null,
+  );
+}
+
 async function loadLibrary() {
   state.library = await fetch('/api/library').then((r) => r.json());
   libraryChips.innerHTML = state.library
     .map((e) => `<span class="chip" data-id="${e.id}">${escapeHtml(e.question_en)}</span>`)
     .join('');
   libraryChips.querySelectorAll('.chip').forEach((el) => {
-    el.addEventListener('click', async () => {
-      const entry = await fetch(`/api/library/${el.dataset.id}`).then((r) => r.json());
-      renderResult(
-        { result: entry.result, explanation: state.language === 'es' ? entry.explanation_es : entry.explanation_en, mode: 'demo', from_scenario_library: true },
-        null,
-      );
-    });
+    el.addEventListener('click', () => loadLibraryEntry(el.dataset.id));
   });
 }
+
+// Resumen (EATP-027 Wave 2) -- this project's own "tabs" pick a *lever
+// type* to configure, they are not separate pre-computed dashboard pages
+// like other projects' tabs, so a mini-chart-per-tab summary does not
+// apply here. Instead: one example per scenario type, reusing the same
+// pre-authored library entries the chips already fetch -- a genuine
+// glance across all 4 levers, not a second data source.
+function renderTypeSummary() {
+  if (!state.meta) return;
+  const go = () => {
+    const cards = state.meta.scenario_types.map((t) => {
+      const example = state.library.find((e) => e.scenario_type === t.id);
+      return `
+        <div class="card type-summary-card" data-id="${example ? example.id : ''}">
+          <div class="card-title">${escapeHtml(t.label_en)}</div>
+          <p class="lever-desc">${escapeHtml(t.lever.label_en)} · ${t.categories.length} categories</p>
+          ${example ? `<p class="example-q">${escapeHtml(example.question_en)} →</p>` : '<p class="lever-desc">No example available</p>'}
+        </div>
+      `;
+    }).join('');
+    resultsCol.innerHTML = `
+      <div class="interpreted-row">A quick look at each lever type -- click one to load a worked example.</div>
+      <div class="type-summary-grid">${cards}</div>
+    `;
+    resultsCol.querySelectorAll('.type-summary-card').forEach((el) => {
+      if (el.dataset.id) el.addEventListener('click', () => loadLibraryEntry(el.dataset.id));
+    });
+  };
+  document.startViewTransition ? document.startViewTransition(go) : go();
+}
+document.getElementById('summary-toggle').addEventListener('click', renderTypeSummary);
 
 const DIMENSION_META = {
   financial: { color: '#4F63E8', icon: '€' },

@@ -77,6 +77,24 @@
   th { text-align: left; color: var(--text-muted); font-weight: 400; padding: 6px 8px; border-bottom: 1px solid var(--border-divider); }
   td { padding: 6px 8px; border-bottom: 1px solid var(--border-divider); font-variant-numeric: tabular-nums; }
   .table-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-top: 2px; }
+  .portal-btn, .summary-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover, .summary-btn:hover { filter: brightness(0.96); }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap-grid); }
+  .summary-card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .summary-card-link { font-size: 11px; color: var(--accent); cursor: pointer; }
+  .chart.mini { height: 190px; }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -102,6 +120,10 @@
           <p class="desc">P&amp;L by business unit and country, budget position, payables and profitability — EATP-011. Every KPI calls the semantic layer directly (ADR-008 / ADR-015).</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
+      </div>
+      <div class="header-actions">
+        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <a class="portal-btn" href="http://localhost:8000/#/group/business-intelligence">↑ Portal</a>
       </div>
     </div>
     <div class="tabs">
@@ -164,11 +186,51 @@
       </div>
     </div>
 
+    <!-- Resumen (EATP-027 Wave 2) -- one glance at all 4 tabs above, never
+         a tab itself: reached only via the header's "Resumen" button, and
+         "Volver al detalle" below returns to whichever tab was last open. -->
+    <div class="page" id="page-summary">
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <div class="kpi-row" id="summary-kpi-row"></div>
+      <div class="summary-grid">
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">P&amp;L</p>
+            <span class="summary-card-link" data-goto="pnl">Ver detalle →</span>
+          </div>
+          <div id="summary-waterfall" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Budget vs. Actual</p>
+            <span class="summary-card-link" data-goto="budget">Ver detalle →</span>
+          </div>
+          <div id="summary-budget" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Payables</p>
+            <span class="summary-card-link" data-goto="payables">Ver detalle →</span>
+          </div>
+          <div id="summary-aging" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Country Comparison</p>
+            <span class="summary-card-link" data-goto="country">Ver detalle →</span>
+          </div>
+          <div id="summary-country" class="chart mini"></div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
 <script type="module">
 import { buildBarChart, buildAreaChart, buildDonutChart, buildWaterfall } from '/design/static/charts.js';
+
+const truncate = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
 const fmtEUR = (v) => v == null ? '—' : '€' + (v / 1e6).toFixed(2) + 'M';
 const fmtEURPlain = (v) => v == null ? '—' : '€' + Math.round(v).toLocaleString('en-US');
@@ -184,14 +246,47 @@ const groupLabels = {
 };
 
 const _charts = [];
+const _cache = {}; // populated by each render*() below, reused by renderSummary() so the
+                    // summary never re-fetches -- same data, a condensed view of it.
+let _lastActiveTab = document.querySelector('.tab.active');
+let _summaryRendered = false;
+
+function switchToPage(pageName) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const tab = document.querySelector(`.tab[data-page="${pageName}"]`);
+  if (tab) { tab.classList.add('active'); _lastActiveTab = tab; }
+  document.getElementById('page-' + pageName).classList.add('active');
+  requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+}
 
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
+    const go = () => switchToPage(tab.dataset.page);
+    document.startViewTransition ? document.startViewTransition(go) : go();
+  });
+});
+
+document.getElementById('summary-toggle').addEventListener('click', () => {
+  const go = () => {
+    _lastActiveTab = document.querySelector('.tab.active') || _lastActiveTab;
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    tab.classList.add('active');
-    document.getElementById('page-' + tab.dataset.page).classList.add('active');
-    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+    document.getElementById('page-summary').classList.add('active');
+    renderSummary();
+  };
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+
+document.getElementById('back-to-detail').addEventListener('click', () => {
+  const go = () => switchToPage(_lastActiveTab ? _lastActiveTab.dataset.page : 'pnl');
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+
+document.querySelectorAll('.summary-card-link').forEach(el => {
+  el.addEventListener('click', () => {
+    const go = () => switchToPage(el.dataset.goto);
+    document.startViewTransition ? document.startViewTransition(go) : go();
   });
 });
 
@@ -222,19 +317,24 @@ async function getJSON(url) {
   return r.json();
 }
 
-async function renderPnl() {
-  const d = await getJSON('/api/pnl');
-  document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-011 Financial Intelligence`;
-
+function kpiCardsHTML(d) {
   const k = d.kpis;
-  document.getElementById('pnl-kpi-row').innerHTML = `
+  return `
     <div class="card"><div class="kpi-label">Revenue (FY2025)</div><div class="kpi-value">${fmtEUR(k.revenue)}</div></div>
     <div class="card"><div class="kpi-label">Gross Margin %</div><div class="kpi-value">${fmtPct(k.gross_margin_pct)}</div></div>
     <div class="card"><div class="kpi-label">EBITDA (FY2025)</div><div class="kpi-value">${fmtEUR(k.ebitda)}</div></div>
     <div class="card"><div class="kpi-label">EBITDA Margin %</div><div class="kpi-value">${fmtPct(k.ebitda_margin_pct)}</div>
       <div class="kpi-note">parameter: 6.9%</div></div>
   `;
+}
+
+async function renderPnl() {
+  const d = await getJSON('/api/pnl');
+  _cache.pnl = d;
+  document.getElementById('meta-row').textContent =
+    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-011 Financial Intelligence`;
+
+  document.getElementById('pnl-kpi-row').innerHTML = kpiCardsHTML(d);
 
   const waterfall = buildWaterfall('pnl-waterfall', {
     items: d.waterfall,
@@ -261,6 +361,7 @@ async function renderPnl() {
 
 async function renderBudgetVsActual() {
   const d = await getJSON('/api/budget-vs-actual');
+  _cache.budget = d;
   document.getElementById('budget-blocked-note').innerHTML =
     `<strong>Budget vs. Actual</strong> shows actuals only: ${d.budget_variance_blocked_reason}`;
 
@@ -291,6 +392,7 @@ async function renderBudgetVsActual() {
 
 async function renderPayables() {
   const d = await getJSON('/api/payables');
+  _cache.payables = d;
   document.getElementById('payables-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">Days Payable Outstanding</div><div class="kpi-value">${fmtDays(d.kpis.days_payable_outstanding)}d</div></div>
   `;
@@ -326,6 +428,7 @@ async function renderPayables() {
 async function renderCountryComparison() {
   const d = await getJSON('/api/country-comparison');
   const rows = DRILL_COUNTRY ? d.by_country.filter(r => r.country_code === DRILL_COUNTRY) : d.by_country;
+  _cache.country = { d, rows };
   const chart = buildBarChart('country-bar', {
     categories: rows.map(r => r.country_code),
     series: [{ name: 'Revenue', data: rows.map(r => r.revenue) }],
@@ -338,6 +441,71 @@ async function renderCountryComparison() {
     grid: { left: 70, right: 20, top: 20, bottom: 30 },
   });
   _charts.push(chart);
+}
+
+function renderSummary() {
+  // Reuses data every tab already fetched (_cache), never re-fetches -- the
+  // summary is a condensed *view* of the same numbers, not a second source
+  // of them.
+  if (!_cache.pnl) return; // initial load still in flight; the toggle is
+                            // effectively unreachable before that anyway
+  if (_summaryRendered) { requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize()))); return; }
+  _summaryRendered = true;
+
+  document.getElementById('summary-kpi-row').innerHTML = kpiCardsHTML(_cache.pnl);
+
+  _charts.push(buildWaterfall('summary-waterfall', {
+    items: _cache.pnl.waterfall.map(it => ({ ...it, name: truncate(it.name, 10) })),
+    valueFormatter: (v) => (v / 1e3).toFixed(0) + 'K',
+    grid: { left: 45, right: 10, top: 10, bottom: 26 },
+  }));
+
+  if (_cache.budget) {
+    const groups = _cache.budget.by_department_group;
+    _charts.push(buildBarChart('summary-budget', {
+      categories: groups.map(g => truncate(groupLabels[g.department_group] || g.department_group, 8)),
+      series: [
+        { name: 'Revenue', data: groups.map(g => g.revenue) },
+        { name: 'OPEX', data: groups.map(g => g.opex) },
+        { name: 'EBITDA', data: groups.map(g => g.ebitda) },
+      ],
+      valueFormatter: (v) => (v / 1e3).toFixed(0) + 'K',
+      grid: { left: 45, right: 10, top: 10, bottom: 26 },
+      // 3 series would otherwise draw the default legend, which has no room
+      // in a mini card -- see "Known pitfalls" #1 in the EATP-027 brief.
+      extraOption: { legend: { show: false } },
+    }));
+  }
+
+  if (_cache.payables) {
+    const p = _cache.payables;
+    _charts.push(buildDonutChart('summary-aging', {
+      data: p.aging_donut.map(r => ({
+        name: r.name,
+        value: r.value,
+        color: r.name === 'Overdue' ? '#DC2626' : r.name === 'Paid' ? '#9CA3AF' : '#16A34A',
+      })),
+      showLegend: false,
+      tooltipFormatter: (pt) => `${pt.marker} ${pt.name}: ${fmtEURPlain(pt.value)} (${pt.percent}%)`,
+      centerLabel: {
+        lines: [
+          { text: 'Total AP', fontSize: 10, fontWeight: 500, color: '#6B7280' },
+          { text: fmtEUR(p.aging_donut.reduce((s, r) => s + r.value, 0)), fontSize: 14, fontWeight: 600, color: '#16181D', marginTop: 2 },
+        ],
+      },
+    }));
+  }
+
+  if (_cache.country) {
+    const { rows } = _cache.country;
+    _charts.push(buildBarChart('summary-country', {
+      categories: rows.map(r => r.country_code),
+      series: [{ name: 'Revenue', data: rows.map(r => r.revenue) }],
+      showLegend: false,
+      valueFormatter: (v) => (v / 1e3).toFixed(0) + 'K',
+      grid: { left: 45, right: 10, top: 10, bottom: 26 },
+    }));
+  }
 }
 
 Promise.all([

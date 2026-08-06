@@ -78,6 +78,24 @@
   th { text-align: left; color: var(--text-muted); font-weight: 400; padding: 6px 8px; border-bottom: 1px solid var(--border-divider); }
   td { padding: 6px 8px; border-bottom: 1px solid var(--border-divider); font-variant-numeric: tabular-nums; }
   .badge { display: inline-block; padding: 2px 8px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 500; }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-top: 2px; }
+  .portal-btn, .summary-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover, .summary-btn:hover { filter: brightness(0.96); }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap-grid); }
+  .summary-card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .summary-card-link { font-size: 11px; color: var(--accent); cursor: pointer; }
+  .chart.mini { height: 190px; }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -104,6 +122,10 @@
           <p class="desc">Who buys, how often, retention, value and channel behaviour on the golden customer record — EATP-012. Every KPI calls the semantic layer directly (ADR-008 / ADR-015).</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
+      </div>
+      <div class="header-actions">
+        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <a class="portal-btn" href="http://localhost:8000/#/group/business-intelligence">↑ Portal</a>
       </div>
     </div>
     <div class="tabs">
@@ -172,6 +194,35 @@
       </div>
     </div>
 
+    <!-- Resumen (EATP-027 Wave 2) -- one glance at all 4 tabs above. -->
+    <div class="page" id="page-summary">
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <div class="kpi-row" id="summary-kpi-row"></div>
+      <div class="summary-grid">
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Base Health</p>
+            <span class="summary-card-link" data-goto="health">Ver detalle →</span>
+          </div>
+          <div id="summary-active-trend" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Retention</p>
+            <span class="summary-card-link" data-goto="retention">Ver detalle →</span>
+          </div>
+          <div id="summary-retention-trend" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Value</p>
+            <span class="summary-card-link" data-goto="value">Ver detalle →</span>
+          </div>
+          <div id="summary-clv-tiers" class="chart mini"></div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -190,14 +241,44 @@ const formatLabels = { hyper: 'Hyper', market: 'Market', express: 'Express' };
 const tierColors = { Inactive: '#9CA3AF', Bronze: '#C7D2FE', Silver: '#93A5F0', Gold: '#4F63E8', Platinum: '#2E3A8C' };
 
 const _charts = [];
+const _cache = {};
+let _lastActiveTab = document.querySelector('.tab.active');
+let _summaryRendered = false;
+
+function switchToPage(pageName) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const tab = document.querySelector(`.tab[data-page="${pageName}"]`);
+  if (tab) { tab.classList.add('active'); _lastActiveTab = tab; }
+  document.getElementById('page-' + pageName).classList.add('active');
+  requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+}
 
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
+    const go = () => switchToPage(tab.dataset.page);
+    document.startViewTransition ? document.startViewTransition(go) : go();
+  });
+});
+
+document.getElementById('summary-toggle').addEventListener('click', () => {
+  const go = () => {
+    _lastActiveTab = document.querySelector('.tab.active') || _lastActiveTab;
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    tab.classList.add('active');
-    document.getElementById('page-' + tab.dataset.page).classList.add('active');
-    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+    document.getElementById('page-summary').classList.add('active');
+    renderSummary();
+  };
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+document.getElementById('back-to-detail').addEventListener('click', () => {
+  const go = () => switchToPage(_lastActiveTab ? _lastActiveTab.dataset.page : 'health');
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+document.querySelectorAll('.summary-card-link').forEach(el => {
+  el.addEventListener('click', () => {
+    const go = () => switchToPage(el.dataset.goto);
+    document.startViewTransition ? document.startViewTransition(go) : go();
   });
 });
 
@@ -209,6 +290,7 @@ async function getJSON(url) {
 
 async function renderBaseHealth() {
   const d = await getJSON('/api/base-health');
+  _cache.health = d;
   document.getElementById('meta-row').textContent =
     `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-012 Customer Intelligence`;
 
@@ -250,6 +332,7 @@ async function renderBaseHealth() {
 
 async function renderRetention() {
   const d = await getJSON('/api/retention');
+  _cache.retention = d;
   document.getElementById('retention-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">Retention Rate % (FY2025)</div><div class="kpi-value">${fmtPct(d.kpis.retention_rate_pct)}</div></div>
     <div class="card"><div class="kpi-label">Churn Rate % (FY2025)</div><div class="kpi-value">${fmtPct(d.kpis.churn_rate_pct)}</div></div>
@@ -286,6 +369,7 @@ async function renderRetention() {
 
 async function renderValue() {
   const d = await getJSON('/api/value');
+  _cache.value = d;
   const k = d.kpis;
   document.getElementById('value-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">Total CLV (active base)</div><div class="kpi-value">${fmtEURCompact(k.total_clv_eur)}</div></div>
@@ -332,6 +416,49 @@ async function renderChannel() {
       : `${p.name}`,
   });
   _charts.push(sankey);
+}
+
+function renderSummary() {
+  if (!_cache.health) return;
+  if (_summaryRendered) { requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize()))); return; }
+  _summaryRendered = true;
+
+  const k = _cache.health.kpis;
+  document.getElementById('summary-kpi-row').innerHTML = `
+    <div class="card"><div class="kpi-label">Active Customers</div><div class="kpi-value">${fmtInt(k.active_customers)}</div></div>
+    <div class="card"><div class="kpi-label">Identification Rate %</div><div class="kpi-value">${fmtPct(k.identification_rate_pct)}</div></div>
+    <div class="card"><div class="kpi-label">Purchase Frequency</div><div class="kpi-value">${k.purchase_frequency?.toFixed(1) ?? '—'}</div></div>
+    <div class="card"><div class="kpi-label">Average Customer Value</div><div class="kpi-value">${fmtEUR(k.average_customer_value)}</div></div>
+    <div class="card"><div class="kpi-label">Median Recency</div><div class="kpi-value">${fmtInt(k.median_recency_days)}d</div></div>
+  `;
+
+  const trend = _cache.health.active_customers_trend;
+  _charts.push(buildAreaChart('summary-active-trend', {
+    categories: trend.map(t => shortMonth(t.month_end)),
+    series: [{ name: 'Active Customers', data: trend.map(t => t.active_customers), showSymbol: false }],
+    showLegend: false,
+    grid: { left: 45, right: 15, top: 10, bottom: 25 },
+  }));
+
+  if (_cache.retention) {
+    const rTrend = _cache.retention.monthly_retention_trend;
+    _charts.push(buildAreaChart('summary-retention-trend', {
+      categories: rTrend.map(t => shortMonth(t.month_end)),
+      series: [{ name: 'Retention Rate %', data: rTrend.map(t => t.retention_rate_pct), showSymbol: false }],
+      showLegend: false,
+      valueFormatter: fmtPct,
+      grid: { left: 40, right: 15, top: 10, bottom: 25 },
+    }));
+  }
+
+  if (_cache.value) {
+    _charts.push(buildBarChart('summary-clv-tiers', {
+      categories: _cache.value.tiers.map(t => t.tier),
+      series: [{ name: 'Customers', data: _cache.value.tiers.map(t => ({ value: t.customer_count, itemStyle: { color: tierColors[t.tier] } })) }],
+      showLegend: false,
+      grid: { left: 40, right: 15, top: 10, bottom: 30 },
+    }));
+  }
 }
 
 Promise.all([

@@ -79,6 +79,24 @@
   .loading { color: var(--text-muted); font-size: 13px; padding: 40px 0; }
   .legend-swatches { display: flex; gap: 16px; font-size: 12px; color: var(--text-secondary); margin: -8px 0 14px 0; }
   .legend-swatches span.sw { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-top: 2px; }
+  .portal-btn, .summary-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover, .summary-btn:hover { filter: brightness(0.96); }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap-grid); }
+  .summary-card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .summary-card-link { font-size: 11px; color: var(--accent); cursor: pointer; }
+  .chart.mini { height: 190px; }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -103,6 +121,10 @@
           <p class="desc">Daily volume forecast, 42-day horizon — store transactions, warehouse throughput and service cases — translated into labour hours via stated productivity assumptions. EATP-021.</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
+      </div>
+      <div class="header-actions">
+        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <a class="portal-btn" href="http://localhost:8000/#/group/advanced-analytics">↑ Portal</a>
       </div>
     </div>
     <div class="tabs">
@@ -200,6 +222,40 @@
       </div>
     </div>
 
+    <!-- Resumen (EATP-027 Wave 2) -- one glance at the project's most
+         representative tabs, never a tab itself: reached only via the
+         header's "Resumen" button, and "Volver al detalle" below returns to
+         whichever tab was last open. Capacity Plan is skipped here: its
+         Gantt has up to 22 rows (one per series in the selected stream) and
+         doesn't miniaturize legibly at chart.mini's 190px height. -->
+    <div class="page" id="page-summary">
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <div class="kpi-row" id="summary-kpi-row"></div>
+      <div class="summary-grid">
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Forecast</p>
+            <span class="summary-card-link" data-goto="forecast">Ver detalle →</span>
+          </div>
+          <div id="summary-forecast-band" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Seasonality &amp; Intraday</p>
+            <span class="summary-card-link" data-goto="seasonality">Ver detalle →</span>
+          </div>
+          <div id="summary-dow-index" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Backtest Accuracy</p>
+            <span class="summary-card-link" data-goto="accuracy">Ver detalle →</span>
+          </div>
+          <div id="summary-wape-by-type" class="chart mini"></div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -214,14 +270,47 @@ const MODEL_LABELS = { seasonal_naive: 'Seasonal naive (baseline)', lightgbm: 'L
 const STREAM_LABELS = { store_txn: 'Store transactions', warehouse_throughput: 'Warehouse throughput', service_case: 'Service cases', ALL: 'All streams' };
 
 const _charts = [];
+const _cache = {}; // populated by each render*() below, reused by renderSummary() so the
+                    // summary never re-fetches -- same data, a condensed view of it.
+let _lastActiveTab = document.querySelector('.tab.active');
+let _summaryRendered = false;
+
+function switchToPage(pageName) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const tab = document.querySelector(`.tab[data-page="${pageName}"]`);
+  if (tab) { tab.classList.add('active'); _lastActiveTab = tab; }
+  document.getElementById('page-' + pageName).classList.add('active');
+  requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+}
 
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
+    const go = () => switchToPage(tab.dataset.page);
+    document.startViewTransition ? document.startViewTransition(go) : go();
+  });
+});
+
+document.getElementById('summary-toggle').addEventListener('click', () => {
+  const go = () => {
+    _lastActiveTab = document.querySelector('.tab.active') || _lastActiveTab;
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    tab.classList.add('active');
-    document.getElementById('page-' + tab.dataset.page).classList.add('active');
-    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+    document.getElementById('page-summary').classList.add('active');
+    renderSummary();
+  };
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+
+document.getElementById('back-to-detail').addEventListener('click', () => {
+  const go = () => switchToPage(_lastActiveTab ? _lastActiveTab.dataset.page : 'capacity');
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+
+document.querySelectorAll('.summary-card-link').forEach(el => {
+  el.addEventListener('click', () => {
+    const go = () => switchToPage(el.dataset.goto);
+    document.startViewTransition ? document.startViewTransition(go) : go();
   });
 });
 
@@ -268,6 +357,7 @@ async function renderForecast() {
   const key = document.getElementById('forecast-series-select').value;
   if (!key) return;
   const d = await getJSON(`/api/forecast?series_type=${stream}&series_key=${encodeURIComponent(key)}`);
+  _cache.forecast = d;
 
   document.getElementById('forecast-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">42-Day Forecast Volume</div><div class="kpi-value">${fmtNum(d.total_forecast_volume)}</div></div>
@@ -301,6 +391,7 @@ async function renderSeasonality() {
   const key = document.getElementById('season-series-select').value;
   if (!key) return;
   const d = await getJSON(`/api/seasonality?series_type=${stream}&series_key=${encodeURIComponent(key)}`);
+  _cache.seasonality = d;
 
   if (dowChart) dowChart.dispose();
   dowChart = buildBarChart('dow-index', {
@@ -345,22 +436,30 @@ async function initSeasonalityControls() {
 }
 
 // --- Backtest Accuracy ---
-async function renderAccuracy() {
-  const d = await getJSON('/api/accuracy');
-  if (!d.available) {
-    document.getElementById('page-accuracy').innerHTML = '<p class="loading">Backtest results not found — run the backtest pipeline first (see README.md).</p>';
-    return;
-  }
-
+function accuracyKpiCardsHTML(d) {
   const overallByModel = Object.fromEntries(d.overall.map(r => [r.model, r]));
   const modelOrder = ['seasonal_naive', 'lightgbm'].filter(m => overallByModel[m]);
-  document.getElementById('accuracy-kpi-row').innerHTML = modelOrder.map(m => `
+  return modelOrder.map(m => `
     <div class="card">
       <div class="kpi-label">${MODEL_LABELS[m] || m} — WAPE</div>
       <div class="kpi-value">${fmtWape(overallByModel[m].wape)}</div>
       <div class="kpi-note">MAPE ${fmtWape(overallByModel[m].mape)} · n=${overallByModel[m].n}</div>
     </div>
   `).join('');
+}
+
+async function renderAccuracy() {
+  const d = await getJSON('/api/accuracy');
+  _cache.accuracy = d;
+  if (!d.available) {
+    document.getElementById('page-accuracy').innerHTML = '<p class="loading">Backtest results not found — run the backtest pipeline first (see README.md).</p>';
+    return;
+  }
+
+  document.getElementById('accuracy-kpi-row').innerHTML = accuracyKpiCardsHTML(d);
+
+  const overallByModel = Object.fromEntries(d.overall.map(r => [r.model, r]));
+  const modelOrder = ['seasonal_naive', 'lightgbm'].filter(m => overallByModel[m]);
 
   const byTypeByModel = {};
   d.by_type.forEach(r => { byTypeByModel[r.model] = byTypeByModel[r.model] || {}; byTypeByModel[r.model][r.series_type] = r.wape; });
@@ -379,6 +478,66 @@ async function renderAccuracy() {
     valueFormatter: (v) => v + '%', grid: { left: 55, right: 20, top: 40, bottom: 30 },
   });
   _charts.push(horChart);
+}
+
+function renderSummary() {
+  // Reuses data every tab already fetched (_cache), never re-fetches -- the
+  // summary is a condensed *view* of the same numbers, not a second source
+  // of them. Guarded on _cache.accuracy since it's the last of the parallel
+  // initial fetches to settle.
+  if (!_cache.accuracy) return;
+  if (_summaryRendered) { requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize()))); return; }
+  _summaryRendered = true;
+
+  const truncate = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+
+  if (_cache.accuracy.available) {
+    document.getElementById('summary-kpi-row').innerHTML = accuracyKpiCardsHTML(_cache.accuracy);
+  }
+
+  if (_cache.forecast) {
+    _charts.push(buildForecastBand('summary-forecast-band', {
+      categories: _cache.forecast.categories, historical: _cache.forecast.historical, forecast: _cache.forecast.forecast,
+      lowerBound: _cache.forecast.lower, upperBound: _cache.forecast.upper, valueFormatter: fmtNum,
+      grid: { left: 45, right: 15, top: 10, bottom: 20 },
+      extraOption: { legend: { show: false } },
+    }));
+  }
+
+  if (_cache.seasonality) {
+    _charts.push(buildBarChart('summary-dow-index', {
+      categories: _cache.seasonality.dow_index.map(r => r.label),
+      series: [{ name: 'Index', data: _cache.seasonality.dow_index.map(r => +r.index.toFixed(2)) }],
+      showLegend: false,
+      grid: { left: 28, right: 10, top: 10, bottom: 20 },
+    }));
+  }
+
+  if (_cache.accuracy.available) {
+    const overallByModel = Object.fromEntries(_cache.accuracy.overall.map(r => [r.model, r]));
+    const modelOrder = ['seasonal_naive', 'lightgbm'].filter(m => overallByModel[m]);
+    const byTypeByModel = {};
+    _cache.accuracy.by_type.forEach(r => { byTypeByModel[r.model] = byTypeByModel[r.model] || {}; byTypeByModel[r.model][r.series_type] = r.wape; });
+    // Horizontal bar in a narrow mini card: truncate the category labels and
+    // hide the legend (2 model series), and reconstruct the value axis via
+    // extraOption -- charts.js does a shallow top-level spread there, not a
+    // deep merge, so it fully replaces xAxis rather than layering on it.
+    _charts.push(buildBarChart('summary-wape-by-type', {
+      categories: _cache.accuracy.series_types.map(t => truncate(STREAM_LABELS[t] || t, 10)),
+      series: modelOrder.map(m => ({ name: MODEL_LABELS[m] || m, data: _cache.accuracy.series_types.map(t => +(100 * (byTypeByModel[m]?.[t] ?? 0)).toFixed(1)) })),
+      horizontal: true, valueFormatter: (v) => v + '%',
+      grid: { left: 70, right: 20, top: 10, bottom: 15 },
+      barMaxWidth: 10,
+      extraOption: {
+        legend: { show: false },
+        xAxis: {
+          type: 'value', axisLine: { show: false }, axisTick: { show: false },
+          axisLabel: { color: '#6B7280', formatter: (v) => v + '%' },
+          splitLine: { show: false }, splitNumber: 2,
+        },
+      },
+    }));
+  }
 }
 
 document.getElementById('capacity-stream-select').addEventListener('change', renderCapacity);

@@ -145,6 +145,25 @@
   .change-history .date { color: var(--text-muted); font-size: 11px; margin-right: 8px; }
 
   .empty-state { text-align: center; color: var(--text-muted); padding: 60px 0; font-size: 13px; }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-top: 2px; }
+  .portal-btn, .summary-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover, .summary-btn:hover { filter: brightness(0.96); }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap-grid); }
+  .summary-card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .summary-card-link { font-size: 11px; color: var(--accent); cursor: pointer; }
+  .chart.mini { height: 190px; }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
+  header.top .header-actions { margin-left: auto; }
 </style>
 </head>
 <body>
@@ -156,6 +175,9 @@
   <div>
     <h1>Enterprise KPI Catalog</h1>
     <p id="subtitle">Loading…</p>
+  </div>
+  <div class="header-actions">
+    <a class="portal-btn" href="http://localhost:8000/#/group/enterprise-data-platform">↑ Portal</a>
   </div>
 </header>
 

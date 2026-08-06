@@ -68,6 +68,7 @@
   .chart { width: 100%; height: 320px; }
   .chart.small { height: 260px; }
   .chart.big { height: 520px; }
+  .chart.mini { height: 190px; }
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
   .loading { color: var(--text-muted); font-size: 13px; padding: 40px 0; }
   table.seg-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
@@ -77,6 +78,23 @@
   .rec-cell { color: var(--text-secondary); max-width: 340px; }
   .seg-name { font-weight: 500; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-top: 2px; }
+  .portal-btn, .summary-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover, .summary-btn:hover { filter: brightness(0.96); }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap-grid); }
+  .summary-card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .summary-card-link { font-size: 11px; color: var(--accent); cursor: pointer; }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -102,6 +120,10 @@
           <p class="desc">RFM baseline and KMeans behavioural clustering (recency, frequency, monetary, category affinity, channel) — EATP-018. Cluster count chosen by silhouette score; stability tested across consecutive quarters.</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
+      </div>
+      <div class="header-actions">
+        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <a class="portal-btn" href="http://localhost:8000/#/group/advanced-analytics">↑ Portal</a>
       </div>
     </div>
     <div class="tabs">
@@ -161,6 +183,37 @@
       </div>
     </div>
 
+    <!-- Resumen (EATP-027 Wave 2) -- one glance at all 3 tabs above, never
+         a tab itself: reached only via the header's "Resumen" button, and
+         "Volver al detalle" below returns to whichever tab was last open. -->
+    <div class="page" id="page-summary">
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <div class="kpi-row" id="summary-kpi-row"></div>
+      <div class="summary-grid">
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Segments</p>
+            <span class="summary-card-link" data-goto="segments">Ver detalle →</span>
+          </div>
+          <div id="summary-scatter" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">RFM Baseline</p>
+            <span class="summary-card-link" data-goto="rfm">Ver detalle →</span>
+          </div>
+          <div id="summary-rfm-revenue" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Method &amp; Stability</p>
+            <span class="summary-card-link" data-goto="method">Ver detalle →</span>
+          </div>
+          <div id="summary-stability" class="chart mini"></div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -173,14 +226,47 @@ const fmtEur = (v) => v == null ? '—' : '€' + Math.round(v).toLocaleString('
 const fmtDays = (v) => v == null ? '—' : Math.round(v) + 'd';
 
 const _charts = [];
+const _cache = {}; // populated by each render*() below, reused by renderSummary() so the
+                    // summary never re-fetches -- same data, a condensed view of it.
+let _lastActiveTab = document.querySelector('.tab.active');
+let _summaryRendered = false;
+
+function switchToPage(pageName) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const tab = document.querySelector(`.tab[data-page="${pageName}"]`);
+  if (tab) { tab.classList.add('active'); _lastActiveTab = tab; }
+  document.getElementById('page-' + pageName).classList.add('active');
+  requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+}
 
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
+    const go = () => switchToPage(tab.dataset.page);
+    document.startViewTransition ? document.startViewTransition(go) : go();
+  });
+});
+
+document.getElementById('summary-toggle').addEventListener('click', () => {
+  const go = () => {
+    _lastActiveTab = document.querySelector('.tab.active') || _lastActiveTab;
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    tab.classList.add('active');
-    document.getElementById('page-' + tab.dataset.page).classList.add('active');
-    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+    document.getElementById('page-summary').classList.add('active');
+    renderSummary();
+  };
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+
+document.getElementById('back-to-detail').addEventListener('click', () => {
+  const go = () => switchToPage(_lastActiveTab ? _lastActiveTab.dataset.page : 'segments');
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+
+document.querySelectorAll('.summary-card-link').forEach(el => {
+  el.addEventListener('click', () => {
+    const go = () => switchToPage(el.dataset.goto);
+    document.startViewTransition ? document.startViewTransition(go) : go();
   });
 });
 
@@ -190,28 +276,33 @@ async function getJSON(url) {
   return r.json();
 }
 
-async function renderMeta() {
-  const d = await getJSON('/api/meta');
-  document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · History: ${d.history_start} to ${d.history_end} · ${fmtInt(d.n_customers)} customers · Owner: EATP-018 Customer Segmentation`;
-
+function kpiCardsHTML(d) {
   const kpis = [
     { label: 'Customers Segmented', value: fmtInt(d.n_customers) },
     { label: 'Clusters (k)', value: d.chosen_k ?? '—', note: d.chosen_silhouette != null ? `Silhouette ${d.chosen_silhouette.toFixed(3)}` : '' },
     { label: 'Segment Stability', value: fmtPct1(d.avg_stability), note: d.min_stability != null ? `Min. quarter pair: ${fmtPct1(d.min_stability)}` : '' },
     { label: 'Top 20% Revenue Share', value: d.pareto ? fmtPct1(d.pareto.lifetime_ever_purchased_top20_share) : '—', note: d.pareto ? `Documented pattern: ${fmtPct1(d.pareto.documented_pattern)}` : '' },
   ];
-  document.getElementById('segments-kpi-row').innerHTML = kpis.map(k => `
+  return kpis.map(k => `
     <div class="card">
       <div class="kpi-label">${k.label}</div>
       <div class="kpi-value">${k.value}</div>
       ${k.note ? `<div class="kpi-note">${k.note}</div>` : ''}
     </div>`).join('');
+}
+
+async function renderMeta() {
+  const d = await getJSON('/api/meta');
+  _cache.meta = d;
+  document.getElementById('meta-row').textContent =
+    `Data profile: ${d.profile} · History: ${d.history_start} to ${d.history_end} · ${fmtInt(d.n_customers)} customers · Owner: EATP-018 Customer Segmentation`;
+  document.getElementById('segments-kpi-row').innerHTML = kpiCardsHTML(d);
   return d;
 }
 
 async function renderScatter(meta) {
   const d = await getJSON('/api/scatter');
+  _cache.scatter = d;
   if (!d.available) return;
   const totalShown = d.series.reduce((s, x) => s + x.point_count, 0);
   const totalAll = d.series.reduce((s, x) => s + x.total_count, 0);
@@ -258,6 +349,7 @@ async function renderSegmentsTable() {
 
 async function renderRFM() {
   const d = await getJSON('/api/rfm');
+  _cache.rfm = d;
   if (!d.available) return;
   const rows = [...d.rows].sort((a, b) => b.customer_count - a.customer_count);
 
@@ -301,6 +393,8 @@ async function renderRFM() {
 
 async function renderMethod() {
   const [sil, stab] = await Promise.all([getJSON('/api/silhouette'), getJSON('/api/stability')]);
+  _cache.silhouette = sil;
+  _cache.stability = stab;
 
   if (sil.available) {
     const chart = buildBarChart('silhouette-chart', {
@@ -340,6 +434,61 @@ async function renderMethod() {
       grid: { left: 45, right: 20, top: 30, bottom: 30 },
     });
     _charts.push(chart);
+  }
+}
+
+function renderSummary() {
+  // Reuses data every tab already fetched (_cache), never re-fetches --
+  // the summary is a condensed *view* of the same numbers, not a second
+  // source of them.
+  if (!_cache.meta) return; // initial load still in flight; the toggle is
+                             // effectively unreachable before that anyway
+  if (_summaryRendered) { requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize()))); return; }
+  _summaryRendered = true;
+
+  document.getElementById('summary-kpi-row').innerHTML = kpiCardsHTML(_cache.meta);
+
+  const truncate = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+
+  if (_cache.scatter?.available) {
+    _charts.push(buildScatter('summary-scatter', {
+      series: _cache.scatter.series.map(s => ({ name: s.name, data: s.data, symbolSize: 3 })),
+      xName: '', yName: '',
+      grid: { left: 10, right: 10, top: 10, bottom: 10 },
+      extraOption: { legend: { show: false } },
+    }));
+  }
+  if (_cache.rfm?.available) {
+    const revRows = [..._cache.rfm.rows].sort((a, b) => b.revenue_share - a.revenue_share).slice(0, 5);
+    _charts.push(buildBarChart('summary-rfm-revenue', {
+      categories: revRows.map(r => truncate(r.rfm_segment, 14)),
+      series: [{ name: 'Revenue share', data: revRows.map(r => +(r.revenue_share * 100).toFixed(1)) }],
+      horizontal: true, showLegend: false,
+      valueFormatter: (v) => v + '%',
+      grid: { left: 95, right: 30, top: 10, bottom: 20 },
+      barMaxWidth: 10,
+      // A narrow "mini" card has no room for the value axis's default ~6
+      // ticks -- extraOption fully replaces xAxis (shallow top-level spread
+      // in charts.js), so it's reconstructed here rather than partially
+      // overridden.
+      extraOption: {
+        xAxis: {
+          type: 'value', axisLine: { show: false }, axisTick: { show: false },
+          axisLabel: { color: '#6B7280', formatter: (v) => v + '%' },
+          splitLine: { show: false }, splitNumber: 2,
+        },
+      },
+    }));
+  }
+  if (_cache.stability?.available) {
+    const qLabel = (iso) => { const [y, m] = iso.split('-'); return `Q${Math.floor((+m - 1) / 3) + 1} '${y.slice(2)}`; };
+    _charts.push(buildLineChart('summary-stability', {
+      categories: _cache.stability.rows.map(r => qLabel(r.quarter_to)),
+      series: [{ name: '% unchanged', data: _cache.stability.rows.map(r => +(r.pct_customers_unchanged * 100).toFixed(1)), area: true, showSymbol: false }],
+      showLegend: false,
+      valueFormatter: (v) => v + '%',
+      grid: { left: 35, right: 15, top: 10, bottom: 25 },
+    }));
   }
 }
 

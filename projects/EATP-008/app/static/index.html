@@ -68,6 +68,24 @@
   th { text-align: left; color: var(--text-muted); font-weight: 400; padding: 6px 8px; border-bottom: 1px solid var(--border-divider); }
   td { padding: 6px 8px; border-bottom: 1px solid var(--border-divider); font-variant-numeric: tabular-nums; }
   .loading { color: var(--text-muted); font-size: 13px; padding: 40px 0; }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-top: 2px; }
+  .portal-btn, .summary-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover, .summary-btn:hover { filter: brightness(0.96); }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap-grid); }
+  .summary-card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .summary-card-link { font-size: 11px; color: var(--accent); cursor: pointer; }
+  .chart.mini { height: 190px; }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -86,6 +104,10 @@
         <h1>Sales Intelligence <span class="pill">Production ready</span></h1>
         <p class="desc">Revenue, margin and volume across product, store, channel and time — EATP-008. Every number calls the semantic layer directly (ADR-008 / ADR-015).</p>
         <p class="meta" id="meta-row">Loading…</p>
+      </div>
+      <div class="header-actions">
+        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <a class="portal-btn" href="http://localhost:8000/#/group/business-intelligence">↑ Portal</a>
       </div>
     </div>
     <div class="tabs">
@@ -161,6 +183,48 @@
       </div>
     </div>
 
+    <!-- Resumen (EATP-027 Wave 2) -- one glance at the platform's headline
+         numbers, never a tab itself: reached only via the header's "Resumen"
+         button, and "Volver al detalle" below returns to whichever tab was
+         last open. Store Performance is omitted here -- its headline chart
+         is a hand-rolled world map (not a charts.js builder function), so
+         it doesn't fit the "reuse the exact same buildXChart call" rule the
+         other four mini cards follow. -->
+    <div class="page" id="page-summary">
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <div class="kpi-row" id="summary-kpi-row"></div>
+      <div class="summary-grid">
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Executive Summary</p>
+            <span class="summary-card-link" data-goto="exec">Ver detalle →</span>
+          </div>
+          <div id="summary-trend" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Product Performance</p>
+            <span class="summary-card-link" data-goto="product">Ver detalle →</span>
+          </div>
+          <div id="summary-category" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Channel</p>
+            <span class="summary-card-link" data-goto="channel">Ver detalle →</span>
+          </div>
+          <div id="summary-channel" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Promotions</p>
+            <span class="summary-card-link" data-goto="promo">Ver detalle →</span>
+          </div>
+          <div id="summary-promo" class="chart mini"></div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -179,14 +243,47 @@ const fmtInt = (v) => Math.round(v).toLocaleString('en-US');
 // this because it fires before the browser has necessarily reflowed the
 // just-unhidden container.
 const _charts = [];
+const _cache = {}; // populated by each render*() below, reused by renderSummary() so the
+                    // summary never re-fetches -- same data, a condensed view of it.
+let _lastActiveTab = document.querySelector('.tab.active');
+let _summaryRendered = false;
+
+function switchToPage(pageName) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const tab = document.querySelector(`.tab[data-page="${pageName}"]`);
+  if (tab) { tab.classList.add('active'); _lastActiveTab = tab; }
+  document.getElementById('page-' + pageName).classList.add('active');
+  requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+}
 
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
+    const go = () => switchToPage(tab.dataset.page);
+    document.startViewTransition ? document.startViewTransition(go) : go();
+  });
+});
+
+document.getElementById('summary-toggle').addEventListener('click', () => {
+  const go = () => {
+    _lastActiveTab = document.querySelector('.tab.active') || _lastActiveTab;
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    tab.classList.add('active');
-    document.getElementById('page-' + tab.dataset.page).classList.add('active');
-    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+    document.getElementById('page-summary').classList.add('active');
+    renderSummary();
+  };
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+
+document.getElementById('back-to-detail').addEventListener('click', () => {
+  const go = () => switchToPage(_lastActiveTab ? _lastActiveTab.dataset.page : 'exec');
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+
+document.querySelectorAll('.summary-card-link').forEach(el => {
+  el.addEventListener('click', () => {
+    const go = () => switchToPage(el.dataset.goto);
+    document.startViewTransition ? document.startViewTransition(go) : go();
   });
 });
 
@@ -217,15 +314,10 @@ async function getJSON(url) {
   return r.json();
 }
 
-async function renderExecutiveSummary() {
-  const d = await getJSON('/api/executive-summary');
-  document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · Fiscal year ${d.current_year} · Owner: EATP-008 Sales Intelligence`;
-
-  const k = d.kpis;
+function kpiCardsHTML(k) {
   const growthClass = k.sales_growth_pct >= 0 ? 'positive' : 'negative';
   const growthArrow = k.sales_growth_pct >= 0 ? '↑' : '↓';
-  document.getElementById('kpi-row').innerHTML = `
+  return `
     <div class="card"><div class="kpi-label">Net Sales</div><div class="kpi-value">${fmtEUR(k.net_sales)}</div>
       <div class="kpi-trend ${growthClass}">${growthArrow} ${fmtPct(Math.abs(k.sales_growth_pct))} vs. PY</div></div>
     <div class="card"><div class="kpi-label">Gross Margin %</div><div class="kpi-value">${fmtPct(k.gross_margin_pct)}</div></div>
@@ -235,6 +327,15 @@ async function renderExecutiveSummary() {
     <div class="card"><div class="kpi-label">Like-for-Like Sales %</div><div class="kpi-value">${fmtPct(k.like_for_like_sales_pct)}</div>
       <div class="kpi-note">avg. across ${k.like_for_like_eligible_stores} eligible stores</div></div>
   `;
+}
+
+async function renderExecutiveSummary() {
+  const d = await getJSON('/api/executive-summary');
+  _cache.execSummary = d;
+  document.getElementById('meta-row').textContent =
+    `Data profile: ${d.profile} · Fiscal year ${d.current_year} · Owner: EATP-008 Sales Intelligence`;
+
+  document.getElementById('kpi-row').innerHTML = kpiCardsHTML(d.kpis);
 
   const cy = d.current_year, py = d.current_year - 1;
   const cySeries = d.monthly_trend.filter(m => m.year === cy);
@@ -254,6 +355,7 @@ async function renderExecutiveSummary() {
 
 async function renderProductPerformance() {
   const d = await getJSON('/api/product-performance');
+  _cache.product = d;
   const chart = buildBarChart('category-chart', {
     categories: d.categories.map(c => c.category).reverse(),
     series: [{ name: 'Net Sales', data: d.categories.map(c => c.net_sales).reverse() }],
@@ -317,6 +419,7 @@ async function renderStorePerformance() {
 
 async function renderChannel() {
   const d = await getJSON('/api/channel');
+  _cache.channel = d;
   const total = d.by_channel.reduce((s, r) => s + r.net_sales, 0);
   const chart = buildDonutChart('channel-chart', {
     data: d.by_channel.map(c => ({ name: c.channel, value: c.net_sales })),
@@ -338,6 +441,7 @@ async function renderChannel() {
 
 async function renderPromotions() {
   const d = await getJSON('/api/promotions');
+  _cache.promotions = d;
   const funnelChart = echarts.init(document.getElementById('promo-funnel'), 'bramvel');
   _charts.push(funnelChart);
   funnelChart.setOption({
@@ -369,6 +473,90 @@ async function renderPromotions() {
     },
   });
   _charts.push(donutChart);
+}
+
+function renderSummary() {
+  // Reuses data every tab already fetched (_cache), never re-fetches -- the
+  // summary is a condensed *view* of the same numbers, not a second source
+  // of them.
+  if (!_cache.execSummary) return; // initial load still in flight; the toggle
+                                    // is effectively unreachable before that anyway
+  if (_summaryRendered) { requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize()))); return; }
+  _summaryRendered = true;
+
+  document.getElementById('summary-kpi-row').innerHTML = kpiCardsHTML(_cache.execSummary.kpis);
+
+  const truncate = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+
+  const cy = _cache.execSummary.current_year, py = cy - 1;
+  const cySeries = _cache.execSummary.monthly_trend.filter(m => m.year === cy);
+  const pySeries = _cache.execSummary.monthly_trend.filter(m => m.year === py);
+  const monthLabels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  _charts.push(buildLineChart('summary-trend', {
+    categories: monthLabels,
+    series: [
+      { name: String(cy), data: cySeries.map(m => m.net_sales), area: true },
+      { name: String(py), data: pySeries.map(m => m.net_sales), dashed: true },
+    ],
+    showLegend: false,
+    valueFormatter: (v) => (v / 1e6) + 'M',
+    grid: { left: 40, right: 15, top: 10, bottom: 20 },
+  }));
+
+  if (_cache.product) {
+    const cats = _cache.product.categories.slice(0, 5);
+    _charts.push(buildBarChart('summary-category', {
+      categories: cats.map(c => truncate(c.category, 14)).reverse(),
+      series: [{ name: 'Net Sales', data: cats.map(c => c.net_sales).reverse() }],
+      horizontal: true, showLegend: false,
+      valueFormatter: (v) => (v / 1e6) + 'M',
+      grid: { left: 95, right: 20, top: 10, bottom: 20 },
+      barMaxWidth: 10,
+      // A narrow "mini" card has no room for the value axis's default ~6
+      // ticks -- extraOption fully replaces xAxis (shallow top-level spread
+      // in charts.js), so it's reconstructed here rather than partially
+      // overridden.
+      extraOption: {
+        xAxis: {
+          type: 'value', axisLine: { show: false }, axisTick: { show: false },
+          axisLabel: { color: '#6B7280', formatter: (v) => (v / 1e6) + 'M' },
+          splitLine: { show: false }, splitNumber: 2,
+        },
+      },
+    }));
+  }
+
+  if (_cache.channel) {
+    const total = _cache.channel.by_channel.reduce((s, r) => s + r.net_sales, 0);
+    _charts.push(buildDonutChart('summary-channel', {
+      data: _cache.channel.by_channel.map(c => ({ name: c.channel, value: c.net_sales })),
+      showLegend: false,
+      tooltipFormatter: (p) => `${p.name}: ${fmtEUR(p.value)} (${p.percent}%)`,
+      centerLabel: {
+        lines: [
+          { text: 'Total', fontSize: 10, fontWeight: 500, color: '#6B7280' },
+          { text: fmtEUR(total), fontSize: 14, fontWeight: 600, color: '#16181D', marginTop: 2 },
+        ],
+      },
+    }));
+  }
+
+  if (_cache.promotions) {
+    _charts.push(buildDonutChart('summary-promo', {
+      data: [
+        { name: 'Promotional', value: _cache.promotions.promotional_net_sales },
+        { name: 'Base', value: _cache.promotions.base_net_sales },
+      ],
+      showLegend: false,
+      tooltipFormatter: (p) => `${p.name}: ${fmtEUR(p.value)} (${p.percent}%)`,
+      centerLabel: {
+        lines: [
+          { text: fmtPct(_cache.promotions.promotional_share_pct), fontSize: 14, fontWeight: 600, color: '#16181D' },
+          { text: 'promotional', fontSize: 10, fontWeight: 500, color: '#6B7280', marginTop: 2 },
+        ],
+      },
+    }));
+  }
 }
 
 Promise.all([

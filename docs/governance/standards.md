@@ -78,6 +78,20 @@ Rules:
 - Documents are short by design. If a file exceeds ~300 lines, split it.
 - Delete obsolete content. Do not leave "Pending" placeholders.
 
+## Session discipline
+
+- Never launch subagents or parallel tasks. Not even one. All work is done
+  directly, in series. A subagent is a full separate Claude instance with its
+  own context; five in parallel burn through the usage limit five times
+  faster. Not negotiable.
+- One project at a time. Finish, verify, commit, and only then move to the
+  next. Never leave more than one project uncommitted.
+- Maximum 4 projects per session. On reaching 4, stop and tell Kevin to open
+  a new session -- accumulated context is what makes each subsequent message
+  more expensive.
+- Never leave servers running in the background when a step ends. Close them
+  before moving to the next project.
+
 ## Anti-patterns
 
 Explicitly forbidden in this repository:

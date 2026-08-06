@@ -70,6 +70,33 @@
     .sidebar { display: none; }
     .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-top: 2px; }
+  .portal-btn, .summary-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover, .summary-btn:hover { filter: brightness(0.96); }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap-grid); }
+  .summary-card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .summary-card-link { font-size: 11px; color: var(--accent); cursor: pointer; }
+  .chart.mini { height: 190px; }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
+
+  /* Summary page has no static .page/.active toggle mechanism in this file
+     (this project swaps a single #content div's innerHTML per role rather
+     than using static per-tab .page divs like EATP-018) -- this pair is
+     added purely to show/hide the new summary page alongside #content. */
+  .page { display: none; }
+  .page.active { display: block; }
+  .summary-role-note { font-size: 12px; color: var(--text-secondary); padding: 8px 0 2px; }
+  .summary-anomaly-note { font-size: 11px; color: #B45309; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -97,10 +124,24 @@
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
+      <div class="header-actions">
+        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <a class="portal-btn" href="http://localhost:8000/#/group/artificial-intelligence">↑ Portal</a>
+      </div>
     </div>
     <div class="tab-bar" id="tab-bar"></div>
     <div class="content" id="content">
       <div class="loading">Loading briefing…</div>
+    </div>
+    <!-- Resumen (EATP-027 Wave 2): this project has no static .page divs per
+         role -- a single #content div is re-rendered with each role's
+         briefing. So "back to detail" here just means re-showing #content
+         (its innerHTML was never touched while the summary was open), not
+         re-selecting a page. See JS below. -->
+    <div class="content page" id="page-summary">
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <div class="kpi-grid" id="summary-kpi-row" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 18px;"></div>
+      <div class="summary-grid" id="summary-role-grid"></div>
     </div>
   </div>
 </div>
@@ -112,10 +153,16 @@ const tabBar = document.getElementById('tab-bar');
 const contentEl = document.getElementById('content');
 const modePill = document.getElementById('mode-pill');
 const metaRow = document.getElementById('meta-row');
+const pageSummary = document.getElementById('page-summary');
 
 let roles = [];
 let activeRole = null;
 let scenarios = [];
+// Live briefings only, keyed by role code -- populated by loadRoleLive so the
+// Resumen page (EATP-027 Wave 2) never re-fetches. Scenario/what-if briefings
+// deliberately do not overwrite this: the summary should reflect the current
+// live state, not a simulated one.
+const _cache = {};
 
 function escapeHtml(s) {
   const div = document.createElement('div');
@@ -132,7 +179,10 @@ async function loadMeta() {
   roles = meta.roles;
   tabBar.innerHTML = roles.map((r) => `<div class="tab" data-role="${r.code}">${r.code.toUpperCase()}</div>`).join('');
   tabBar.querySelectorAll('.tab').forEach((el) => {
-    el.addEventListener('click', () => selectRole(el.dataset.role));
+    el.addEventListener('click', () => {
+      showDetail();
+      selectRole(el.dataset.role);
+    });
   });
 }
 
@@ -248,6 +298,7 @@ async function loadRoleLive(roleCode) {
   contentEl.innerHTML = '<div class="loading">Computing briefing from the semantic layer…</div>';
   try {
     const data = await fetch(`/api/briefing/${roleCode}`).then((r) => r.json());
+    _cache[roleCode] = data;
     renderBriefing(data);
   } catch (err) {
     contentEl.innerHTML = `<div class="loading">Request failed: ${escapeHtml(String(err))}</div>`;
@@ -264,6 +315,97 @@ function selectRole(roleCode) {
   tabBar.querySelectorAll('.tab').forEach((el) => el.classList.toggle('active', el.dataset.role === roleCode));
   loadRoleLive(roleCode);
 }
+
+// Resumen (EATP-027 Wave 2). #content already holds whichever role's
+// briefing was last rendered -- it is never rebuilt on toggle -- so
+// "back to detail" is just re-showing it, no re-selection needed.
+function showDetail() {
+  pageSummary.classList.remove('active');
+  contentEl.style.display = '';
+}
+
+function renderSummary() {
+  const cachedRoles = roles.filter((r) => _cache[r.code]);
+
+  document.getElementById('summary-kpi-row').innerHTML = `
+    <div class="kpi-card-wrap"><div id="summary-kpi-roles"></div></div>
+    <div class="kpi-card-wrap"><div id="summary-kpi-anomalies"></div></div>
+    <div class="kpi-card-wrap"><div id="summary-kpi-asof"></div></div>
+  `;
+  const anomalyCount = cachedRoles.reduce((sum, r) => {
+    const d = _cache[r.code];
+    return sum + d.headline.filter((h) => h.is_anomaly).length + d.top_movers.filter((m) => m.is_anomaly).length;
+  }, 0);
+  buildKPICard('summary-kpi-roles', { label: 'Roles briefed', value: `${cachedRoles.length}/${roles.length}`, color: '#7C5CE0' });
+  buildKPICard('summary-kpi-anomalies', { label: 'Unusual signals', value: String(anomalyCount), color: '#7C5CE0' });
+  buildKPICard('summary-kpi-asof', {
+    label: 'Data as of',
+    value: cachedRoles.length ? _cache[cachedRoles[0].code].as_of_date : '—',
+    color: '#7C5CE0',
+  });
+
+  document.getElementById('summary-role-grid').innerHTML = roles
+    .map((r) => {
+      const d = _cache[r.code];
+      if (!d) {
+        return `
+          <div class="card">
+            <div class="summary-card-title">
+              <p class="card-title" style="margin:0;">${escapeHtml(r.code.toUpperCase())}</p>
+              <span class="summary-card-link" data-goto="${r.code}">Ver detalle →</span>
+            </div>
+            <div class="summary-role-note">Not viewed yet this session — open the tab to load its briefing.</div>
+          </div>`;
+      }
+      const top = d.headline[0];
+      const anomalies = d.headline.filter((h) => h.is_anomaly).length + d.top_movers.filter((m) => m.is_anomaly).length;
+      return `
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">${escapeHtml(r.code.toUpperCase())} — ${escapeHtml(d.role_title)}</p>
+            <span class="summary-card-link" data-goto="${r.code}">Ver detalle →</span>
+          </div>
+          ${top ? `<div id="summary-kpi-${r.code}"></div>` : '<div class="summary-role-note">No headline metric.</div>'}
+          ${anomalies ? `<div class="summary-anomaly-note">${anomalies} unusual signal${anomalies === 1 ? '' : 's'} this week</div>` : ''}
+        </div>`;
+    })
+    .join('');
+
+  roles.forEach((r) => {
+    const d = _cache[r.code];
+    const h = d && d.headline[0];
+    if (!h) return;
+    const direction = (h.delta ?? 0) >= 0 ? 'up' : 'down';
+    buildKPICard(`summary-kpi-${r.code}`, {
+      label: h.display_name,
+      value: h.current_display,
+      trend: { direction, text: h.change_display },
+      color: '#7C5CE0',
+    });
+  });
+
+  document.querySelectorAll('#summary-role-grid .summary-card-link').forEach((el) => {
+    el.addEventListener('click', () => {
+      const go = () => {
+        showDetail();
+        selectRole(el.dataset.goto);
+      };
+      document.startViewTransition ? document.startViewTransition(go) : go();
+    });
+  });
+}
+
+document.getElementById('summary-toggle')?.addEventListener('click', () => {
+  const go = () => {
+    renderSummary();
+    contentEl.style.display = 'none';
+    pageSummary.classList.add('active');
+  };
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+document.getElementById('back-to-detail')?.addEventListener('click', () => {
+  document.startViewTransition ? document.startViewTransition(showDetail) : showDetail();
+});
 
 async function init() {
   await loadMeta();

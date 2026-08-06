@@ -69,6 +69,24 @@
   .badge.B { background: #FEF3E2; color: #B45309; }
   .badge.C { background: #F3F4F6; color: #6B7280; }
   .loading { color: var(--text-muted); font-size: 13px; padding: 40px 0; }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-top: 2px; }
+  .portal-btn, .summary-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover, .summary-btn:hover { filter: brightness(0.96); }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap-grid); }
+  .summary-card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .summary-card-link { font-size: 11px; color: var(--accent); cursor: pointer; }
+  .chart.mini { height: 190px; }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -87,6 +105,10 @@
         <h1>Inventory Intelligence <span class="pill">Production ready</span></h1>
         <p class="desc">Stock position, availability, excess and shrinkage across the 434-location network — EATP-009. Every KPI and dimensional cut calls the semantic layer directly (ADR-008 / ADR-015).</p>
         <p class="meta" id="meta-row">Loading…</p>
+      </div>
+      <div class="header-actions">
+        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <a class="portal-btn" href="http://localhost:8000/#/group/business-intelligence">↑ Portal</a>
       </div>
     </div>
     <div class="tabs">
@@ -160,6 +182,44 @@
       </div>
     </div>
 
+    <!-- Resumen (EATP-027 Wave 2) -- one glance at all 4 tabs above, never
+         a tab itself: reached only via the header's "Resumen" button, and
+         "Volver al detalle" below returns to whichever tab was last open. -->
+    <div class="page" id="page-summary">
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <div class="kpi-row" id="summary-kpi-row"></div>
+      <div class="summary-grid">
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Network Position</p>
+            <span class="summary-card-link" data-goto="network">Ver detalle →</span>
+          </div>
+          <div id="summary-network-by-country" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Availability</p>
+            <span class="summary-card-link" data-goto="availability">Ver detalle →</span>
+          </div>
+          <div id="summary-availability-trend" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Excess &amp; Slow Movers</p>
+            <span class="summary-card-link" data-goto="excess">Ver detalle →</span>
+          </div>
+          <div id="summary-aging" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Shrinkage</p>
+            <span class="summary-card-link" data-goto="shrinkage">Ver detalle →</span>
+          </div>
+          <div id="summary-shrinkage-trend" class="chart mini"></div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -173,14 +233,24 @@ const fmtPct = (v) => v == null ? '—' : (v * 100).toFixed(1) + '%';
 const fmtDays = (v) => v == null ? '—' : v.toFixed(0);
 
 const _charts = [];
+const _cache = {}; // populated by each render*() below, reused by renderSummary() so the
+                    // summary never re-fetches -- same data, a condensed view of it.
+let _lastActiveTab = document.querySelector('.tab.active');
+let _summaryRendered = false;
+
+function switchToPage(pageName) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const tab = document.querySelector(`.tab[data-page="${pageName}"]`);
+  if (tab) { tab.classList.add('active'); _lastActiveTab = tab; }
+  document.getElementById('page-' + pageName).classList.add('active');
+  requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+}
 
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    tab.classList.add('active');
-    document.getElementById('page-' + tab.dataset.page).classList.add('active');
-    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+    const go = () => switchToPage(tab.dataset.page);
+    document.startViewTransition ? document.startViewTransition(go) : go();
   });
 });
 
@@ -198,6 +268,7 @@ if (DRILL_TAB) {
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     targetTab.classList.add('active');
     document.getElementById('page-' + DRILL_TAB).classList.add('active');
+    _lastActiveTab = targetTab;
   }
 }
 if (DRILL_COUNTRY) {
@@ -205,25 +276,53 @@ if (DRILL_COUNTRY) {
     `<p class="info-note">Filtered from the Executive Dashboard — country: <strong>${DRILL_COUNTRY}</strong>. <a href="${location.pathname}" style="color:var(--accent)">Clear filter</a></p>`);
 }
 
+document.getElementById('summary-toggle')?.addEventListener('click', () => {
+  const go = () => {
+    _lastActiveTab = document.querySelector('.tab.active') || _lastActiveTab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-summary').classList.add('active');
+    renderSummary();
+  };
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+
+document.getElementById('back-to-detail')?.addEventListener('click', () => {
+  const go = () => switchToPage(_lastActiveTab ? _lastActiveTab.dataset.page : 'network');
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+
+document.querySelectorAll('.summary-card-link').forEach(el => {
+  el.addEventListener('click', () => {
+    const go = () => switchToPage(el.dataset.goto);
+    document.startViewTransition ? document.startViewTransition(go) : go();
+  });
+});
+
 async function getJSON(url) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url} -> ${r.status}`);
   return r.json();
 }
 
-async function renderNetworkPosition() {
-  const d = await getJSON('/api/network-position');
-  document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-009 Inventory Intelligence`;
-
-  const k = d.kpis;
-  document.getElementById('network-kpi-row').innerHTML = `
+function kpiCardsHTML(k) {
+  return `
     <div class="card"><div class="kpi-label">On-Hand Units</div><div class="kpi-value">${fmtInt(k.on_hand_units)}</div></div>
     <div class="card"><div class="kpi-label">Inventory Value</div><div class="kpi-value">${fmtEUR(k.inventory_value)}</div></div>
     <div class="card"><div class="kpi-label">Inventory Turnover</div><div class="kpi-value">${k.inventory_turnover?.toFixed(2) ?? '—'}×</div></div>
     <div class="card"><div class="kpi-label">Days of Inventory</div><div class="kpi-value">${fmtDays(k.days_of_inventory)}</div></div>
     <div class="card"><div class="kpi-label">In-Stock Rate %</div><div class="kpi-value">${fmtPct(k.in_stock_rate_pct)}</div></div>
   `;
+}
+
+async function renderNetworkPosition() {
+  const d = await getJSON('/api/network-position');
+  _cache.network = d;
+  document.getElementById('meta-row').textContent =
+    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-009 Inventory Intelligence`;
+
+  const k = d.kpis;
+  document.getElementById('network-kpi-row').innerHTML = kpiCardsHTML(k);
 
   const categories = [...new Set(d.heatmap.map(h => h.category))].sort();
   const countries = [...new Set(d.heatmap.map(h => h.country_code))].sort();
@@ -257,6 +356,7 @@ async function renderNetworkPosition() {
 
 async function renderAvailability() {
   const d = await getJSON('/api/availability');
+  _cache.availability = d;
   const k = d.kpis;
   document.getElementById('availability-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">Stockout Rate %</div><div class="kpi-value">${fmtPct(k.stockout_rate_pct)}</div></div>
@@ -287,6 +387,7 @@ async function renderAvailability() {
 
 async function renderExcessAndSlowMovers() {
   const d = await getJSON('/api/excess-and-slow-movers');
+  _cache.excess = d;
   document.getElementById('excess-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">Excess Inventory Value</div><div class="kpi-value">${fmtEUR(d.kpis.excess_inventory_value)}</div>
       <div class="kpi-note">days of supply &gt; 90</div></div>
@@ -331,6 +432,7 @@ async function renderExcessAndSlowMovers() {
 
 async function renderShrinkage() {
   const d = await getJSON('/api/shrinkage');
+  _cache.shrinkage = d;
   document.getElementById('shrinkage-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">Shrinkage %</div><div class="kpi-value">${fmtPct(d.kpis.shrinkage_pct)}</div></div>
   `;
@@ -355,6 +457,64 @@ async function renderShrinkage() {
     barMaxWidth: 28,
   });
   _charts.push(byCountry);
+}
+
+function renderSummary() {
+  // Reuses data every tab already fetched (_cache), never re-fetches -- the
+  // summary is a condensed *view* of the same numbers, not a second source
+  // of them.
+  if (!_cache.network) return; // initial load still in flight; the toggle
+                                // is effectively unreachable before that anyway
+  if (_summaryRendered) { requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize()))); return; }
+  _summaryRendered = true;
+
+  document.getElementById('summary-kpi-row').innerHTML = kpiCardsHTML(_cache.network.kpis);
+
+  if (_cache.network) {
+    _charts.push(buildBarChart('summary-network-by-country', {
+      categories: _cache.network.by_country.map(c => c.country),
+      series: [{ name: 'Inventory Value', data: _cache.network.by_country.map(c => c.inventory_value) }],
+      showLegend: false,
+      valueFormatter: (v) => (v / 1e6) + 'M',
+      grid: { left: 40, right: 15, top: 10, bottom: 25 },
+      barMaxWidth: 22,
+    }));
+  }
+
+  if (_cache.availability) {
+    const monthLabels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    _charts.push(buildAreaChart('summary-availability-trend', {
+      categories: _cache.availability.monthly_trend.map(m => monthLabels[m.month - 1]),
+      series: [{ name: 'Stockout Rate %', data: _cache.availability.monthly_trend.map(m => m.stockout_rate_pct), showSymbol: false }],
+      showLegend: false,
+      valueFormatter: (v) => (v * 100).toFixed(0) + '%',
+      grid: { left: 35, right: 15, top: 10, bottom: 25 },
+    }));
+  }
+
+  if (_cache.excess) {
+    // Shorter than the detail tab's labels (e.g. "No sales data") -- the
+    // mini card has no room for a rotated/overlapping tick.
+    const bucketLabelsMini = { '0-30': '0–30d', '30-60': '30–60d', '60-90': '60–90d', '90-180': '90–180d', '180+': '180d+', 'no_sales_data': 'No data' };
+    _charts.push(buildBarChart('summary-aging', {
+      categories: _cache.excess.aging_buckets.map(b => bucketLabelsMini[b.bucket]),
+      series: [{ name: 'SKU-locations', data: _cache.excess.aging_buckets.map(b => b.sku_location_count) }],
+      showLegend: false,
+      grid: { left: 35, right: 15, top: 10, bottom: 35 },
+      barMaxWidth: 18,
+    }));
+  }
+
+  if (_cache.shrinkage) {
+    const monthLabels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    _charts.push(buildBarChart('summary-shrinkage-trend', {
+      categories: _cache.shrinkage.monthly_trend.map(m => `${monthLabels[m.month - 1]} ${String(m.year).slice(2)}`),
+      series: [{ name: 'Shrinkage %', data: _cache.shrinkage.monthly_trend.map(m => m.shrinkage_pct) }],
+      showLegend: false,
+      valueFormatter: (v) => (v * 100).toFixed(1) + '%',
+      grid: { left: 35, right: 15, top: 10, bottom: 25 },
+    }));
+  }
 }
 
 Promise.all([

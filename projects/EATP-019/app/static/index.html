@@ -82,6 +82,24 @@
   table.seg-table tr:last-child td { border-bottom: none; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
   .abc-pill { display: inline-block; padding: 1px 8px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 500; }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-top: 2px; }
+  .portal-btn, .summary-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover, .summary-btn:hover { filter: brightness(0.96); }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap-grid); }
+  .summary-card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .summary-card-link { font-size: 11px; color: var(--accent); cursor: pointer; }
+  .chart.mini { height: 190px; }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -107,8 +125,14 @@
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
-      <div class="controls">
-        <select id="store-select"></select>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="controls">
+          <select id="store-select"></select>
+        </div>
+        <div class="header-actions">
+          <button class="summary-btn" id="summary-toggle">Resumen</button>
+          <a class="portal-btn" href="http://localhost:8000/#/group/advanced-analytics">↑ Portal</a>
+        </div>
       </div>
     </div>
     <div class="tabs">
@@ -162,6 +186,37 @@
       </div>
     </div>
 
+    <!-- Resumen (EATP-027 Wave 2) -- one glance at all 3 tabs above, never
+         a tab itself: reached only via the header's "Resumen" button, and
+         "Volver al detalle" below returns to whichever tab was last open. -->
+    <div class="page" id="page-summary">
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <div class="kpi-row" id="summary-kpi-row"></div>
+      <div class="summary-grid">
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Portfolio</p>
+            <span class="summary-card-link" data-goto="portfolio">Ver detalle →</span>
+          </div>
+          <div id="summary-bubble" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Service Level Trade-off</p>
+            <span class="summary-card-link" data-goto="tradeoff">Ver detalle →</span>
+          </div>
+          <div id="summary-tradeoff" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Method</p>
+            <span class="summary-card-link" data-goto="method">Ver detalle →</span>
+          </div>
+          <div id="summary-leadtime" class="chart mini"></div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -178,13 +233,47 @@ const ABC_COLOR = { A: '#4F63E8', B: '#E8A33D', C: '#7C5CE0' };
 const _charts = [];
 let _selectedStore = null;
 
+const _cache = {}; // populated by each render*() below, reused by renderSummary() so the
+                    // summary never re-fetches -- same data, a condensed view of it.
+let _lastActiveTab = document.querySelector('.tab.active');
+let _summaryRendered = false;
+
+function switchToPage(pageName) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const tab = document.querySelector(`.tab[data-page="${pageName}"]`);
+  if (tab) { tab.classList.add('active'); _lastActiveTab = tab; }
+  document.getElementById('page-' + pageName).classList.add('active');
+  requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+}
+
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
+    const go = () => switchToPage(tab.dataset.page);
+    document.startViewTransition ? document.startViewTransition(go) : go();
+  });
+});
+
+document.getElementById('summary-toggle').addEventListener('click', () => {
+  const go = () => {
+    _lastActiveTab = document.querySelector('.tab.active') || _lastActiveTab;
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    tab.classList.add('active');
-    document.getElementById('page-' + tab.dataset.page).classList.add('active');
-    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+    document.getElementById('page-summary').classList.add('active');
+    renderSummary();
+  };
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+
+document.getElementById('back-to-detail').addEventListener('click', () => {
+  const go = () => switchToPage(_lastActiveTab ? _lastActiveTab.dataset.page : 'portfolio');
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+
+document.querySelectorAll('.summary-card-link').forEach(el => {
+  el.addEventListener('click', () => {
+    const go = () => switchToPage(el.dataset.goto);
+    document.startViewTransition ? document.startViewTransition(go) : go();
   });
 });
 
@@ -194,12 +283,7 @@ async function getJSON(url) {
   return r.json();
 }
 
-async function renderMeta() {
-  const d = await getJSON('/api/meta');
-  const s = d.summary || {};
-  document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · History: ${d.history_start} to ${d.history_end} · ${fmtInt(s.n_series)} SKU-store pairs across ${fmtInt(s.n_stores)} stores · Owner: EATP-019 Inventory Optimization`;
-
+function kpiCardsHTML(s) {
   const kpis = [
     { label: 'Eligible SKU-Store Pairs', value: fmtInt(s.n_series) },
     { label: 'Safety Stock Investment', value: fmtEur(s.total_safety_stock_value_eur) },
@@ -207,12 +291,22 @@ async function renderMeta() {
     { label: 'SKUs Needing Reorder Now', value: fmtInt(s.n_needing_reorder) },
     { label: 'Own-History Lead Time Data', value: fmtPct1(s.own_lead_time_share), note: 'Rest uses a pooled category/format estimate' },
   ];
-  document.getElementById('portfolio-kpi-row').innerHTML = kpis.map(k => `
+  return kpis.map(k => `
     <div class="card">
       <div class="kpi-label">${k.label}</div>
       <div class="kpi-value">${k.value}</div>
       ${k.note ? `<div class="kpi-note">${k.note}</div>` : ''}
     </div>`).join('');
+}
+
+async function renderMeta() {
+  const d = await getJSON('/api/meta');
+  _cache.meta = d;
+  const s = d.summary || {};
+  document.getElementById('meta-row').textContent =
+    `Data profile: ${d.profile} · History: ${d.history_start} to ${d.history_end} · ${fmtInt(s.n_series)} SKU-store pairs across ${fmtInt(s.n_stores)} stores · Owner: EATP-019 Inventory Optimization`;
+
+  document.getElementById('portfolio-kpi-row').innerHTML = kpiCardsHTML(s);
   return d;
 }
 
@@ -256,6 +350,7 @@ async function renderReorderTable() {
 async function renderBubble() {
   if (!_selectedStore) return;
   const d = await getJSON(`/api/bubble?store_key=${_selectedStore}`);
+  _cache.bubble = d;
   document.getElementById('bubble-note').textContent = d.available
     ? `${d.points.length} SKUs shown at the selected store: size = current inventory value, x = inventory turnover, y = stockout risk, color = ABC class.`
     : 'No policy data for this store yet.';
@@ -285,6 +380,7 @@ async function renderBubble() {
 
 async function renderTradeoff(meta) {
   const d = await getJSON('/api/simulation-curve');
+  _cache.tradeoff = d;
   if (!d.available) {
     document.getElementById('page-tradeoff').innerHTML =
       '<p class="card-note">Simulation not built yet — run src/simulation/run_simulation.py.</p>';
@@ -323,6 +419,7 @@ async function renderTradeoff(meta) {
 
 async function renderMethod() {
   const dMeta = await getJSON('/api/meta');
+  _cache.method = dMeta;
   const s = dMeta.summary || {};
   const ownPct = (s.own_lead_time_share || 0) * 100;
   const chart = buildBarChart('leadtime-chart', {
@@ -341,6 +438,69 @@ async function renderMethod() {
     <tr><td><span class="abc-pill" style="background:${ABC_COLOR.B}22;color:${ABC_COLOR.B}">B</span></td><td class="num">95%</td><td>Next 15% of revenue</td></tr>
     <tr><td><span class="abc-pill" style="background:${ABC_COLOR.C}22;color:${ABC_COLOR.C}">C</span></td><td class="num">90%</td><td>Long tail — loosest target</td></tr>
   </tbody></table>`;
+}
+
+function renderSummary() {
+  // Reuses data every tab already fetched (_cache), never re-fetches -- the
+  // summary is a condensed *view* of the same numbers, not a second source
+  // of them.
+  if (!_cache.meta) return; // initial load still in flight; the toggle is
+                             // effectively unreachable before that anyway
+  if (_summaryRendered) { requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize()))); return; }
+  _summaryRendered = true;
+
+  document.getElementById('summary-kpi-row').innerHTML = kpiCardsHTML(_cache.meta.summary || {});
+
+  if (_cache.bubble?.available) {
+    _charts.push(buildBubble('summary-bubble', {
+      data: _cache.bubble.points.map(p => ({
+        name: p.product_id,
+        x: p.x,
+        y: p.y,
+        size: Math.max(p.size, 0.5),
+        color: ABC_COLOR[p.abc_class],
+      })),
+      axisScale: true,
+      sizeRange: [6, 24],
+      grid: { left: 32, right: 14, top: 12, bottom: 26 },
+    }));
+  }
+
+  if (_cache.tradeoff?.available) {
+    const overall = _cache.tradeoff.rows.filter(r => r.abc_class === 'ALL').sort((a, b) => a.csl_target - b.csl_target);
+    _charts.push(buildLineChart('summary-tradeoff', {
+      categories: overall.map(r => r.avg_inventory_value_eur.toFixed(2)),
+      series: [{ name: 'All sampled series', data: overall.map(r => +(r.achieved_service_level * 100).toFixed(2)), area: true, showSymbol: false }],
+      showLegend: false,
+      valueFormatter: (v) => v + '%',
+      grid: { left: 35, right: 15, top: 10, bottom: 10 },
+      // Many numeric €-value category labels crowd a narrow mini card -- hide
+      // the axis's line/ticks/labels rather than let them overlap. extraOption
+      // fully replaces xAxis (shallow top-level spread in charts.js, not a
+      // deep merge), so type/data/boundaryGap are reconstructed here too --
+      // dropping them (as an earlier version of this did) leaves the axis
+      // without its category data and the series renders nothing.
+      extraOption: {
+        legend: { show: false },
+        xAxis: {
+          type: 'category', data: overall.map(r => r.avg_inventory_value_eur.toFixed(2)), boundaryGap: true,
+          axisLine: { show: false }, axisTick: { show: false }, axisLabel: { show: false }, splitLine: { show: false },
+        },
+      },
+    }));
+  }
+
+  if (_cache.method) {
+    const s2 = _cache.method.summary || {};
+    const ownPct = (s2.own_lead_time_share || 0) * 100;
+    _charts.push(buildBarChart('summary-leadtime', {
+      categories: ['Own history', 'Pooled'],
+      series: [{ name: 'Share of SKU-store pairs', data: [+ownPct.toFixed(1), +(100 - ownPct).toFixed(1)] }],
+      showLegend: false,
+      valueFormatter: (v) => v + '%',
+      grid: { left: 32, right: 15, top: 10, bottom: 22 },
+    }));
+  }
 }
 
 populateStoreSelect()

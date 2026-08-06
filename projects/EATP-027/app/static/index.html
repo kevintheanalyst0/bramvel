@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Bramvel — Platform Portal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="/design/tokens.css" />
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--font-family);
+    background: var(--bg-page);
+    color: var(--text-primary);
+  }
+  .shell { display: flex; min-height: 100vh; }
+  .sidebar { width: var(--sidebar-width); background: var(--bg-sidebar); border-right: 1px solid var(--border-divider); padding: 24px 16px; flex-shrink: 0; }
+  .brand { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .brand-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 28px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--radius-control); font-size: 13px; color: var(--text-secondary); cursor: pointer; margin-bottom: 2px; }
+  .nav-item .dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
+  .nav-item.active { background: var(--accent-tint); color: var(--accent); font-weight: 500; }
+  .nav-item:hover:not(.active) { background: rgba(0,0,0,0.03); }
+  .nav-sep { height: 1px; background: var(--border-divider); margin: 12px 0; }
+
+  .main { flex: 1; min-width: 0; overflow-y: auto; }
+  .content { padding: 28px 36px 60px; max-width: 1240px; }
+
+  .breadcrumb { font-size: 12px; color: var(--accent); cursor: pointer; margin-bottom: 10px; display: inline-flex; align-items: center; gap: 4px; }
+  .breadcrumb:hover { text-decoration: underline; }
+
+  .page-title { font-size: 24px; font-weight: 600; margin: 0 0 6px 0; display: flex; align-items: center; gap: 12px; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 500; background: var(--status-done-bg); color: var(--status-done-text); }
+  .desc { font-size: 13px; color: var(--text-secondary); margin: 0 0 24px; max-width: 720px; line-height: 1.6; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gap-grid); margin-bottom: 36px; }
+  .kpi-card { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 18px 20px; }
+
+  .section { margin-bottom: 40px; }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .section-title-block { display: flex; align-items: center; gap: 12px; }
+  .section-badge { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; font-weight: 600; font-size: 13px; }
+  .section-title { font-size: 16px; font-weight: 600; margin: 0; }
+  .section-count { font-size: 12px; color: var(--text-muted); }
+  .group-link { font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent); background: var(--accent-tint); border: none; border-radius: var(--radius-control); padding: 8px 14px; cursor: pointer; white-space: nowrap; }
+  .group-link:hover { filter: brightness(0.96); }
+
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+  .card-grid.wide { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+
+  .project-card {
+    background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card); padding: 16px 18px; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .project-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+  .project-card.no-app { cursor: default; opacity: 0.72; }
+  .project-card.no-app:hover { transform: none; box-shadow: var(--shadow-card); }
+  .project-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .project-id { font-size: 10px; color: var(--text-muted); font-family: 'SFMono-Regular', Consolas, monospace; }
+  .project-name { font-size: 14px; font-weight: 600; margin: 2px 0 0; }
+  .project-objective { font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin: 0; }
+  .project-footer { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; }
+  .no-app-note { font-size: 11px; color: var(--text-muted); }
+  .open-link { font-size: 11px; font-weight: 500; color: var(--accent); }
+
+  .empty { font-size: 13px; color: var(--text-muted); padding: 40px; text-align: center; }
+
+  /* Same-document navigation between master <-> group. */
+  ::view-transition-old(root) { animation: bv-fade-out 260ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 260ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; transform: scale(0.99); } }
+  @keyframes bv-fade-in { from { opacity: 0; transform: scale(1.01); } }
+
+  /* Cross-origin hop into a project's own interface -- only the fade-out
+     half exists here; the matching fade-in lands in Wave 2 (see README). */
+  body.leaving { opacity: 0; transition: opacity 180ms ease-out; }
+  body { opacity: 1; transition: opacity 220ms ease-in; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="sidebar">
+    <div class="brand">Bramvel Retail Group</div>
+    <div class="brand-sub">Enterprise Analytics Platform</div>
+    <div class="nav-item active" data-route="/"><span class="dot" style="background:var(--accent)"></span>Platform home</div>
+    <div class="nav-sep"></div>
+    <div id="category-nav"></div>
+  </div>
+  <div class="main">
+    <div class="content" id="content">
+      <div class="empty">Loading platform…</div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { buildKPICard } from '/design/static/charts.js';
+
+const CATEGORY_HUES = {
+  'enterprise-data-platform': '#4F63E8',
+  'business-intelligence': '#12B5A0',
+  'advanced-analytics': '#1E8E3E',
+  'artificial-intelligence': '#7C5CE0',
+};
+const CATEGORY_INITIALS = {
+  'enterprise-data-platform': 'DP',
+  'business-intelligence': 'BI',
+  'advanced-analytics': 'AA',
+  'artificial-intelligence': 'AI',
+};
+
+let portfolio = null;
+const contentEl = document.getElementById('content');
+const categoryNavEl = document.getElementById('category-nav');
+
+function escapeHtml(s) {
+  const div = document.createElement('div');
+  div.textContent = s ?? '';
+  return div.innerHTML;
+}
+
+function statusPillClass(status) {
+  if (status === 'Done') return '';
+  if (status === 'In progress' || status === 'In validation') return 'style="background:var(--status-progress-bg);color:var(--status-progress-text);"';
+  return 'style="background:var(--status-planned-bg);color:var(--status-planned-text);"';
+}
+
+function formatEur(v) {
+  if (v >= 1e9) return `EUR ${(v / 1e9).toFixed(2)}B`;
+  if (v >= 1e6) return `EUR ${(v / 1e6).toFixed(1)}M`;
+  return `EUR ${v.toLocaleString('en-US')}`;
+}
+
+function openProject(port) {
+  document.body.classList.add('leaving');
+  setTimeout(() => { window.location.href = `http://localhost:${port}/`; }, 180);
+}
+
+function projectCard(p, { wide } = { wide: false }) {
+  const hue = CATEGORY_HUES[p.category_slug];
+  const clickable = p.has_app;
+  return `
+    <div class="project-card ${clickable ? '' : 'no-app'}" data-port="${p.port ?? ''}" data-clickable="${clickable}">
+      <div class="project-card-top">
+        <div>
+          <div class="project-id">${escapeHtml(p.id)}</div>
+          <div class="project-name">${escapeHtml(p.name)}</div>
+        </div>
+        <span class="pill" ${statusPillClass(p.status)}>${escapeHtml(p.status === 'Done' ? 'Production ready' : p.status)}</span>
+      </div>
+      ${wide ? `<p class="project-objective">${escapeHtml(p.objective)}</p>` : ''}
+      <div class="project-footer">
+        ${clickable
+          ? `<span class="open-link">Abrir →</span>`
+          : `<span class="no-app-note">Sin interfaz — capa de datos</span>`}
+      </div>
+    </div>
+  `;
+}
+
+function attachCardHandlers(root) {
+  root.querySelectorAll('.project-card[data-clickable="true"]').forEach((el) => {
+    el.addEventListener('click', () => openProject(el.dataset.port));
+  });
+}
+
+function renderCategoryNav(activeSlug) {
+  categoryNavEl.innerHTML = portfolio.groups
+    .map(
+      (g) => `
+      <div class="nav-item${g.slug === activeSlug ? ' active' : ''}" data-route="/group/${g.slug}">
+        <span class="dot" style="background:${CATEGORY_HUES[g.slug]}"></span>${escapeHtml(g.category)}
+      </div>`
+    )
+    .join('');
+  categoryNavEl.querySelectorAll('.nav-item').forEach((el) => {
+    el.addEventListener('click', () => { location.hash = '#' + el.dataset.route; });
+  });
+  const homeItem = document.querySelector('.sidebar > .nav-item[data-route="/"]');
+  homeItem.classList.toggle('active', !activeSlug);
+  homeItem.onclick = () => { location.hash = '#/'; };
+}
+
+function renderMaster() {
+  const stats = portfolio.platform_stats;
+  const kpis = [
+    { label: 'Projects', value: `${stats.done_projects}/${stats.total_projects}`, note: 'Done', color: '#4F63E8', icon: '✓' },
+    { label: 'Stores', value: stats.stores.toLocaleString('en-US'), note: `${stats.countries} countries`, color: '#12B5A0', icon: '⌂' },
+    { label: 'Active SKUs', value: stats.active_skus.toLocaleString('en-US'), note: 'assortment', color: '#E8A33D', icon: '■' },
+    { label: 'Employees', value: stats.employees.toLocaleString('en-US'), note: 'headcount', color: '#7C5CE0', icon: '●' },
+    { label: 'Net revenue', value: formatEur(stats.net_revenue_eur), note: 'FY2025 narrative', color: '#E8637A', icon: '€' },
+  ];
+
+  contentEl.innerHTML = `
+    <h1 class="page-title">Bramvel Enterprise Analytics Platform <span class="pill">${stats.done_projects}/${stats.total_projects} done</span></h1>
+    <p class="desc">The complete Enterprise Analytics Transformation Program: ${stats.total_projects} projects across data platform, business intelligence, advanced analytics and artificial intelligence -- one entry point into all of it.</p>
+    <div class="kpi-row" id="kpi-row"></div>
+    <div id="sections"></div>
+  `;
+
+  const kpiRow = document.getElementById('kpi-row');
+  kpis.forEach((k) => {
+    const slot = document.createElement('div');
+    slot.className = 'kpi-card';
+    kpiRow.appendChild(slot);
+    buildKPICard(slot, k);
+  });
+
+  const sectionsEl = document.getElementById('sections');
+  sectionsEl.innerHTML = portfolio.groups
+    .map((g) => {
+      const projects = g.projects.map((id) => portfolio.projectsById[id]);
+      const done = projects.filter((p) => p.status === 'Done').length;
+      return `
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title-block">
+              <div class="section-badge" style="background:${CATEGORY_HUES[g.slug]}">${CATEGORY_INITIALS[g.slug]}</div>
+              <div>
+                <h2 class="section-title">${escapeHtml(g.category)}</h2>
+                <div class="section-count">${projects.length} projects · ${done} done</div>
+              </div>
+            </div>
+            <button class="group-link" data-slug="${g.slug}">Ver dashboard del grupo →</button>
+          </div>
+          <div class="card-grid">${projects.map((p) => projectCard(p)).join('')}</div>
+        </div>
+      `;
+    })
+    .join('');
+
+  sectionsEl.querySelectorAll('.group-link').forEach((el) => {
+    el.addEventListener('click', () => { location.hash = '#/group/' + el.dataset.slug; });
+  });
+  attachCardHandlers(sectionsEl);
+  renderCategoryNav(null);
+}
+
+function renderGroup(slug) {
+  const group = portfolio.groups.find((g) => g.slug === slug);
+  if (!group) { renderMaster(); return; }
+  const projects = group.projects.map((id) => portfolio.projectsById[id]);
+  const done = projects.filter((p) => p.status === 'Done').length;
+
+  contentEl.innerHTML = `
+    <div class="breadcrumb" id="back-to-platform">← Platform</div>
+    <h1 class="page-title">
+      <span class="section-badge" style="background:${CATEGORY_HUES[slug]}">${CATEGORY_INITIALS[slug]}</span>
+      ${escapeHtml(group.category)} <span class="pill">${done}/${projects.length} done</span>
+    </h1>
+    <p class="desc">${projects.length} projects in this group. Click any card to open its own interface.</p>
+    <div class="card-grid wide" id="group-cards"></div>
+  `;
+  document.getElementById('back-to-platform').addEventListener('click', () => { location.hash = '#/'; });
+  const cardsEl = document.getElementById('group-cards');
+  cardsEl.innerHTML = projects.map((p) => projectCard(p, { wide: true })).join('');
+  attachCardHandlers(cardsEl);
+  renderCategoryNav(slug);
+}
+
+function parseHash() {
+  const h = location.hash.slice(1) || '/';
+  const m = h.match(/^\/group\/([a-z-]+)$/);
+  if (m) return { view: 'group', slug: m[1] };
+  return { view: 'master' };
+}
+
+function render() {
+  const route = parseHash();
+  const doRender = () => { route.view === 'group' ? renderGroup(route.slug) : renderMaster(); };
+  if (document.startViewTransition) {
+    document.startViewTransition(doRender);
+  } else {
+    doRender();
+  }
+}
+
+async function init() {
+  const data = await fetch('/data/portfolio.json').then((r) => r.json());
+  data.projectsById = Object.fromEntries(data.projects.map((p) => [p.id, p]));
+  portfolio = data;
+  render();
+}
+
+window.addEventListener('hashchange', render);
+init();
+</script>
+</body>
+</html>

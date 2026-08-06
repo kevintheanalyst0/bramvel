@@ -118,6 +118,35 @@
   .impact-row { display: flex; justify-content: space-between; padding: 5px 0; border-top: 1px solid var(--border-divider); }
   .impact-row .n { font-weight: 600; }
   .impact-panel .close { position: absolute; top: 12px; right: 14px; cursor: pointer; color: var(--text-muted); font-size: 14px; }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .portal-btn, .summary-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover, .summary-btn:hover { filter: brightness(0.96); }
+  .summary-overlay {
+    position: fixed; inset: 0; background: rgba(22,24,29,0.4); display: none;
+    align-items: center; justify-content: center; z-index: 50;
+  }
+  .summary-overlay.open { display: flex; }
+  .summary-modal {
+    background: var(--bg-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card);
+    padding: 28px; width: 480px; max-width: 90vw;
+  }
+  .summary-modal h2 { margin: 0 0 4px; font-size: 17px; }
+  .summary-modal p.note { font-size: 12.5px; color: var(--text-secondary); margin: 0 0 18px; }
+  .summary-kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+  .summary-kpi { background: var(--bg-sidebar); border-radius: var(--radius-control); padding: 12px; text-align: center; }
+  .summary-kpi .v { font-size: 20px; font-weight: 600; }
+  .summary-kpi .l { font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .03em; margin-top: 2px; }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -131,7 +160,25 @@
     <p id="subtitle">Loading…</p>
   </div>
   <div class="stats" id="stats"></div>
+  <div class="header-actions">
+    <button class="summary-btn" id="summary-toggle">Resumen</button>
+    <a class="portal-btn" href="http://localhost:8000/#/group/enterprise-data-platform">↑ Portal</a>
+  </div>
 </header>
+
+<!-- Resumen (EATP-027 Wave 2) -- a modal, not a page toggle: this project
+     has no separate detail "pages" to hide (Backward/Forward are two
+     traversal directions of the *same* graph, not independent dashboards),
+     so summarising means the lineage-wide stats already fetched by
+     loadStats(), not a second view to navigate to. -->
+<div class="summary-overlay" id="summary-overlay">
+  <div class="summary-modal">
+    <h2>Lineage coverage — summary</h2>
+    <p class="note">Backward (sources) and Forward (impact) are two traversal directions over the same graph, not separate dashboards — this is the platform-wide coverage both directions draw from.</p>
+    <div class="summary-kpi-row" id="summary-kpi-row"></div>
+    <button class="summary-btn" id="summary-close">Cerrar</button>
+  </div>
+</div>
 
 <div class="layout">
   <aside>
@@ -177,13 +224,32 @@ const state = {
 
 function fmtInt(n) { return n.toLocaleString("en-US"); }
 
+let _statsCache = null;
+
 async function loadStats() {
   const s = await fetch("/api/stats").then(r => r.json());
+  _statsCache = s;
   document.getElementById("subtitle").textContent =
     `${fmtInt(s.relation_count)} tables · ${fmtInt(s.node_count)} lineage nodes · ${fmtInt(s.edge_count)} edges`;
   document.getElementById("stats").textContent =
     `dbt manifest: ${s.generated_at ? s.generated_at.slice(0, 10) : "unknown"} · built in ${s.build_seconds ?? "?"}s`;
 }
+
+document.getElementById("summary-toggle").addEventListener("click", () => {
+  if (!_statsCache) return;
+  document.getElementById("summary-kpi-row").innerHTML = `
+    <div class="summary-kpi"><div class="v">${fmtInt(_statsCache.relation_count)}</div><div class="l">Tables</div></div>
+    <div class="summary-kpi"><div class="v">${fmtInt(_statsCache.node_count)}</div><div class="l">Lineage nodes</div></div>
+    <div class="summary-kpi"><div class="v">${fmtInt(_statsCache.edge_count)}</div><div class="l">Edges</div></div>
+  `;
+  document.getElementById("summary-overlay").classList.add("open");
+});
+document.getElementById("summary-close").addEventListener("click", () => {
+  document.getElementById("summary-overlay").classList.remove("open");
+});
+document.getElementById("summary-overlay").addEventListener("click", (e) => {
+  if (e.target.id === "summary-overlay") e.currentTarget.classList.remove("open");
+});
 
 async function loadRelations() {
   const relations = await fetch("/api/relations").then(r => r.json());

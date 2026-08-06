@@ -100,6 +100,36 @@
     border-radius: var(--radius-control); padding: 14px 16px; margin-top: 4px;
   }
   .loading { color: var(--text-muted); font-size: 13px; padding: 30px 0; text-align: center; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+  .card-title { font-size: 13px; font-weight: 600; margin: 0 0 14px 0; }
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap-grid); margin-bottom: 22px; }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card); padding: var(--pad-card);
+  }
+  .kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 8px; }
+  .kpi-value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .kpi-note { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-top: 2px; }
+  .portal-btn, .summary-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover, .summary-btn:hover { filter: brightness(0.96); }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap-grid); }
+  .summary-card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .summary-card-link { font-size: 11px; color: var(--accent); cursor: pointer; }
+  .chart.mini { height: 190px; }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -128,17 +158,53 @@
           <p class="callout">Offline evaluation metrics (precision, recall, coverage, diversity) measure how these models would have performed on past data. They do not guarantee real-world, online performance — see "Model performance" below.</p>
         </div>
       </div>
+      <div class="header-actions">
+        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <a class="portal-btn" href="http://localhost:8000/#/group/artificial-intelligence">↑ Portal</a>
+      </div>
     </div>
 
-    <div class="tab-bar" id="tab-bar"></div>
-    <div class="card-grid" id="card-grid"><div class="loading">Loading recommendation cards…</div></div>
+    <div class="page active" id="page-detail">
+      <div class="tab-bar" id="tab-bar"></div>
+      <div class="card-grid" id="card-grid"><div class="loading">Loading recommendation cards…</div></div>
 
-    <div class="perf-card">
-      <div class="section-title">Model performance vs. popularity baseline</div>
-      <p class="section-sub">Precision@10 measured with a temporal train/test split (train ≤ 2025‑09‑30, test 2025‑10‑01…2025‑12‑31). Higher is better; both bars are usually small — see the limitation below.</p>
-      <div class="chart" id="perf-chart"></div>
-      <div class="limitation" id="limitation-text"></div>
+      <div class="perf-card">
+        <div class="section-title">Model performance vs. popularity baseline</div>
+        <p class="section-sub">Precision@10 measured with a temporal train/test split (train ≤ 2025‑09‑30, test 2025‑10‑01…2025‑12‑31). Higher is better; both bars are usually small — see the limitation below.</p>
+        <div class="chart" id="perf-chart"></div>
+        <div class="limitation" id="limitation-text"></div>
+      </div>
     </div>
+
+    <!-- Resumen (EATP-027 Wave 2) -- not a tab: this project's "tabs" are
+         method-filter labels over one shared card list, not separate pages,
+         so there is no natural per-tab mini chart to reuse. The summary is
+         instead an aggregate KPI row (volume, coverage, confidence) plus a
+         compact per-method breakdown and the same model-performance chart,
+         all built from data page-detail already fetched. Reached only via
+         the header's "Resumen" button; "Volver al detalle" restores
+         whichever method filter was last active. -->
+    <div class="page" id="page-summary">
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <div class="kpi-row" id="summary-kpi-row"></div>
+      <div class="summary-grid">
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Recommendations by method</p>
+            <span class="summary-card-link" data-goto="all">Ver todas →</span>
+          </div>
+          <div id="summary-method-chart" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Model performance vs. baseline</p>
+            <span class="summary-card-link" data-goto="all">Ver detalle →</span>
+          </div>
+          <div id="summary-perf-chart" class="chart mini"></div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -153,6 +219,44 @@ const limitationText = document.getElementById('limitation-text');
 
 let allCards = [];
 let activeMethod = 'all';
+
+// Platform portal integration (EATP-027, Wave 2) -- _cache holds data every
+// render*() below already fetches, reused by renderSummary() so the summary
+// never re-fetches; _charts lets every live chart instance resize itself
+// when a page is shown again after being display:none.
+const _cache = {};
+const _charts = [];
+let _summaryRendered = false;
+
+function goToDetail(method) {
+  if (method != null) {
+    activeMethod = method;
+    renderTabs();
+    renderCards();
+  }
+  document.getElementById('page-summary').classList.remove('active');
+  document.getElementById('page-detail').classList.add('active');
+  requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach((c) => c.resize())));
+}
+
+document.getElementById('summary-toggle').addEventListener('click', () => {
+  const go = () => {
+    document.getElementById('page-detail').classList.remove('active');
+    document.getElementById('page-summary').classList.add('active');
+    renderSummary();
+  };
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+document.getElementById('back-to-detail').addEventListener('click', () => {
+  const go = () => goToDetail();
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+document.querySelectorAll('.summary-card-link').forEach((el) => {
+  el.addEventListener('click', () => {
+    const go = () => goToDetail(el.dataset.goto);
+    document.startViewTransition ? document.startViewTransition(go) : go();
+  });
+});
 
 const METHOD_LABELS = {
   all: 'All',
@@ -170,6 +274,7 @@ function escapeHtml(s) {
 
 async function loadMeta() {
   const meta = await fetch('/api/meta').then((r) => r.json());
+  _cache.meta = meta;
   modePill.textContent = meta.mode === 'live' ? 'Live' : 'Demo mode';
   modePill.className = 'pill ' + (meta.mode === 'live' ? 'mode-live' : 'mode-demo');
   metaRow.textContent = `${meta.n_scenarios} example recommendations — data as of ${meta.as_of_date}` +
@@ -177,29 +282,38 @@ async function loadMeta() {
   renderPerformance(meta);
 }
 
-function renderPerformance(meta) {
+// Shared by the full perf-card chart and the summary's mini version -- same
+// computation, never re-fetched, only the target div/size/labels differ.
+function computePerfSeries(meta) {
   const personalised = meta.eval_personalised || [];
   const coldstart = meta.eval_coldstart || [];
   const basket = meta.eval_basket || [];
-  if (!personalised.length && !coldstart.length && !basket.length) {
-    limitationText.textContent = 'Run "uv run python projects/EATP-025/src/run_pipeline.py" to generate evaluation numbers.';
-    return;
-  }
+  if (!personalised.length && !coldstart.length && !basket.length) return null;
   const byMethod = (rows, key) => Object.fromEntries(rows.map((r) => [r.method, r[key]]));
   const p = byMethod(personalised, 'precision_at_k');
   const c = byMethod(coldstart, 'precision_at_k');
   const b = byMethod(basket, 'hit_rate_at_k');
+  const methodValues = [p.collaborative_filtering, c.coldstart_content, b.market_basket].map((v) => Number((v ?? 0).toFixed(5)));
+  const baselineValues = [p.popularity_baseline, c.popularity_baseline, b.popularity_baseline].map((v) => Number((v ?? 0).toFixed(5)));
+  return { methodValues, baselineValues };
+}
+
+function renderPerformance(meta) {
+  const perf = computePerfSeries(meta);
+  if (!perf) {
+    limitationText.textContent = 'Run "uv run python projects/EATP-025/src/run_pipeline.py" to generate evaluation numbers.';
+    return;
+  }
   const categories = ['Personalised\n(collaborative filtering)', 'Cold-start customer\n(content-based)', 'Basket completion\n(market basket)'];
-  const methodValues = [p.collaborative_filtering, c.coldstart_content, b.market_basket];
-  const baselineValues = [p.popularity_baseline, c.popularity_baseline, b.popularity_baseline];
-  buildBarChart(document.getElementById('perf-chart'), {
+  const chart = buildBarChart(document.getElementById('perf-chart'), {
     categories,
     series: [
-      { name: 'This method', data: methodValues.map((v) => Number((v ?? 0).toFixed(5))) },
-      { name: 'Popularity baseline', data: baselineValues.map((v) => Number((v ?? 0).toFixed(5))) },
+      { name: 'This method', data: perf.methodValues },
+      { name: 'Popularity baseline', data: perf.baselineValues },
     ],
     valueFormatter: (v) => `${(v * 100).toFixed(2)}%`,
   });
+  _charts.push(chart);
   limitationText.innerHTML = '<b>Why every bar is small:</b> across 5 years of training data, the maximum number of times any two products were bought together is 3 — the synthetic catalogue (~82,000 SKUs) has no encoded repeat-purchase or basket-affinity pattern for any method to learn from. Every method here still beats or matches the popularity baseline; none of them can beat the data. See the README for the full investigation.';
 }
 
@@ -266,8 +380,79 @@ async function runNarrate(cardId, btn) {
 
 async function loadCards() {
   allCards = await fetch('/api/cards').then((r) => r.json());
+  _cache.cards = allCards;
   renderTabs();
   renderCards();
+}
+
+function fmtInt(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-US'); }
+function fmtEur(v) { return v == null ? '—' : '€' + Math.round(v).toLocaleString('en-US'); }
+const truncate = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+
+function summaryKpiRowHTML() {
+  const cards = _cache.cards || [];
+  const methods = new Set(cards.map((c) => c.method));
+  const avgConfidence = cards.length ? cards.reduce((sum, c) => sum + (c.confidence_pct || 0), 0) / cards.length : null;
+  const totalImpact = cards.reduce((sum, c) => sum + (c.expected_impact_eur || 0), 0);
+  const covRow = (_cache.meta.coverage_diversity || []).find((r) => r.method === 'collaborative_filtering');
+  const kpis = [
+    { label: 'Total Recommendations', value: fmtInt(cards.length), note: `${methods.size} methods` },
+    { label: 'Total Expected Impact', value: fmtEur(totalImpact) },
+    { label: 'Avg. Confidence', value: avgConfidence != null ? `${avgConfidence.toFixed(0)}%` : '—' },
+    {
+      label: 'Catalogue Coverage', value: covRow ? `${(covRow.coverage * 100).toFixed(2)}%` : '—',
+      note: covRow ? `Diversity ${(covRow.diversity * 100).toFixed(1)}% (collaborative filtering)` : '',
+    },
+  ];
+  return kpis.map((k) => `
+    <div class="card">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      ${k.note ? `<div class="kpi-note">${k.note}</div>` : ''}
+    </div>`).join('');
+}
+
+function renderSummary() {
+  // Reuses data page-detail already fetched (_cache), never re-fetches.
+  if (!_cache.meta || !_cache.cards) return; // initial load still in flight
+  if (_summaryRendered) { requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach((c) => c.resize()))); return; }
+  _summaryRendered = true;
+
+  document.getElementById('summary-kpi-row').innerHTML = summaryKpiRowHTML();
+
+  const cards = _cache.cards;
+  const methods = [...new Set(cards.map((c) => c.method))];
+  const counts = methods.map((m) => cards.filter((c) => c.method === m).length);
+  _charts.push(buildBarChart('summary-method-chart', {
+    categories: methods.map((m) => truncate(METHOD_LABELS[m] || m, 16)),
+    series: [{ name: 'Recommendations', data: counts }],
+    horizontal: true, showLegend: false,
+    valueFormatter: fmtInt,
+    grid: { left: 110, right: 20, top: 10, bottom: 20 },
+    barMaxWidth: 14,
+    // Counts are small integers -- force whole-number ticks so the value
+    // axis doesn't repeat the same rounded label twice (e.g. "1, 1, 2, 2").
+    extraOption: {
+      xAxis: {
+        type: 'value', minInterval: 1, axisLine: { show: false }, axisTick: { show: false },
+        axisLabel: { color: '#6B7280' }, splitLine: { show: false },
+      },
+    },
+  }));
+
+  const perf = computePerfSeries(_cache.meta);
+  if (perf) {
+    _charts.push(buildBarChart('summary-perf-chart', {
+      categories: ['Personalised', 'Cold-start', 'Basket'],
+      series: [
+        { name: 'This method', data: perf.methodValues },
+        { name: 'Popularity baseline', data: perf.baselineValues },
+      ],
+      showLegend: false,
+      valueFormatter: (v) => `${(v * 100).toFixed(1)}%`,
+      grid: { left: 45, right: 15, top: 10, bottom: 25 },
+    }));
+  }
 }
 
 loadMeta();

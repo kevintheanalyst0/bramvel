@@ -32,8 +32,8 @@ PYTHONPATH=projects/EATP-003/src uv run python -m eatp003.cli drift
 # overwrites an existing owner/certification/history
 PYTHONPATH=projects/EATP-003/src uv run python -m eatp003.cli bootstrap-governance
 
-# Browsable catalog (FastAPI + static UI at http://localhost:8000/)
-uv run uvicorn app.main:app --app-dir projects/EATP-003 --reload
+# Browsable catalog (FastAPI + static UI at http://localhost:8003/)
+uv run uvicorn app.main:app --app-dir projects/EATP-003 --port 8003
 
 # Tests
 uv run pytest projects/EATP-003 -q

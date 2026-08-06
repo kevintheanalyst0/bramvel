@@ -107,6 +107,20 @@
   .empty-insights { font-size: 13px; color: var(--text-muted); padding: 30px 10px; text-align: center; }
   .suggestion-chip { display: block; width: 100%; text-align: left; font-size: 12px; color: var(--accent); background: var(--accent-tint); border: none; border-radius: var(--radius-control); padding: 8px 12px; margin-bottom: 6px; cursor: pointer; }
   .suggestion-chip:hover { filter: brightness(0.96); }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-top: 2px; }
+  .portal-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover { filter: brightness(0.96); }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -134,7 +148,10 @@
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
-      <button class="new-chat-btn" id="new-chat-btn">New conversation</button>
+      <div class="header-actions">
+        <button class="new-chat-btn" id="new-chat-btn">New conversation</button>
+        <a class="portal-btn" href="http://localhost:8000/#/group/artificial-intelligence">↑ Portal</a>
+      </div>
     </div>
 
     <div class="workspace">

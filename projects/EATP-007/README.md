@@ -30,8 +30,8 @@ That writes `projects/EATP-007/outputs/lineage_graph.json` — the only thing
 the app reads at request time:
 
 ```bash
-uv run uvicorn app.main:app --app-dir projects/EATP-007 --port 8017
-# open http://localhost:8017
+uv run uvicorn app.main:app --app-dir projects/EATP-007 --port 8007
+# open http://localhost:8007
 ```
 
 Tests (no live warehouse needed — they run against fixtures and the

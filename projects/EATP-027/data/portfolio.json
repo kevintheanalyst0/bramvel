@@ -1,0 +1,363 @@
+{
+  "projects": [
+    {
+      "id": "EATP-001",
+      "name": "Enterprise Data Warehouse",
+      "category": "Enterprise Data Platform",
+      "status": "Done",
+      "depends_on": "—",
+      "objective": "Build the core warehouse: ingest the seven simulated source systems, and produce the twelve conformed dimensions and thirteen fact tables that every later project depends on. This is the foundation of the entire programme.",
+      "port": null,
+      "category_slug": "enterprise-data-platform",
+      "has_app": false
+    },
+    {
+      "id": "EATP-002",
+      "name": "Enterprise Semantic Layer",
+      "category": "Enterprise Data Platform",
+      "status": "Done",
+      "depends_on": "001",
+      "objective": "Implement every metric in the KPI catalog exactly once, behind a governed interface. Power BI, Python models and AI services all consume the same definitions, so a metric returns one number everywhere.",
+      "port": null,
+      "category_slug": "enterprise-data-platform",
+      "has_app": false
+    },
+    {
+      "id": "EATP-003",
+      "name": "Enterprise KPI Catalog",
+      "category": "Enterprise Data Platform",
+      "status": "Done",
+      "depends_on": "001, 002",
+      "objective": "Turn the KPI markdown catalog into a governed system: ownership, certification status, lineage to the models that implement each metric, change history, and a browsable interface.",
+      "port": 8003,
+      "category_slug": "enterprise-data-platform",
+      "has_app": true
+    },
+    {
+      "id": "EATP-004",
+      "name": "Enterprise Metadata Catalog",
+      "category": "Enterprise Data Platform",
+      "status": "Done",
+      "depends_on": "001",
+      "objective": "Harvest and expose technical metadata for every warehouse object: schemas, columns, types, descriptions, row counts, freshness, and which project owns what.",
+      "port": 8004,
+      "category_slug": "enterprise-data-platform",
+      "has_app": true
+    },
+    {
+      "id": "EATP-005",
+      "name": "Enterprise Master Data Management",
+      "category": "Enterprise Data Platform",
+      "status": "Done",
+      "depends_on": "001",
+      "objective": "Resolve the deliberate master data conflicts the generator injects: duplicate customers across CRM and e-commerce, contradictory product attributes between systems, and duplicate suppliers. Produce golden records with documented survivorship rules.",
+      "port": null,
+      "category_slug": "enterprise-data-platform",
+      "has_app": false
+    },
+    {
+      "id": "EATP-006",
+      "name": "Enterprise Data Quality Platform",
+      "category": "Enterprise Data Platform",
+      "status": "Done",
+      "depends_on": "001",
+      "objective": "Operationalise the data quality standards: run tests continuously, score every table against the seven quality dimensions, track issues to resolution, and surface it all in a scorecard.",
+      "port": 8006,
+      "category_slug": "enterprise-data-platform",
+      "has_app": true
+    },
+    {
+      "id": "EATP-007",
+      "name": "Enterprise Data Lineage Framework",
+      "category": "Enterprise Data Platform",
+      "status": "Done",
+      "depends_on": "001, 004",
+      "objective": "Build column-level lineage from source system to dashboard, and an impact analysis capability that answers what breaks if a column changes.",
+      "port": 8007,
+      "category_slug": "enterprise-data-platform",
+      "has_app": true
+    },
+    {
+      "id": "EATP-008",
+      "name": "Sales Intelligence",
+      "category": "Business Intelligence",
+      "status": "Done",
+      "depends_on": "001, 002, 003",
+      "objective": "Deliver the sales analytical layer: a sales mart and a dashboard answering how revenue, margin and volume perform across product, store, channel, customer and time.",
+      "port": 8008,
+      "category_slug": "business-intelligence",
+      "has_app": true
+    },
+    {
+      "id": "EATP-009",
+      "name": "Inventory Intelligence",
+      "category": "Business Intelligence",
+      "status": "Done",
+      "depends_on": "001, 002, 003",
+      "objective": "Deliver the inventory analytical layer: stock position, turnover, availability, excess and shrinkage across the 434-location network.",
+      "port": 8009,
+      "category_slug": "business-intelligence",
+      "has_app": true
+    },
+    {
+      "id": "EATP-010",
+      "name": "Procurement Intelligence",
+      "category": "Business Intelligence",
+      "status": "Done",
+      "depends_on": "001, 002, 003",
+      "objective": "Deliver supplier and purchasing analytics: spend, delivery reliability, lead times, price variance and supplier concentration.",
+      "port": 8010,
+      "category_slug": "business-intelligence",
+      "has_app": true
+    },
+    {
+      "id": "EATP-011",
+      "name": "Financial Intelligence",
+      "category": "Business Intelligence",
+      "status": "Done",
+      "depends_on": "001, 002, 003",
+      "objective": "Deliver financial reporting: P&L by business unit and country, budget variance, payables position and profitability analysis.",
+      "port": 8011,
+      "category_slug": "business-intelligence",
+      "has_app": true
+    },
+    {
+      "id": "EATP-012",
+      "name": "Customer Intelligence",
+      "category": "Business Intelligence",
+      "status": "Done",
+      "depends_on": "001, 002, 003, 005",
+      "objective": "Deliver customer analytics on the golden customer record: who buys, how often, retention, value and channel behaviour.",
+      "port": 8012,
+      "category_slug": "business-intelligence",
+      "has_app": true
+    },
+    {
+      "id": "EATP-013",
+      "name": "Human Resources Intelligence",
+      "category": "Business Intelligence",
+      "status": "Done",
+      "depends_on": "001, 002, 003",
+      "objective": "Deliver workforce analytics: headcount, cost, turnover, tenure, absenteeism and store productivity.",
+      "port": 8013,
+      "category_slug": "business-intelligence",
+      "has_app": true
+    },
+    {
+      "id": "EATP-014",
+      "name": "Executive Dashboard Platform",
+      "category": "Business Intelligence",
+      "status": "Done",
+      "depends_on": "008, 009, 011",
+      "objective": "Build the single executive view: one page per committee member concern, drawing from sales, inventory and finance, with consistent numbers and drill-through to the domain reports.",
+      "port": 8014,
+      "category_slug": "business-intelligence",
+      "has_app": true
+    },
+    {
+      "id": "EATP-015",
+      "name": "Operational Performance Analytics",
+      "category": "Business Intelligence",
+      "status": "Done",
+      "depends_on": "009, 010",
+      "objective": "Deliver cross-functional operational analytics spanning logistics, warehouse throughput, store operations and customer service — the areas that fall between the domain reports.",
+      "port": 8015,
+      "category_slug": "business-intelligence",
+      "has_app": true
+    },
+    {
+      "id": "EATP-016",
+      "name": "Sales Forecasting",
+      "category": "Advanced Analytics",
+      "status": "Done",
+      "depends_on": "008",
+      "objective": "Forecast net sales at store-category-week for a thirteen-week horizon, with a documented baseline, honest backtesting and a stated accuracy figure.",
+      "port": 8016,
+      "category_slug": "advanced-analytics",
+      "has_app": true
+    },
+    {
+      "id": "EATP-017",
+      "name": "Demand Prediction",
+      "category": "Advanced Analytics",
+      "status": "Done",
+      "depends_on": "009, 016",
+      "objective": "Predict unit demand at SKU-location-week, the grain replenishment actually needs, including promotional uplift and handling of censored demand during stockouts.",
+      "port": 8017,
+      "category_slug": "advanced-analytics",
+      "has_app": true
+    },
+    {
+      "id": "EATP-018",
+      "name": "Customer Segmentation",
+      "category": "Advanced Analytics",
+      "status": "Done",
+      "depends_on": "012",
+      "objective": "Segment the customer base into stable, interpretable and commercially actionable groups, and prove the segments are real rather than artefacts of the clustering.",
+      "port": 8018,
+      "category_slug": "advanced-analytics",
+      "has_app": true
+    },
+    {
+      "id": "EATP-019",
+      "name": "Inventory Optimization",
+      "category": "Advanced Analytics",
+      "status": "Done",
+      "depends_on": "017",
+      "objective": "Convert demand predictions into replenishment policy: safety stock, reorder points and order quantities per SKU-location, with a quantified trade-off between service level and working capital.",
+      "port": 8019,
+      "category_slug": "advanced-analytics",
+      "has_app": true
+    },
+    {
+      "id": "EATP-020",
+      "name": "Pricing Optimization",
+      "category": "Advanced Analytics",
+      "status": "Done",
+      "depends_on": "008, 016",
+      "objective": "Estimate price elasticity by category, measure promotional effectiveness including cannibalisation, and identify pricing opportunities with quantified margin impact.",
+      "port": 8020,
+      "category_slug": "advanced-analytics",
+      "has_app": true
+    },
+    {
+      "id": "EATP-021",
+      "name": "Operational Forecasting",
+      "category": "Advanced Analytics",
+      "status": "Done",
+      "depends_on": "015",
+      "objective": "Forecast operational volumes — store transactions, warehouse throughput, shipments and service cases — to support labour and capacity planning.",
+      "port": 8021,
+      "category_slug": "advanced-analytics",
+      "has_app": true
+    },
+    {
+      "id": "EATP-022",
+      "name": "Enterprise AI Business Copilot",
+      "category": "Artificial Intelligence",
+      "status": "Done",
+      "depends_on": "002, 003, 024",
+      "objective": "Build a conversational assistant that answers business questions by querying the semantic layer, and that refuses rather than guesses when a question falls outside governed metrics.",
+      "port": 8022,
+      "category_slug": "artificial-intelligence",
+      "has_app": true
+    },
+    {
+      "id": "EATP-023",
+      "name": "Executive AI Assistant",
+      "category": "Artificial Intelligence",
+      "status": "Done",
+      "depends_on": "014, 022",
+      "objective": "Deliver a proactive assistant for executives that produces periodic briefings, detects anomalies worth attention, and explains variance in business language.",
+      "port": 8023,
+      "category_slug": "artificial-intelligence",
+      "has_app": true
+    },
+    {
+      "id": "EATP-024",
+      "name": "Natural Language Analytics",
+      "category": "Artificial Intelligence",
+      "status": "Done",
+      "depends_on": "002, 003",
+      "objective": "Translate natural language questions into governed semantic layer queries, in Spanish and English, with the translation shown to the user before execution.",
+      "port": 8024,
+      "category_slug": "artificial-intelligence",
+      "has_app": true
+    },
+    {
+      "id": "EATP-025",
+      "name": "Intelligent Recommendations",
+      "category": "Artificial Intelligence",
+      "status": "Done",
+      "depends_on": "012, 018",
+      "objective": "Build a product recommendation engine with an honest offline evaluation, covering both personalised and cold-start cases.",
+      "port": 8025,
+      "category_slug": "artificial-intelligence",
+      "has_app": true
+    },
+    {
+      "id": "EATP-026",
+      "name": "AI Assisted Decision Support",
+      "category": "Artificial Intelligence",
+      "status": "Done",
+      "depends_on": "019, 020, 022",
+      "objective": "Combine forecasting, optimisation and the copilot into a scenario tool: let a user pose a business decision, simulate its consequences across sales, inventory and margin, and see the trade-offs.",
+      "port": 8026,
+      "category_slug": "artificial-intelligence",
+      "has_app": true
+    },
+    {
+      "id": "EATP-027",
+      "name": "Platform Portal",
+      "category": "Enterprise Data Platform",
+      "status": "Done",
+      "depends_on": "001-026 (all)",
+      "objective": "A single entry point for the whole 27-project platform: one command opens a browser to a layered set of dashboards — a master view of all 27 projects grouped by category, a dashboard per category group, and (added inside each multi-tab project's own interface, Wave 2) a project-level summary of its existing tabs — so no one has to remember 23 separate ports again. Requested directly by Kevin in conversation, not from the original 26-project roadmap; formalised here per `docs/governance/methodology.md`'s own rule that every project gets a charter before code.",
+      "port": 8000,
+      "category_slug": "enterprise-data-platform",
+      "has_app": true
+    }
+  ],
+  "groups": [
+    {
+      "category": "Enterprise Data Platform",
+      "slug": "enterprise-data-platform",
+      "projects": [
+        "EATP-001",
+        "EATP-002",
+        "EATP-003",
+        "EATP-004",
+        "EATP-005",
+        "EATP-006",
+        "EATP-007",
+        "EATP-027"
+      ]
+    },
+    {
+      "category": "Business Intelligence",
+      "slug": "business-intelligence",
+      "projects": [
+        "EATP-008",
+        "EATP-009",
+        "EATP-010",
+        "EATP-011",
+        "EATP-012",
+        "EATP-013",
+        "EATP-014",
+        "EATP-015"
+      ]
+    },
+    {
+      "category": "Advanced Analytics",
+      "slug": "advanced-analytics",
+      "projects": [
+        "EATP-016",
+        "EATP-017",
+        "EATP-018",
+        "EATP-019",
+        "EATP-020",
+        "EATP-021"
+      ]
+    },
+    {
+      "category": "Artificial Intelligence",
+      "slug": "artificial-intelligence",
+      "projects": [
+        "EATP-022",
+        "EATP-023",
+        "EATP-024",
+        "EATP-025",
+        "EATP-026"
+      ]
+    }
+  ],
+  "platform_stats": {
+    "total_projects": 27,
+    "done_projects": 27,
+    "stores": 412,
+    "countries": 6,
+    "active_skus": 68000,
+    "employees": 31400,
+    "net_revenue_eur": 8400000000.0
+  }
+}

@@ -79,6 +79,24 @@
   .chart { width: 100%; height: 320px; }
   .chart.small { height: 260px; }
   .chart.big { height: 420px; }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-top: 2px; }
+  .portal-btn, .summary-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover, .summary-btn:hover { filter: brightness(0.96); }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap-grid); }
+  .summary-card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .summary-card-link { font-size: 11px; color: var(--accent); cursor: pointer; }
+  .chart.mini { height: 190px; }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -106,6 +124,10 @@
           <p class="desc">Headcount, cost, turnover, tenure and store productivity on the monthly workforce snapshot — EATP-013. Every KPI the semantic layer exposes calls it directly (ADR-008 / ADR-015).</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
+      </div>
+      <div class="header-actions">
+        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <a class="portal-btn" href="http://localhost:8000/#/group/business-intelligence">↑ Portal</a>
       </div>
     </div>
     <div class="tabs">
@@ -183,6 +205,35 @@
       </div>
     </div>
 
+    <!-- Resumen (EATP-027 Wave 2) -- one glance at all 3 tabs above. -->
+    <div class="page" id="page-summary">
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <div class="kpi-row" id="summary-kpi-row"></div>
+      <div class="summary-grid">
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Headcount &amp; Cost</p>
+            <span class="summary-card-link" data-goto="headcount">Ver detalle →</span>
+          </div>
+          <div id="summary-headcount-trend" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Turnover</p>
+            <span class="summary-card-link" data-goto="turnover">Ver detalle →</span>
+          </div>
+          <div id="summary-turnover-trend" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Tenure &amp; Productivity</p>
+            <span class="summary-card-link" data-goto="tenure">Ver detalle →</span>
+          </div>
+          <div id="summary-tenure-by-group" class="chart mini"></div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -201,14 +252,44 @@ const groupColors = { corporate: '#7C5CE0', distribution_centre: '#12B5A0', regi
 const tenureBucketOrderDefault = ['< 1 year', '1-2 years', '2-3 years', '3-5 years', '5+ years'];
 
 const _charts = [];
+const _cache = {};
+let _lastActiveTab = document.querySelector('.tab.active');
+let _summaryRendered = false;
+
+function switchToPage(pageName) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const tab = document.querySelector(`.tab[data-page="${pageName}"]`);
+  if (tab) { tab.classList.add('active'); _lastActiveTab = tab; }
+  document.getElementById('page-' + pageName).classList.add('active');
+  requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+}
 
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
+    const go = () => switchToPage(tab.dataset.page);
+    document.startViewTransition ? document.startViewTransition(go) : go();
+  });
+});
+
+document.getElementById('summary-toggle').addEventListener('click', () => {
+  const go = () => {
+    _lastActiveTab = document.querySelector('.tab.active') || _lastActiveTab;
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    tab.classList.add('active');
-    document.getElementById('page-' + tab.dataset.page).classList.add('active');
-    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+    document.getElementById('page-summary').classList.add('active');
+    renderSummary();
+  };
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+document.getElementById('back-to-detail').addEventListener('click', () => {
+  const go = () => switchToPage(_lastActiveTab ? _lastActiveTab.dataset.page : 'headcount');
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+document.querySelectorAll('.summary-card-link').forEach(el => {
+  el.addEventListener('click', () => {
+    const go = () => switchToPage(el.dataset.goto);
+    document.startViewTransition ? document.startViewTransition(go) : go();
   });
 });
 
@@ -218,19 +299,24 @@ async function getJSON(url) {
   return r.json();
 }
 
-async function renderHeadcountCost() {
-  const d = await getJSON('/api/headcount-cost');
-  document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-013 Human Resources Intelligence`;
-
-  const k = d.kpis;
-  document.getElementById('headcount-kpi-row').innerHTML = `
+function headcountKpiRowHTML(k) {
+  return `
     <div class="card"><div class="kpi-label">Headcount</div><div class="kpi-value">${fmtInt(k.headcount)}</div></div>
     <div class="card"><div class="kpi-label">Total Labour Cost</div><div class="kpi-value">${fmtEURCompact(k.total_labour_cost_eur)}</div><div class="kpi-note">Dec 2025, monthly</div></div>
     <div class="card"><div class="kpi-label">Seasonal Headcount</div><div class="kpi-value">${fmtInt(k.seasonal_headcount)}</div><div class="kpi-note">Dec 2025</div></div>
     <div class="card"><div class="kpi-label">Departments</div><div class="kpi-value">${fmtInt(k.department_count)}</div></div>
     <div class="card"><div class="kpi-label">Average Tenure</div><div class="kpi-value">${fmtYears(k.average_tenure_years)}</div></div>
   `;
+}
+
+async function renderHeadcountCost() {
+  const d = await getJSON('/api/headcount-cost');
+  _cache.headcount = d;
+  document.getElementById('meta-row').textContent =
+    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-013 Human Resources Intelligence`;
+
+  const k = d.kpis;
+  document.getElementById('headcount-kpi-row').innerHTML = headcountKpiRowHTML(k);
 
   document.getElementById('seasonal-note').innerHTML = `<strong>Seasonal inflation:</strong> ${d.seasonal_note}`;
 
@@ -289,6 +375,7 @@ async function renderHeadcountCost() {
 
 async function renderTurnover() {
   const d = await getJSON('/api/turnover');
+  _cache.turnover = d;
   const k = d.kpis;
   document.getElementById('turnover-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">Turnover Rate % (FY2025)</div><div class="kpi-value">${fmtPct(k.turnover_rate_pct_fy2025)}</div></div>
@@ -336,6 +423,7 @@ async function renderTurnover() {
 
 async function renderTenure() {
   const d = await getJSON('/api/tenure-productivity');
+  _cache.tenure = d;
   const k = d.kpis;
   document.getElementById('tenure-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">Average Tenure</div><div class="kpi-value">${fmtYears(k.average_tenure_years)}</div></div>
@@ -400,6 +488,53 @@ async function renderTenure() {
     grid: { left: 55, right: 20, top: 30, bottom: 30 },
   });
   _charts.push(ratioChart);
+}
+
+const truncate = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+
+function renderSummary() {
+  if (!_cache.headcount) return;
+  if (_summaryRendered) { requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize()))); return; }
+  _summaryRendered = true;
+
+  document.getElementById('summary-kpi-row').innerHTML = headcountKpiRowHTML(_cache.headcount.kpis);
+
+  const trend = _cache.headcount.headcount_trend;
+  _charts.push(buildAreaChart('summary-headcount-trend', {
+    categories: trend.map(t => shortMonth(t.month_end)),
+    stacked: true,
+    series: [
+      { name: 'Full-time', data: trend.map(t => t.full_time) },
+      { name: 'Part-time', data: trend.map(t => t.part_time) },
+      { name: 'Seasonal', data: trend.map(t => t.seasonal), color: '#F0688A' },
+    ],
+    showLegend: false,
+    valueFormatter: fmtInt,
+    grid: { left: 45, right: 15, top: 10, bottom: 25 },
+  }));
+
+  if (_cache.turnover) {
+    const tTrend = _cache.turnover.monthly_trend;
+    _charts.push(buildLineChart('summary-turnover-trend', {
+      categories: tTrend.map(t => shortMonth(t.month_end)),
+      series: [{ name: 'Turnover Rate % (annualised)', data: tTrend.map(t => t.turnover_rate_pct_annualised), area: true }],
+      showLegend: false,
+      valueFormatter: fmtPct,
+      grid: { left: 40, right: 15, top: 10, bottom: 25 },
+    }));
+  }
+
+  if (_cache.tenure) {
+    const byGroup = _cache.tenure.average_tenure_by_group;
+    _charts.push(buildBarChart('summary-tenure-by-group', {
+      categories: byGroup.map(r => truncate(groupLabels[r.department_group] || r.department_group, 10)),
+      series: [{ name: 'Average Tenure (years)', data: byGroup.map(r => ({ value: r.average_tenure_years, itemStyle: { color: groupColors[r.department_group] } })) }],
+      horizontal: true,
+      showLegend: false,
+      grid: { left: 80, right: 15, top: 10, bottom: 25 },
+      extraOption: { xAxis: { type: 'value', axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: '#6B7280', formatter: (v) => v.toFixed(1) + ' yr' }, splitLine: { show: false }, splitNumber: 2 } },
+    }));
+  }
 }
 
 Promise.all([

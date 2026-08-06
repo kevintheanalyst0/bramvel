@@ -70,6 +70,24 @@
   .chart.small { height: 260px; }
   .chart.big { height: 380px; }
   .loading { color: var(--text-muted); font-size: 13px; padding: 40px 0; }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-top: 2px; }
+  .portal-btn, .summary-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover, .summary-btn:hover { filter: brightness(0.96); }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap-grid); }
+  .summary-card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .summary-card-link { font-size: 11px; color: var(--accent); cursor: pointer; }
+  .chart.mini { height: 190px; }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -95,6 +113,10 @@
           <p class="desc">Logistics, warehouse throughput, store service levels and customer service performance — EATP-015. Every KPI calls the semantic layer directly (ADR-008 / ADR-015).</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
+      </div>
+      <div class="header-actions">
+        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <a class="portal-btn" href="http://localhost:8000/#/group/business-intelligence">↑ Portal</a>
       </div>
     </div>
     <div class="tabs">
@@ -173,6 +195,42 @@
       </div>
     </div>
 
+    <!-- Resumen (EATP-027 Wave 2) -- one glance at all 4 tabs above. -->
+    <div class="page" id="page-summary">
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <div class="kpi-row" id="summary-kpi-row"></div>
+      <div class="summary-grid">
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Network Performance</p>
+            <span class="summary-card-link" data-goto="network">Ver detalle →</span>
+          </div>
+          <div id="summary-network-trend" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Service Levels</p>
+            <span class="summary-card-link" data-goto="service">Ver detalle →</span>
+          </div>
+          <div id="summary-throughput" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Customer Service</p>
+            <span class="summary-card-link" data-goto="cs">Ver detalle →</span>
+          </div>
+          <div id="summary-channel-donut" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Incident Impact</p>
+            <span class="summary-card-link" data-goto="incidents">Ver detalle →</span>
+          </div>
+          <div id="summary-failure-scatter" class="chart mini"></div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -187,14 +245,44 @@ const fmtHours = (v) => v == null ? '—' : v.toFixed(1) + 'h';
 const fmtDays = (v) => v == null ? '—' : v.toFixed(1) + 'd';
 
 const _charts = [];
+const _cache = {};
+let _lastActiveTab = document.querySelector('.tab.active');
+let _summaryRendered = false;
+
+function switchToPage(pageName) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const tab = document.querySelector(`.tab[data-page="${pageName}"]`);
+  if (tab) { tab.classList.add('active'); _lastActiveTab = tab; }
+  document.getElementById('page-' + pageName).classList.add('active');
+  requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+}
 
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
+    const go = () => switchToPage(tab.dataset.page);
+    document.startViewTransition ? document.startViewTransition(go) : go();
+  });
+});
+
+document.getElementById('summary-toggle').addEventListener('click', () => {
+  const go = () => {
+    _lastActiveTab = document.querySelector('.tab.active') || _lastActiveTab;
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    tab.classList.add('active');
-    document.getElementById('page-' + tab.dataset.page).classList.add('active');
-    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+    document.getElementById('page-summary').classList.add('active');
+    renderSummary();
+  };
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+document.getElementById('back-to-detail').addEventListener('click', () => {
+  const go = () => switchToPage(_lastActiveTab ? _lastActiveTab.dataset.page : 'network');
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+document.querySelectorAll('.summary-card-link').forEach(el => {
+  el.addEventListener('click', () => {
+    const go = () => switchToPage(el.dataset.goto);
+    document.startViewTransition ? document.startViewTransition(go) : go();
   });
 });
 
@@ -204,18 +292,23 @@ async function getJSON(url) {
   return r.json();
 }
 
-async function renderNetworkPerformance() {
-  const d = await getJSON('/api/network-performance');
-  document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-015 Operational Performance Analytics`;
-
-  const k = d.kpis;
-  document.getElementById('network-kpi-row').innerHTML = `
+function networkKpiCardsHTML(k) {
+  return `
     <div class="card"><div class="kpi-label">Shipments (FY2025)</div><div class="kpi-value">${fmtInt(k.shipments)}</div></div>
     <div class="card"><div class="kpi-label">On-Time Delivery %</div><div class="kpi-value">${fmtPct(k.on_time_delivery_pct)}</div></div>
     <div class="card"><div class="kpi-label">Perfect Order Rate %</div><div class="kpi-value">${fmtPct(k.perfect_order_rate_pct)}</div></div>
     <div class="card"><div class="kpi-label">Cost per Shipment</div><div class="kpi-value">${fmtEURPlain(k.cost_per_shipment)}</div></div>
   `;
+}
+
+async function renderNetworkPerformance() {
+  const d = await getJSON('/api/network-performance');
+  _cache.network = d;
+  document.getElementById('meta-row').textContent =
+    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-015 Operational Performance Analytics`;
+
+  const k = d.kpis;
+  document.getElementById('network-kpi-row').innerHTML = networkKpiCardsHTML(k);
 
   const trend = buildAreaChart('network-trend', {
     categories: d.monthly_trend.map(m => m.label),
@@ -264,6 +357,7 @@ async function renderNetworkPerformance() {
 
 async function renderServiceLevels() {
   const d = await getJSON('/api/service-levels');
+  _cache.service = d;
   const k = d.kpis;
   document.getElementById('service-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">DC → Store Shipments</div><div class="kpi-value">${fmtInt(k.dc_to_store_shipments)}</div></div>
@@ -298,6 +392,7 @@ async function renderServiceLevels() {
 
 async function renderCustomerService() {
   const d = await getJSON('/api/customer-service');
+  _cache.cs = d;
   const k = d.kpis;
   document.getElementById('cs-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">Cases (FY2025)</div><div class="kpi-value">${fmtInt(k.cases)}</div></div>
@@ -331,6 +426,7 @@ async function renderCustomerService() {
 
 async function renderIncidentImpact() {
   const d = await getJSON('/api/incident-impact');
+  _cache.incidents = d;
   const k = d.kpis;
   document.getElementById('incidents-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">Perfect Order Rate % (FY2025)</div><div class="kpi-value">${fmtPct(k.perfect_order_rate_pct)}</div></div>
@@ -372,6 +468,67 @@ async function renderIncidentImpact() {
     grid: { left: 90, right: 110, top: 20, bottom: 45 },
   });
   _charts.push(scatter);
+}
+
+function renderSummary() {
+  if (!_cache.network) return;
+  if (_summaryRendered) { requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize()))); return; }
+  _summaryRendered = true;
+
+  document.getElementById('summary-kpi-row').innerHTML = networkKpiCardsHTML(_cache.network.kpis);
+
+  const trend = _cache.network.monthly_trend;
+  _charts.push(buildAreaChart('summary-network-trend', {
+    categories: trend.map(m => m.label),
+    series: [
+      { name: 'On-Time Delivery %', data: trend.map(m => m.on_time_pct == null ? null : +(m.on_time_pct * 100).toFixed(1)), showSymbol: false },
+      { name: 'Perfect Order Rate %', data: trend.map(m => m.perfect_order_pct == null ? null : +(m.perfect_order_pct * 100).toFixed(1)), showSymbol: false },
+    ],
+    showLegend: false,
+    valueFormatter: (v) => v + '%',
+    grid: { left: 38, right: 15, top: 10, bottom: 25 },
+  }));
+
+  if (_cache.service) {
+    const truncate = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+    const top = _cache.service.throughput_by_warehouse.slice(0, 6);
+    _charts.push(buildBarChart('summary-throughput', {
+      categories: top.map(w => truncate(w.warehouse_id, 10)),
+      series: [{ name: 'Shipments', data: top.map(w => w.shipment_count) }],
+      horizontal: true,
+      showLegend: false,
+      grid: { left: 75, right: 20, top: 10, bottom: 20 },
+      extraOption: {
+        xAxis: {
+          type: 'value', axisLine: { show: false }, axisTick: { show: false },
+          axisLabel: { color: '#6B7280', formatter: (v) => fmtInt(v) }, splitLine: { show: false }, splitNumber: 2,
+        },
+      },
+    }));
+  }
+
+  if (_cache.cs) {
+    _charts.push(buildDonutChart('summary-channel-donut', {
+      data: _cache.cs.channel_mix.map(r => ({ name: r.channel_name, value: r.case_count })),
+      showLegend: false,
+      tooltipFormatter: (p) => `${p.marker} ${p.name}: ${fmtInt(p.value)} (${p.percent}%)`,
+    }));
+  }
+
+  if (_cache.incidents) {
+    _charts.push(buildScatter('summary-failure-scatter', {
+      series: [{
+        name: 'Stores',
+        data: _cache.incidents.failure_vs_sales.map(s => ({
+          name: `${s.store_id} (${s.store_format}, ${s.country_code})`,
+          value: [+(s.perfect_order_pct * 100).toFixed(1), Math.round(s.avg_monthly_net_sales_eur)],
+        })),
+      }],
+      axisScale: true,
+      tooltipFormatter: (p) => `${p.data.name}<br/>Perfect Order: ${p.data.value[0]}% · Avg monthly sales: ${fmtEURPlain(p.data.value[1])}`,
+      grid: { left: 45, right: 20, top: 15, bottom: 30 },
+    }));
+  }
 }
 
 Promise.all([

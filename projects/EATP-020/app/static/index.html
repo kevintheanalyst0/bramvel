@@ -82,6 +82,24 @@
   .flag-pill { display: inline-block; padding: 1px 8px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 500; }
   .flag-bad { background: color-mix(in srgb, var(--negative) 12%, white); color: var(--negative); }
   .flag-ok { background: var(--status-done-bg); color: var(--status-done-text); }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-top: 2px; }
+  .portal-btn, .summary-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover, .summary-btn:hover { filter: brightness(0.96); }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap-grid); }
+  .summary-card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .summary-card-link { font-size: 11px; color: var(--accent); cursor: pointer; }
+  .chart.mini { height: 190px; }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -106,8 +124,14 @@
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
-      <div class="controls">
-        <select id="category-select"></select>
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <div class="controls">
+          <select id="category-select"></select>
+        </div>
+        <div class="header-actions">
+          <button class="summary-btn" id="summary-toggle">Resumen</button>
+          <a class="portal-btn" href="http://localhost:8000/#/group/advanced-analytics">↑ Portal</a>
+        </div>
       </div>
     </div>
     <div class="tabs">
@@ -154,6 +178,37 @@
       </div>
     </div>
 
+    <!-- Resumen (EATP-027 Wave 2) -- one glance at all 3 tabs above, never
+         a tab itself: reached only via the header's "Resumen" button, and
+         "Volver al detalle" below returns to whichever tab was last open. -->
+    <div class="page" id="page-summary">
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <div class="kpi-row" id="summary-kpi-row"></div>
+      <div class="summary-grid">
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Elasticity</p>
+            <span class="summary-card-link" data-goto="elasticity">Ver detalle →</span>
+          </div>
+          <div id="summary-elasticity" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Promotional Effectiveness</p>
+            <span class="summary-card-link" data-goto="promotion">Ver detalle →</span>
+          </div>
+          <div id="summary-lift" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Cannibalisation</p>
+            <span class="summary-card-link" data-goto="cannibalization">Ver detalle →</span>
+          </div>
+          <div id="summary-cannib" class="chart mini"></div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -171,13 +226,47 @@ const _charts = [];
 let _categoryOptions = [];
 let _selectedCategory = null;
 
+const _cache = {}; // populated by each render*() below, reused by renderSummary() so the
+                    // summary never re-fetches -- same data, a condensed view of it.
+let _lastActiveTab = document.querySelector('.tab.active');
+let _summaryRendered = false;
+
+function switchToPage(pageName) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const tab = document.querySelector(`.tab[data-page="${pageName}"]`);
+  if (tab) { tab.classList.add('active'); _lastActiveTab = tab; }
+  document.getElementById('page-' + pageName).classList.add('active');
+  requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+}
+
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
+    const go = () => switchToPage(tab.dataset.page);
+    document.startViewTransition ? document.startViewTransition(go) : go();
+  });
+});
+
+document.getElementById('summary-toggle').addEventListener('click', () => {
+  const go = () => {
+    _lastActiveTab = document.querySelector('.tab.active') || _lastActiveTab;
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    tab.classList.add('active');
-    document.getElementById('page-' + tab.dataset.page).classList.add('active');
-    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+    document.getElementById('page-summary').classList.add('active');
+    renderSummary();
+  };
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+
+document.getElementById('back-to-detail').addEventListener('click', () => {
+  const go = () => switchToPage(_lastActiveTab ? _lastActiveTab.dataset.page : 'elasticity');
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+
+document.querySelectorAll('.summary-card-link').forEach(el => {
+  el.addEventListener('click', () => {
+    const go = () => switchToPage(el.dataset.goto);
+    document.startViewTransition ? document.startViewTransition(go) : go();
   });
 });
 
@@ -187,12 +276,7 @@ async function getJSON(url) {
   return r.json();
 }
 
-async function renderMeta() {
-  const d = await getJSON('/api/meta');
-  const s = d.summary || {};
-  document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · History: ${d.history_start} to ${d.history_end} · ${fmtInt(s.n_categories)} categories · ${fmtInt(s.n_key_skus)} key SKUs · Owner: EATP-020 Pricing Optimization`;
-
+function kpiCardsHTML(s) {
   const kpis = [
     { label: 'Categories With Negative Elasticity', value: `${fmtInt(s.n_negative_categories)} / ${fmtInt(s.n_categories)}` },
     { label: 'Key SKUs Estimated', value: fmtInt(s.n_key_skus) },
@@ -200,12 +284,21 @@ async function renderMeta() {
     { label: 'Underperforming Categories', value: `${fmtInt(s.n_underperforming_categories)} / ${fmtInt(s.n_categories)}`, note: 'Net promotional margin < €0' },
     { label: 'Margin Opportunity (dev scale)', value: fmtEur(s.total_margin_opportunity_eur), note: 'Sum of each category’s optimal-step upside' },
   ];
-  document.getElementById('elasticity-kpi-row').innerHTML = kpis.map(k => `
+  return kpis.map(k => `
     <div class="card">
       <div class="kpi-label">${k.label}</div>
       <div class="kpi-value">${k.value}</div>
       ${k.note ? `<div class="kpi-note">${k.note}</div>` : ''}
     </div>`).join('');
+}
+
+async function renderMeta() {
+  const d = await getJSON('/api/meta');
+  _cache.meta = d;
+  const s = d.summary || {};
+  document.getElementById('meta-row').textContent =
+    `Data profile: ${d.profile} · History: ${d.history_start} to ${d.history_end} · ${fmtInt(s.n_categories)} categories · ${fmtInt(s.n_key_skus)} key SKUs · Owner: EATP-020 Pricing Optimization`;
+  document.getElementById('elasticity-kpi-row').innerHTML = kpiCardsHTML(s);
   return d;
 }
 
@@ -244,6 +337,7 @@ async function populateCategorySelect() {
 async function renderElasticityChart() {
   if (!_selectedCategory) return;
   const d = await getJSON(`/api/margin-curve?category=${encodeURIComponent(_selectedCategory)}`);
+  _cache.marginCurve = d;
   const noteEl = document.getElementById('curve-note');
   if (!d.available) {
     noteEl.textContent = `${_selectedCategory}'s point-estimate elasticity is not negative, so no margin-maximising price exists under this model (revenue would rise without bound as price rises) — no curve to show.`;
@@ -278,6 +372,7 @@ async function renderElasticityChart() {
 
 async function renderLiftChart() {
   const d = await getJSON('/api/promotion/lift');
+  _cache.lift = d;
   if (!d.available) return;
   const rows = [...d.rows].sort((a, b) => a.documented_uplift_ratio - b.documented_uplift_ratio);
   const chart = buildBarChart('lift-chart', {
@@ -334,9 +429,88 @@ function cannibalizationTableHTML(rows) {
 
 async function renderCannibalizationTable() {
   const d = await getJSON('/api/promotion/cannibalization');
+  _cache.cannib = d;
   document.getElementById('cannibalization-table').innerHTML = d.available
     ? cannibalizationTableHTML(d.rows)
     : '<p class="card-note">Not built yet.</p>';
+}
+
+function renderSummary() {
+  // Reuses data every tab already fetched (_cache), never re-fetches -- the
+  // summary is a condensed *view* of the same numbers, not a second source
+  // of them.
+  if (!_cache.meta) return; // initial load still in flight; the toggle is
+                             // effectively unreachable before that anyway
+  if (_summaryRendered) { requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize()))); return; }
+  _summaryRendered = true;
+
+  document.getElementById('summary-kpi-row').innerHTML = kpiCardsHTML(_cache.meta.summary || {});
+
+  const truncate = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+
+  if (_cache.marginCurve?.available) {
+    const rows = _cache.marginCurve.rows;
+    const optimalIdx = rows.findIndex(r => r.is_optimal);
+    const optimalMarker = rows.map((r, i) => i === optimalIdx ? r.quantity : null);
+    _charts.push(buildLineChart('summary-elasticity', {
+      categories: rows.map(r => (r.price_change_pct > 0 ? '+' : '') + r.price_change_pct + '%'),
+      series: [
+        { name: 'Demand (units/year)', data: rows.map(r => Math.round(r.quantity)), area: true },
+        { name: 'Optimal point', data: optimalMarker, showSymbol: true, dashed: true },
+      ],
+      // 2+ series chart -- legend would overlap a mini card (known pitfall).
+      showLegend: false,
+      grid: { left: 45, right: 15, top: 10, bottom: 25 },
+    }));
+  }
+
+  if (_cache.lift?.available) {
+    const topLift = [..._cache.lift.rows].sort((a, b) => b.estimated_uplift_ratio - a.estimated_uplift_ratio).slice(0, 5);
+    _charts.push(buildBarChart('summary-lift', {
+      categories: topLift.map(r => truncate(r.category, 14)),
+      series: [{ name: 'Estimated uplift', data: topLift.map(r => +r.estimated_uplift_ratio.toFixed(2)) }],
+      horizontal: true, showLegend: false,
+      valueFormatter: (v) => v + '×',
+      grid: { left: 95, right: 30, top: 10, bottom: 20 },
+      barMaxWidth: 10,
+      // A narrow "mini" card has no room for the value axis's default ~6
+      // ticks -- extraOption fully replaces xAxis (shallow top-level spread
+      // in charts.js), so it's reconstructed here rather than partially
+      // overridden.
+      extraOption: {
+        xAxis: {
+          type: 'value', axisLine: { show: false }, axisTick: { show: false },
+          axisLabel: { color: '#6B7280', formatter: (v) => v + '×' },
+          splitLine: { show: false }, splitNumber: 2,
+        },
+      },
+    }));
+  }
+
+  if (_cache.cannib?.available) {
+    // Cannibalisation only has a table on its own tab (no chart to clone),
+    // so the mini card summarises it as a bar chart of the strongest
+    // significant cannibalisation pairs, still from the same cached fetch.
+    let pairs = _cache.cannib.rows.filter(r => r.usable && r.p_value < 0.05 && r.cross_effect_coef < 0);
+    if (!pairs.length) pairs = _cache.cannib.rows.filter(r => r.usable && r.p_value < 0.05);
+    if (!pairs.length) pairs = _cache.cannib.rows.filter(r => r.usable);
+    pairs = [...pairs].sort((a, b) => a.cross_effect_coef - b.cross_effect_coef).slice(0, 5);
+    _charts.push(buildBarChart('summary-cannib', {
+      categories: pairs.map(r => truncate(`${r.product_a_id} × ${r.product_b_id}`, 14)),
+      series: [{ name: 'Cross effect', data: pairs.map(r => +r.cross_effect_coef.toFixed(2)) }],
+      horizontal: true, showLegend: false,
+      valueFormatter: fmtNum2,
+      grid: { left: 95, right: 30, top: 10, bottom: 20 },
+      barMaxWidth: 10,
+      extraOption: {
+        xAxis: {
+          type: 'value', axisLine: { show: false }, axisTick: { show: false },
+          axisLabel: { color: '#6B7280', formatter: (v) => v.toFixed(1) },
+          splitLine: { show: false }, splitNumber: 2,
+        },
+      },
+    }));
+  }
 }
 
 populateCategorySelect()

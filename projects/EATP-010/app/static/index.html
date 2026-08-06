@@ -75,6 +75,24 @@
   .rank { color: var(--text-muted); }
   .table-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
   .loading { color: var(--text-muted); font-size: 13px; padding: 40px 0; }
+
+  /* Platform portal integration (EATP-027, Wave 2) -- identical block on
+     every patched project, see docs/adr/ADR-017. */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-top: 2px; }
+  .portal-btn, .summary-btn {
+    font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent);
+    background: var(--accent-tint); border: none; border-radius: var(--radius-control);
+    padding: 7px 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  }
+  .portal-btn:hover, .summary-btn:hover { filter: brightness(0.96); }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap-grid); }
+  .summary-card-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .summary-card-link { font-size: 11px; color: var(--accent); cursor: pointer; }
+  .chart.mini { height: 190px; }
+  ::view-transition-old(root) { animation: bv-fade-out 220ms ease-out both; }
+  ::view-transition-new(root) { animation: bv-fade-in 220ms ease-out both; }
+  @keyframes bv-fade-out { to { opacity: 0; } }
+  @keyframes bv-fade-in { from { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -100,6 +118,10 @@
           <p class="desc">Supplier spend, delivery reliability, lead times and price competitiveness across 2,840 active suppliers — EATP-010. Every KPI and dimensional cut calls the semantic layer directly (ADR-008 / ADR-015).</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
+      </div>
+      <div class="header-actions">
+        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <a class="portal-btn" href="http://localhost:8000/#/group/business-intelligence">↑ Portal</a>
       </div>
     </div>
     <div class="tabs">
@@ -186,6 +208,44 @@
       </div>
     </div>
 
+    <!-- Resumen (EATP-027 Wave 2) -- one glance at all 4 tabs above, never
+         a tab itself: reached only via the header's "Resumen" button, and
+         "Volver al detalle" below returns to whichever tab was last open. -->
+    <div class="page" id="page-summary">
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <div class="kpi-row" id="summary-kpi-row"></div>
+      <div class="summary-grid">
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Spend Analysis</p>
+            <span class="summary-card-link" data-goto="spend">Ver detalle →</span>
+          </div>
+          <div id="summary-spend-trend" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Supplier Scorecard</p>
+            <span class="summary-card-link" data-goto="scorecard">Ver detalle →</span>
+          </div>
+          <div id="summary-reliability-price" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Lead Times</p>
+            <span class="summary-card-link" data-goto="leadtimes">Ver detalle →</span>
+          </div>
+          <div id="summary-leadtime-distribution" class="chart mini"></div>
+        </div>
+        <div class="card">
+          <div class="summary-card-title">
+            <p class="card-title" style="margin:0;">Price &amp; Concentration</p>
+            <span class="summary-card-link" data-goto="price">Ver detalle →</span>
+          </div>
+          <div id="summary-concentration-donut" class="chart mini"></div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -214,14 +274,47 @@ function accentTint(i, n) {
 }
 
 const _charts = [];
+const _cache = {}; // populated by each render*() below, reused by renderSummary() so the
+                    // summary never re-fetches -- same data, a condensed view of it.
+let _lastActiveTab = document.querySelector('.tab.active');
+let _summaryRendered = false;
+
+function switchToPage(pageName) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const tab = document.querySelector(`.tab[data-page="${pageName}"]`);
+  if (tab) { tab.classList.add('active'); _lastActiveTab = tab; }
+  document.getElementById('page-' + pageName).classList.add('active');
+  requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+}
 
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
+    const go = () => switchToPage(tab.dataset.page);
+    document.startViewTransition ? document.startViewTransition(go) : go();
+  });
+});
+
+document.getElementById('summary-toggle').addEventListener('click', () => {
+  const go = () => {
+    _lastActiveTab = document.querySelector('.tab.active') || _lastActiveTab;
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-    tab.classList.add('active');
-    document.getElementById('page-' + tab.dataset.page).classList.add('active');
-    requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize())));
+    document.getElementById('page-summary').classList.add('active');
+    renderSummary();
+  };
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+
+document.getElementById('back-to-detail').addEventListener('click', () => {
+  const go = () => switchToPage(_lastActiveTab ? _lastActiveTab.dataset.page : 'spend');
+  document.startViewTransition ? document.startViewTransition(go) : go();
+});
+
+document.querySelectorAll('.summary-card-link').forEach(el => {
+  el.addEventListener('click', () => {
+    const go = () => switchToPage(el.dataset.goto);
+    document.startViewTransition ? document.startViewTransition(go) : go();
   });
 });
 
@@ -247,19 +340,25 @@ function supplierTableHeader() {
   return '<tr><th>Rank</th><th>Supplier</th><th>Country</th><th>Spend</th><th>OTIF %</th><th>Price Idx</th></tr>';
 }
 
-async function renderSpendAnalysis() {
-  const d = await getJSON('/api/spend-analysis');
-  document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-010 Procurement Intelligence`;
-
-  const k = d.kpis;
-  document.getElementById('spend-kpi-row').innerHTML = `
+// Spend Analysis's top-level KPIs double as the Resumen view's KPI row
+// (EATP-027 Wave 2) -- factored out so both callers stay identical.
+function kpiCardsHTML(k) {
+  return `
     <div class="card"><div class="kpi-label">Purchase Spend (FY2025)</div><div class="kpi-value">${fmtEUR(k.purchase_spend)}</div></div>
     <div class="card"><div class="kpi-label">Purchase Orders (FY2025)</div><div class="kpi-value">${fmtInt(k.purchase_orders)}</div></div>
     <div class="card"><div class="kpi-label">OTIF %</div><div class="kpi-value">${fmtPct(k.otif_pct)}</div></div>
     <div class="card"><div class="kpi-label">Supplier Concentration %</div><div class="kpi-value">${fmtPct(k.supplier_concentration_pct)}</div>
       <div class="kpi-note">top 10 suppliers' share of spend</div></div>
   `;
+}
+
+async function renderSpendAnalysis() {
+  const d = await getJSON('/api/spend-analysis');
+  _cache.spend = d;
+  document.getElementById('meta-row').textContent =
+    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-010 Procurement Intelligence`;
+
+  document.getElementById('spend-kpi-row').innerHTML = kpiCardsHTML(d.kpis);
 
   const sankey = buildSankey('spend-sankey', {
     nodes: d.sankey.nodes,
@@ -293,6 +392,7 @@ async function renderSpendAnalysis() {
 
 async function renderSupplierScorecard() {
   const d = await getJSON('/api/supplier-scorecard');
+  _cache.scorecard = d;
   const k = d.kpis;
   document.getElementById('scorecard-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">Active Suppliers</div><div class="kpi-value">${fmtInt(k.active_suppliers)}</div></div>
@@ -324,6 +424,7 @@ async function renderSupplierScorecard() {
 
 async function renderLeadTimes() {
   const d = await getJSON('/api/lead-times');
+  _cache.leadtimes = d;
   const k = d.kpis;
   document.getElementById('leadtimes-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">Avg Lead Time</div><div class="kpi-value">${fmtDays(k.avg_lead_time_days)}d</div></div>
@@ -369,6 +470,7 @@ async function renderLeadTimes() {
 
 async function renderPriceAndConcentration() {
   const d = await getJSON('/api/price-and-concentration');
+  _cache.price = d;
   document.getElementById('price-kpi-row').innerHTML = `
     <div class="card"><div class="kpi-label">Supplier Concentration %</div><div class="kpi-value">${fmtPct(d.kpis.supplier_concentration_pct)}</div>
       <div class="kpi-note">top 10 suppliers' share of spend</div></div>
@@ -418,6 +520,67 @@ async function renderPriceAndConcentration() {
     barMaxWidth: 14,
   });
   _charts.push(priceBar);
+}
+
+function renderSummary() {
+  // Reuses data every tab already fetched (_cache), never re-fetches -- the
+  // summary is a condensed *view* of the same numbers, not a second source
+  // of them.
+  if (!_cache.spend) return; // initial load still in flight; the toggle is
+                              // effectively unreachable before that anyway
+  if (_summaryRendered) { requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach(c => c.resize()))); return; }
+  _summaryRendered = true;
+
+  document.getElementById('summary-kpi-row').innerHTML = kpiCardsHTML(_cache.spend.kpis);
+
+  _charts.push(buildAreaChart('summary-spend-trend', {
+    categories: _cache.spend.monthly_trend.map(m => `${monthLabels[m.month - 1]} ${String(m.year).slice(2)}`),
+    series: [{ name: 'Purchase Spend', data: _cache.spend.monthly_trend.map(m => m.purchase_spend), showSymbol: false }],
+    showLegend: false,
+    valueFormatter: (v) => (v / 1e3).toFixed(0) + 'K',
+    grid: { left: 45, right: 15, top: 10, bottom: 25 },
+  }));
+
+  if (_cache.scorecard) {
+    // buildBubble never renders a legend (single implicit series), so unlike
+    // buildScatter/buildBarChart it needs no legend: { show: false } override.
+    _charts.push(buildBubble('summary-reliability-price', {
+      data: _cache.scorecard.reliability_vs_price.map(r => ({
+        name: r.supplier_name,
+        x: r.otif_pct * 100,
+        y: r.price_index_pct,
+        size: r.purchase_spend_eur,
+      })),
+      xName: '', yName: '',
+      axisScale: true,
+      grid: { left: 10, right: 10, top: 10, bottom: 10 },
+    }));
+  }
+
+  if (_cache.leadtimes) {
+    const bucketLabels = { '0-7': '0–7d', '8-14': '8–14d', '15-21': '15–21d', '22-30': '22–30d', '31-45': '31–45d', '45+': '45d+' };
+    _charts.push(buildBarChart('summary-leadtime-distribution', {
+      categories: _cache.leadtimes.distribution.map(b => bucketLabels[b.bucket]),
+      series: [{ name: 'PO lines', data: _cache.leadtimes.distribution.map(b => b.line_count) }],
+      showLegend: false,
+      grid: { left: 35, right: 15, top: 10, bottom: 25 },
+      barMaxWidth: 18,
+    }));
+  }
+
+  if (_cache.price) {
+    const supplierCount = _cache.price.concentration_donut.filter(r => r.name !== 'All other suppliers').length;
+    _charts.push(buildDonutChart('summary-concentration-donut', {
+      data: _cache.price.concentration_donut.map((r, i) => ({
+        name: r.name,
+        value: r.value,
+        color: r.name === 'All other suppliers' ? '#9CA3AF' : accentTint(i, supplierCount),
+      })),
+      showLegend: false,
+      radius: ['45%', '75%'],
+      center: ['50%', '50%'],
+    }));
+  }
 }
 
 Promise.all([
