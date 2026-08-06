@@ -294,6 +294,7 @@
     <div class="page" id="page-summary">
       <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
       <div class="kpi-row cols-6" id="summary-kpi-row"></div>
+      <p class="info-note" id="inventory-grain-note-summary"></p>
       <div class="summary-grid">
         <div class="card">
           <div class="summary-card-title">
@@ -686,6 +687,7 @@ function renderSummary() {
   _summaryRendered = true;
 
   document.getElementById('summary-kpi-row').innerHTML = execKpiCardsHTML(_cache.exec);
+  document.getElementById('inventory-grain-note-summary').innerHTML = `<strong>* Grain note:</strong> ${_cache.exec.inventory_grain_note}`;
 
   const cy = _cache.exec.current_year, py = _cache.exec.current_year - 1;
   const cySeries = _cache.exec.monthly_trend.filter(m => m.year === cy);
