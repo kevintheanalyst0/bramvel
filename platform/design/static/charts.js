@@ -405,6 +405,62 @@ export function buildWaterfall(el, { items, valueFormatter, tooltipFormatter, gr
 }
 
 // ---------------------------------------------------------------------------
+// buildRangeBarChart -- one floating horizontal bar per category, spanning
+// [low, high] on a value axis that may cross zero or sit entirely below it.
+// A naive stacked bar with an invisible [0, low] base (buildWaterfall's
+// trick) breaks here: ECharts accumulates a stack's positive and negative
+// values *separately* from the zero baseline, so a negative low + positive
+// (high - low) delta renders the visible segment at [0, high-low] instead
+// of [low, high]. A 'custom' series with renderItem draws the rect straight
+// from data coordinates instead, sidestepping stacking sign rules entirely
+// -- the same technique buildGantt above uses for floating time-axis bars.
+// ---------------------------------------------------------------------------
+export function buildRangeBarChart(el, {
+  categories, items, // items: [{ low, high, color? }], same order as categories
+  valueFormatter, tooltipFormatter, grid, barHeight = 0.55, extraOption = {},
+} = {}) {
+  const chart = initChart(el);
+
+  function renderItem(params, api) {
+    const idx = api.value(0);
+    const start = api.coord([api.value(1), idx]);
+    const end = api.coord([api.value(2), idx]);
+    const height = api.size([0, 1])[1] * barHeight;
+    const rectShape = echarts.graphic.clipRectByRect(
+      { x: start[0], y: start[1] - height / 2, width: Math.max(end[0] - start[0], 2), height },
+      { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height },
+    );
+    return rectShape && { type: 'rect', shape: { ...rectShape, r: 6 }, style: api.style() };
+  }
+
+  chart.setOption({
+    ...ANIMATION_BASE,
+    tooltip: mergeTooltip({
+      formatter: tooltipFormatter ?? ((p) => {
+        const it = items[p.value[0]];
+        const fmt = (v) => (valueFormatter ? valueFormatter(v) : v);
+        return `${categories[p.value[0]]}: ${fmt(it.low)} – ${fmt(it.high)}`;
+      }),
+    }),
+    grid: verticalGrid(grid),
+    xAxis: { type: 'value', axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: TEXT_SECONDARY, formatter: valueFormatter }, splitLine: { show: true, lineStyle: { color: BORDER_DIVIDER, width: 1 } } },
+    yAxis: { type: 'category', data: categories, axisTick: { show: false }, axisLine: { lineStyle: { color: BORDER_DIVIDER } }, axisLabel: { color: TEXT_SECONDARY }, splitLine: { show: false } },
+    series: [{
+      type: 'custom',
+      renderItem,
+      encode: { x: [1, 2], y: 0 },
+      data: items.map((it, i) => ({
+        value: [i, it.low, it.high],
+        itemStyle: { color: it.color || colorAt(0) },
+      })),
+      emphasis: { focus: 'series', blurStyle: { opacity: 0.25 } },
+    }],
+    ...extraOption,
+  });
+  return chart;
+}
+
+// ---------------------------------------------------------------------------
 // buildScatter
 // ---------------------------------------------------------------------------
 export function buildScatter(el, {

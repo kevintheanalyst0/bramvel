@@ -178,7 +178,7 @@
 </div>
 
 <script type="module">
-import { buildLineChart, buildBarChart, buildKPICard } from '/design/static/charts.js';
+import { buildLineChart, buildBarChart, buildRangeBarChart, buildKPICard } from '/design/static/charts.js';
 
 const state = { meta: null, library: [], currentType: 'price_change', language: 'en' };
 
@@ -362,19 +362,10 @@ function renderChart(container, chart) {
   } else if (chart.chart_type === 'range_bar') {
     const p = chart.payload;
     if (!p.items.length) { container.innerHTML = '<div class="kpi-note">No EUR-denominated KPI to chart for this scenario.</div>'; return; }
-    const categories = p.items.map((i) => i.label);
-    const base = p.items.map((i) => i.low);
-    const range = p.items.map((i) => i.high - i.low);
-    buildBarChart(el, {
-      categories,
-      horizontal: true,
-      stacked: true,
-      showLegend: false,
+    buildRangeBarChart(el, {
+      categories: p.items.map((i) => i.label),
+      items: p.items,
       valueFormatter: formatCompactEur,
-      series: [
-        { name: 'base', data: base, color: 'rgba(0,0,0,0)' },
-        { name: 'range', data: range, color: '#4F63E8' },
-      ],
     });
   }
 }
