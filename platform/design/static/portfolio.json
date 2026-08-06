@@ -726,7 +726,83 @@
         "EATP-025",
         "EATP-026"
       ],
-      "cockpit": null
+      "cockpit": {
+        "kpis": [
+          {
+            "project_id": null,
+            "label": "Pre-authored Scenarios",
+            "value_display": "54",
+            "trend": null
+          },
+          {
+            "project_id": "EATP-023",
+            "label": "C-Suite Roles Briefed",
+            "value_display": "5",
+            "trend": null
+          },
+          {
+            "project_id": "EATP-025",
+            "label": "Avg. Recommendation Confidence",
+            "value_display": "91.9%",
+            "trend": null
+          }
+        ],
+        "gallery": [
+          {
+            "project_id": "EATP-022",
+            "kind": "Chat Q&A",
+            "prompt": "What is our gross margin?",
+            "response": "Gross Margin %: 22.8%"
+          },
+          {
+            "project_id": "EATP-023",
+            "kind": "Executive Briefing",
+            "prompt": "Chief Executive Officer — week of 2025-12-22",
+            "response": "EBITDA Margin % rose +3.5 pts to 11.4% in December 2025."
+          },
+          {
+            "project_id": "EATP-024",
+            "kind": "NL Query",
+            "prompt": "What were our net sales last quarter?",
+            "response": "Net Sales: €2.19M (Q3 2025)"
+          },
+          {
+            "project_id": "EATP-025",
+            "kind": "Recommendation",
+            "prompt": "CUST00007368 (Platinum tier, FR)",
+            "response": "Feature \"Bramvel Fresh Baby item 5681\" for CUST00007368 in their next personalised email and app homepage carousel. (confidence: High, 100%)"
+          },
+          {
+            "project_id": "EATP-026",
+            "kind": "What-if Simulation",
+            "prompt": "What if we cut Beverages prices by 10%?",
+            "response": "Not recommended: margin impact is negative across the full uncertainty range (EUR -77,149 to EUR -75,667)."
+          }
+        ],
+        "list": [
+          {
+            "project_id": "EATP-022",
+            "value_display": "10 scenarios"
+          },
+          {
+            "project_id": "EATP-023",
+            "value_display": "10 scenarios"
+          },
+          {
+            "project_id": "EATP-024",
+            "value_display": "17 scenarios"
+          },
+          {
+            "project_id": "EATP-025",
+            "value_display": "9 scenarios"
+          },
+          {
+            "project_id": "EATP-026",
+            "value_display": "8 scenarios"
+          }
+        ],
+        "insight": "54 pre-authored scenarios across 5 AI applications, briefing all 5 C-suite roles from the same real metrics as Business Intelligence"
+      }
     }
   ],
   "platform_stats": {

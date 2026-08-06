@@ -583,6 +583,109 @@ def build_advanced_analytics_cockpit(sem: _Semantic, project_ids: list[str], pro
     return {"kpis": kpis, "bubble": bubble_data, "list": list_rows, "insight": insight}
 
 
+# Artificial Intelligence group: the deliberate exception to every other
+# group's chart-based central visual. Every one of these 5 projects' own
+# interface is pre-authored example scenarios (docs/adr/ADR-016 -- the same
+# "written during development, not generated live" precedent as every other
+# scenario library in the platform), so the cockpit's central visual is a
+# gallery of real excerpts pulled straight from each project's own
+# data/scenarios.json -- never a chart standing in for content that doesn't
+# chart well, and never invented dialogue.
+def _ai_load_scenarios(projects_dir: Path, project_id: str) -> list[dict]:
+    return json.loads((projects_dir / project_id / "data" / "scenarios.json").read_text())
+
+
+def _ai_gallery_cards(projects_dir: Path) -> list[dict]:
+    copilot = _ai_load_scenarios(projects_dir, "EATP-022")
+    turn = copilot[0]["turns"][0]
+    turn_value = turn["rows"][0][turn["metric"]]
+    turn_display = f"{turn_value * 100:.1f}%" if "pct" in turn["metric"] else f"{turn_value:,.0f}"
+
+    exec_assistant = _ai_load_scenarios(projects_dir, "EATP-023")
+    briefing = exec_assistant[0]
+
+    nl_analytics = _ai_load_scenarios(projects_dir, "EATP-024")
+    nlq = nl_analytics[0]
+    nlq_value = nlq["rows"][0][nlq["metric"]]
+    nlq_display = f"€{nlq_value / 1e6:.2f}M" if nlq_value >= 1e4 else f"{nlq_value:,.1f}"
+    period = f" ({nlq['period_label']})" if nlq.get("period_label") else ""
+
+    recs = _ai_load_scenarios(projects_dir, "EATP-025")
+    rec = recs[0]
+
+    decisions = _ai_load_scenarios(projects_dir, "EATP-026")
+    decision = decisions[0]
+
+    return [
+        {
+            "project_id": "EATP-022",
+            "kind": "Chat Q&A",
+            "prompt": turn["question"],
+            "response": f"{turn['metric_display_name']}: {turn_display}",
+        },
+        {
+            "project_id": "EATP-023",
+            "kind": "Executive Briefing",
+            "prompt": f"{briefing['role_title']} — week of {briefing['week_start']}",
+            "response": briefing["narrative"]["lead"],
+        },
+        {
+            "project_id": "EATP-024",
+            "kind": "NL Query",
+            "prompt": nlq["question"],
+            "response": f"{nlq['metric_display_name']}: {nlq_display}{period}",
+        },
+        {
+            "project_id": "EATP-025",
+            "kind": "Recommendation",
+            "prompt": rec["customer_display"],
+            "response": f"{rec['recommended_action']} (confidence: {rec['confidence_level']}, {rec['confidence_pct']:.0f}%)",
+        },
+        {
+            "project_id": "EATP-026",
+            "kind": "What-if Simulation",
+            "prompt": decision["question_en"],
+            "response": decision["result"]["recommendation"],
+        },
+    ]
+
+
+def build_artificial_intelligence_cockpit(project_ids: list[str]) -> dict:
+    log("Artificial Intelligence: reading each project's own committed scenarios.json...")
+    projects_dir = REPO_ROOT / "projects"
+
+    scenario_counts = {pid: len(_ai_load_scenarios(projects_dir, pid)) for pid in project_ids}
+    total_scenarios = sum(scenario_counts.values())
+
+    roles_briefed = len({s["role_title"] for s in _ai_load_scenarios(projects_dir, "EATP-023")})
+
+    rec_scenarios = _ai_load_scenarios(projects_dir, "EATP-025")
+    avg_confidence = sum(s["confidence_pct"] for s in rec_scenarios) / len(rec_scenarios)
+
+    # 3, not 4 -- a 4th card would mean inventing a metric to fill the row
+    # (see charter: "usa menos ... nunca inventes una métrica para llenar el
+    # espacio"), and these 3 are the only group-wide facts that are both
+    # real and honestly comparable across all 5 projects.
+    kpis = [
+        {"project_id": None, "label": "Pre-authored Scenarios", "value_display": str(total_scenarios), "trend": None},
+        {"project_id": "EATP-023", "label": "C-Suite Roles Briefed", "value_display": str(roles_briefed), "trend": None},
+        {"project_id": "EATP-025", "label": "Avg. Recommendation Confidence", "value_display": f"{avg_confidence:.1f}%", "trend": None},
+    ]
+
+    gallery = _ai_gallery_cards(projects_dir)
+
+    list_rows = [
+        {"project_id": pid, "value_display": f"{scenario_counts[pid]} scenarios"} for pid in project_ids
+    ]
+
+    insight = (
+        f"{total_scenarios} pre-authored scenarios across {len(project_ids)} AI applications, "
+        f"briefing all {roles_briefed} C-suite roles from the same real metrics as Business Intelligence"
+    )
+
+    return {"kpis": kpis, "gallery": gallery, "list": list_rows, "insight": insight}
+
+
 def build() -> dict:
     projects = []
     for row in parse_roadmap_projects():
@@ -606,9 +709,7 @@ def build() -> dict:
         for category in CATEGORY_ORDER
     ]
 
-    # Group cockpit data -- built for 3 of 4 groups now; Artificial
-    # Intelligence gets theirs in its own Fase 4 checkpoint (each group is
-    # its own reviewed step, not a batch of four sight-unseen).
+    # Group cockpit data -- all 4 groups now built.
     project_names = {p["id"]: p["name"] for p in projects}
     sem = _Semantic()
     try:
@@ -619,6 +720,10 @@ def build() -> dict:
                 g["cockpit"] = build_business_intelligence_cockpit(sem, g["projects"], project_names)
             elif g["slug"] == "advanced-analytics":
                 g["cockpit"] = build_advanced_analytics_cockpit(sem, g["projects"], project_names)
+            elif g["slug"] == "artificial-intelligence":
+                g["cockpit"] = build_artificial_intelligence_cockpit(
+                    [pid for pid in g["projects"] if pid != PORTAL_ID]
+                )
             else:
                 g["cockpit"] = None
     finally:

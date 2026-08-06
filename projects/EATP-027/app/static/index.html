@@ -102,6 +102,14 @@
   .cockpit-insight { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-radius: var(--radius-card); font-size: 13px; color: var(--text-primary); }
   .cockpit-insight-icon { font-size: 15px; flex-shrink: 0; }
 
+  /* Artificial Intelligence cockpit's deliberate exception: a gallery of
+     real scenario excerpts instead of a chart -- see build_portfolio_data.py. */
+  .cockpit-gallery { display: flex; flex-direction: column; gap: 10px; }
+  .cockpit-gallery-card { background: var(--bg-page); border: 1px solid var(--border-divider); border-radius: var(--radius-control); padding: 12px 14px; }
+  .cockpit-gallery-kind { display: inline-block; font-size: 10px; text-transform: uppercase; letter-spacing: .03em; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-bottom: 8px; }
+  .cockpit-gallery-prompt { font-size: 12.5px; font-weight: 600; color: var(--text-primary); margin: 0 0 4px; }
+  .cockpit-gallery-response { font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin: 0; }
+
   /* Same-document navigation between master <-> group. */
   ::view-transition-old(root) { animation: bv-fade-out 260ms ease-out both; }
   ::view-transition-new(root) { animation: bv-fade-in 260ms ease-out both; }
@@ -175,6 +183,7 @@ function withAlpha(hex, alpha) {
 const BI_KPI_ICONS = { 'EATP-008': '▲', 'EATP-009': '▦', 'EATP-011': '€', 'EATP-012': '●' };
 const DP_KPI_ICONS = { 'EATP-003': '▤', 'EATP-004': '▦', 'EATP-006': '◎', 'EATP-007': '⇄' };
 const AA_KPI_ICONS = { 'EATP-016': '≈', 'EATP-018': '◐', 'EATP-019': '▣', 'EATP-020': '€' };
+const AI_KPI_ICONS = { null: '▤', 'EATP-023': '◉', 'EATP-025': '★' };
 
 function openProject(port) {
   document.body.classList.add('leaving');
@@ -299,7 +308,7 @@ function renderBusinessIntelligenceCockpit(group) {
         <p class="cockpit-subtitle">${projects.length} domains · FY2025</p>
       </div>
     </div>
-    <div class="cockpit-kpi-row" id="cockpit-kpi-row"></div>
+    <div class="cockpit-kpi-row" id="cockpit-kpi-row" style="grid-template-columns:repeat(${cockpit.kpis.length}, 1fr)"></div>
     <div class="cockpit-columns">
       <div class="cockpit-visual-card">
         <p class="card-title" style="margin:0 0 14px;">KPI growth by domain — FY2025 vs. PY, indexed to the group's own range</p>
@@ -373,7 +382,7 @@ function renderEnterpriseDataPlatformCockpit(group) {
         <p class="cockpit-subtitle">${domainCount} domains · FY2025</p>
       </div>
     </div>
-    <div class="cockpit-kpi-row" id="cockpit-kpi-row"></div>
+    <div class="cockpit-kpi-row" id="cockpit-kpi-row" style="grid-template-columns:repeat(${cockpit.kpis.length}, 1fr)"></div>
     <div class="cockpit-columns">
       <div class="cockpit-visual-card">
         <p class="card-title" style="margin:0 0 14px;">Data Quality Score — average across every scored warehouse table</p>
@@ -454,7 +463,7 @@ function renderAdvancedAnalyticsCockpit(group) {
         <p class="cockpit-subtitle">${projects.length} domains · FY2025</p>
       </div>
     </div>
-    <div class="cockpit-kpi-row" id="cockpit-kpi-row"></div>
+    <div class="cockpit-kpi-row" id="cockpit-kpi-row" style="grid-template-columns:repeat(${cockpit.kpis.length}, 1fr)"></div>
     <div class="cockpit-columns">
       <div class="cockpit-visual-card">
         <p class="card-title" style="margin:0 0 14px;">Confidence vs. impact by domain — bubble size = scope</p>
@@ -509,6 +518,84 @@ function renderAdvancedAnalyticsCockpit(group) {
   renderCategoryNav(group.slug);
 }
 
+// Artificial Intelligence cockpit: the deliberate exception. Central visual
+// is a gallery of real excerpts from each project's own data/scenarios.json
+// (a chat turn, an executive briefing lead line, an NL query, a
+// recommendation, a what-if result) instead of a chart -- these 5 projects'
+// output IS pre-authored scenario content, so a chart would stand in for
+// content that doesn't chart well. KPI row has 3 cards, not 4 -- see
+// build_portfolio_data.py's comment on why a 4th would mean inventing one.
+const AI_GALLERY_HUES = { 'Chat Q&A': '#4F63E8', 'Executive Briefing': '#12B5A0', 'NL Query': '#E8A33D', 'Recommendation': '#7C5CE0', 'What-if Simulation': '#E8637A' };
+
+function renderArtificialIntelligenceCockpit(group) {
+  const hue = CATEGORY_HUES[group.slug];
+  const cockpit = group.cockpit;
+  const projects = group.projects.map((id) => portfolio.projectsById[id]);
+
+  contentEl.innerHTML = `
+    <div class="breadcrumb" id="back-to-platform">← Platform</div>
+    <div class="cockpit-header">
+      <div class="cockpit-badge" style="background:${hue}">${CATEGORY_INITIALS[group.slug]}</div>
+      <div>
+        <h1 class="cockpit-title">${escapeHtml(group.category)}</h1>
+        <p class="cockpit-subtitle">${projects.length} domains · FY2025</p>
+      </div>
+    </div>
+    <div class="cockpit-kpi-row" id="cockpit-kpi-row" style="grid-template-columns:repeat(${cockpit.kpis.length}, 1fr)"></div>
+    <div class="cockpit-columns">
+      <div class="cockpit-visual-card">
+        <p class="card-title" style="margin:0 0 14px;">Real excerpts from each project's own pre-authored scenario library</p>
+        <div class="cockpit-gallery" id="cockpit-gallery"></div>
+      </div>
+      <div class="cockpit-list-card" id="cockpit-list"></div>
+    </div>
+    ${cockpit.insight ? `
+      <div class="cockpit-insight" style="background:${withAlpha(hue, 0.08)}">
+        <span class="cockpit-insight-icon" style="color:${hue}">◆</span>${escapeHtml(cockpit.insight)}
+      </div>` : ''}
+  `;
+
+  document.getElementById('back-to-platform').addEventListener('click', () => { location.hash = '#/'; });
+
+  document.getElementById('cockpit-kpi-row').innerHTML = cockpit.kpis.map((k) => `
+    <div class="cockpit-kpi-card">
+      <div class="cockpit-kpi-icon" style="color:${hue}">${AI_KPI_ICONS[k.project_id] || '●'}</div>
+      <div class="cockpit-kpi-label">${escapeHtml(k.label)}</div>
+      <div class="cockpit-kpi-value">${escapeHtml(k.value_display)}</div>
+      ${k.trend ? `<div class="cockpit-kpi-trend ${k.trend.direction === 'down' ? 'down' : 'up'}">${k.trend.direction === 'down' ? '↓' : '↑'} ${escapeHtml(k.trend.text)}</div>` : ''}
+    </div>
+  `).join('');
+
+  document.getElementById('cockpit-gallery').innerHTML = cockpit.gallery.map((card) => {
+    const cardHue = AI_GALLERY_HUES[card.kind] || hue;
+    return `
+      <div class="cockpit-gallery-card">
+        <span class="cockpit-gallery-kind" style="background:${withAlpha(cardHue, 0.12)}; color:${cardHue}">${escapeHtml(card.kind)}</span>
+        <p class="cockpit-gallery-prompt">${escapeHtml(card.prompt)}</p>
+        <p class="cockpit-gallery-response">${escapeHtml(card.response)}</p>
+      </div>
+    `;
+  }).join('');
+
+  const listEl = document.getElementById('cockpit-list');
+  listEl.innerHTML = cockpit.list.map((row) => {
+    const p = portfolio.projectsById[row.project_id];
+    return `
+      <div class="cockpit-list-row" data-port="${p.port ?? ''}">
+        <span class="cockpit-list-dot" style="background:${hue}"></span>
+        <span class="cockpit-list-name">${escapeHtml(p.name)}</span>
+        <span class="cockpit-list-value">${escapeHtml(row.value_display)}</span>
+        <span class="cockpit-list-arrow">→</span>
+      </div>
+    `;
+  }).join('');
+  listEl.querySelectorAll('.cockpit-list-row').forEach((el) => {
+    el.addEventListener('click', () => openProject(el.dataset.port));
+  });
+
+  renderCategoryNav(group.slug);
+}
+
 function renderGroupGrid(group) {
   const projects = group.projects.map((id) => portfolio.projectsById[id]);
   const done = projects.filter((p) => p.status === 'Done').length;
@@ -538,6 +625,8 @@ function renderGroup(slug) {
     renderEnterpriseDataPlatformCockpit(group);
   } else if (group.slug === 'advanced-analytics' && group.cockpit) {
     renderAdvancedAnalyticsCockpit(group);
+  } else if (group.slug === 'artificial-intelligence' && group.cockpit) {
+    renderArtificialIntelligenceCockpit(group);
   } else {
     renderGroupGrid(group);
   }
