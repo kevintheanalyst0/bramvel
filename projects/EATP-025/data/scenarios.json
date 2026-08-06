@@ -56,7 +56,7 @@
     "expected_impact_eur": 0.57,
     "recommended_action": "Surface \"Dickerson-Bradley Health & Beauty item 14762\" as a cross-sell suggestion whenever \"Brown-Harrison Health & Beauty item 80534\" is added to a basket.",
     "priority": "High",
-    "basis": "Market basket: bought together in 2 of 607,564 training-period transactions (confidence 100%, lift 12,927x). Sample size is only 2 -- see README Limitations before treating this as a strong signal.",
+    "basis": "Market basket: bought together in 2 of 607,564 training-period transactions (confidence 100%, lift 12,927x). Sample size is only 2 -- treat this as a weak signal, not a strong one.",
     "id": "market_basket-04"
   },
   {
@@ -71,7 +71,7 @@
     "expected_impact_eur": 1.49,
     "recommended_action": "Surface \"Olson, Keller and Jensen Beverages item 5182\" as a cross-sell suggestion whenever \"Vaughn-Webb Beverages item 26707\" is added to a basket.",
     "priority": "High",
-    "basis": "Market basket: bought together in 2 of 607,564 training-period transactions (confidence 100%, lift 31,977x). Sample size is only 2 -- see README Limitations before treating this as a strong signal.",
+    "basis": "Market basket: bought together in 2 of 607,564 training-period transactions (confidence 100%, lift 31,977x). Sample size is only 2 -- treat this as a weak signal, not a strong one.",
     "id": "market_basket-05"
   },
   {

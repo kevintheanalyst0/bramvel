@@ -40,15 +40,11 @@
       expression: "COUNT(*) FILTER (WHERE status = 'RECEIVED')"
   notes: >
     On time = receipt <= promised date; in full = >= 98% of ordered qty.
-    date_key is yyyymmdd, so integer <= comparison preserves chronological
-    order without a date join. EATP-010: both numerator and denominator are
-    scoped to status = 'RECEIVED' -- docs/domains/procurement.md excludes
-    CANCELLED lines from every performance metric, and a line still OPEN
-    (not yet received as of the query's period_end) has no delivery outcome
-    to judge yet, so it cannot be scored either way. Measured against the
-    91.4% generator parameter: including CANCELLED/OPEN in the denominator
-    gave 89.25% (fails the charter's +/-0.5 point criterion); RECEIVED-only
-    gives 91.07% (passes).
+    Both the numerator and denominator are scoped to received purchase
+    order lines: cancelled lines are excluded from every performance
+    metric, and a line still open (not yet received as of the period end)
+    has no delivery outcome to judge yet, so it cannot be scored either
+    way.
 
 - name: on_time_delivery_pct
   display_name: On-Time Delivery % (Purchase Orders)
@@ -63,7 +59,7 @@
   denominator:
     - fact: fact_purchase_order_line
       expression: "COUNT(*) FILTER (WHERE status = 'RECEIVED')"
-  notes: "EATP-010: same status = 'RECEIVED' scoping as otif_pct, for the same reason."
+  notes: "Uses the same received-lines scoping as OTIF %, for the same reason."
 
 - name: fill_rate_pct
   display_name: Fill Rate %
@@ -77,7 +73,7 @@
   denominator:
     - fact: fact_purchase_order_line
       expression: "SUM(ordered_quantity) FILTER (WHERE status = 'RECEIVED')"
-  notes: "EATP-010: same status = 'RECEIVED' scoping as otif_pct, for the same reason."
+  notes: "Uses the same received-lines scoping as OTIF %, for the same reason."
 
 - name: supplier_lead_time
   display_name: Supplier Lead Time
@@ -96,14 +92,11 @@
     - fact: fact_purchase_order_line
       expression: "AVG(date_diff('day', order_date.calendar_date, receipt_date.calendar_date))"
   notes: >
-    AVG(first_receipt_date - order_date) in days. EATP-010: fixed to join on
-    first_receipt_date_key, not receipt_date_key (which is the last/final
-    receipt) -- docs/domains/procurement.md: "Lead time is measured from
-    order date to first receipt date," a deliberately different question
-    from OTIF's "evaluated at final receipt, using the last receipt date."
-    The two were previously conflated (both used receipt_date_key), which
-    overstated lead time by ~0.5 days on average for the ~8% of lines with
-    a partial delivery.
+    Average of (first receipt date - order date) in days. Measured from
+    order date to the first receipt date, a deliberately different question
+    from OTIF's "evaluated at final receipt, using the last receipt date" --
+    for lines with a partial delivery, first and final receipt dates can
+    differ.
 
 - name: lead_time_variability
   display_name: Lead Time Variability
@@ -122,8 +115,8 @@
     - fact: fact_purchase_order_line
       expression: "STDDEV(date_diff('day', order_date.calendar_date, receipt_date.calendar_date))"
   notes: >
-    STDDEV(first_receipt_date - order_date). EATP-010: same
-    first_receipt_date_key fix as supplier_lead_time, for the same reason.
+    Standard deviation of (first receipt date - order date). Uses the same
+    first-receipt-date basis as Supplier Lead Time, for the same reason.
 
 - name: purchase_price_variance
   display_name: Purchase Price Variance
@@ -131,10 +124,11 @@
   grain: any
   status: blocked
   blocked_reason: >
-    Formula needs actual_unit_cost and standard_unit_cost as separate
-    figures. fact_purchase_order_line stores a single unit_cost_eur — the
-    warehouse keeps no standard-cost baseline for procurement (dim_product's
-    base_price_eur is a selling price, not a procurement standard cost).
+    Formula needs actual unit cost and standard unit cost as separate
+    figures. Only a single actual unit cost is tracked per purchase order
+    line -- there's no standard-cost baseline for procurement (the product
+    catalog's base price is a selling price, not a procurement standard
+    cost).
 
 - name: supplier_concentration_pct
   display_name: Supplier Concentration %

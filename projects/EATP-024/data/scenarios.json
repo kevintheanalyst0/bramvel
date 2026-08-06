@@ -12,7 +12,11 @@
     "filters": {},
     "period_label": "Q3 2025",
     "as_of_date": "2025-12-31",
-    "rows": [{"net_sales": 2191164.02}]
+    "rows": [
+      {
+        "net_sales": 2191164.02
+      }
+    ]
   },
   {
     "id": 2,
@@ -24,10 +28,16 @@
     "formula": "Gross Profit / NULLIF(Net Sales, 0)",
     "notes": "Non-additive. Gross Profit and Net Sales are each aggregated fresh at the requested grain and only then divided, so line/store/country/total all return the correct figure -- never an average of pre-computed ratios.",
     "dimensions": [],
-    "filters": {"geography.country_code": "ES"},
+    "filters": {
+      "geography.country_code": "ES"
+    },
     "period_label": "2025",
     "as_of_date": "2025-12-31",
-    "rows": [{"gross_margin_pct": 0.22984155027105}]
+    "rows": [
+      {
+        "gross_margin_pct": 0.22984155027105
+      }
+    ]
   },
   {
     "id": 3,
@@ -38,17 +48,37 @@
     "metric_display_name": "Net Sales",
     "formula": "SUM(net_sales_amount_eur)",
     "notes": "The headline revenue metric. Excludes tax.",
-    "dimensions": ["geography.country_code"],
+    "dimensions": [
+      "geography.country_code"
+    ],
     "filters": {},
     "period_label": "November 2025",
     "as_of_date": "2025-12-31",
     "rows": [
-      {"geography_country_code": "ES", "net_sales": 316313.74},
-      {"geography_country_code": "FR", "net_sales": 144835.39},
-      {"geography_country_code": "PT", "net_sales": 131665.31},
-      {"geography_country_code": "MX", "net_sales": 125573.91},
-      {"geography_country_code": "CO", "net_sales": 72755.82},
-      {"geography_country_code": "CL", "net_sales": 63878.89}
+      {
+        "geography_country_code": "ES",
+        "net_sales": 316313.74
+      },
+      {
+        "geography_country_code": "FR",
+        "net_sales": 144835.39
+      },
+      {
+        "geography_country_code": "PT",
+        "net_sales": 131665.31
+      },
+      {
+        "geography_country_code": "MX",
+        "net_sales": 125573.91
+      },
+      {
+        "geography_country_code": "CO",
+        "net_sales": 72755.82
+      },
+      {
+        "geography_country_code": "CL",
+        "net_sales": 63878.89
+      }
     ]
   },
   {
@@ -64,7 +94,11 @@
     "filters": {},
     "period_label": "2025",
     "as_of_date": "2025-12-31",
-    "rows": [{"inventory_turnover": 22.60575393664858}]
+    "rows": [
+      {
+        "inventory_turnover": 22.60575393664858
+      }
+    ]
   },
   {
     "id": 5,
@@ -74,12 +108,16 @@
     "metric": "otif_pct",
     "metric_display_name": "OTIF %",
     "formula": "PO lines delivered on time AND in full / total PO lines",
-    "notes": "On time = receipt <= promised date; in full = >= 98% of ordered qty. Scoped to status = 'RECEIVED' PO lines only -- docs/domains/procurement.md excludes CANCELLED lines from every performance metric, and a line still OPEN has no delivery outcome to judge yet.",
+    "notes": "On time = receipt <= promised date; in full = >= 98% of ordered qty. Scoped to received purchase order lines only -- cancelled lines are excluded from every performance metric, and a line still open has no delivery outcome to judge yet.",
     "dimensions": [],
     "filters": {},
     "period_label": "Q4 2025",
     "as_of_date": "2025-12-31",
-    "rows": [{"otif_pct": 0.9148065335202941}]
+    "rows": [
+      {
+        "otif_pct": 0.9148065335202941
+      }
+    ]
   },
   {
     "id": 6,
@@ -89,12 +127,16 @@
     "metric": "ebitda",
     "metric_display_name": "EBITDA",
     "formula": "Gross Profit - Operating Expenses",
-    "notes": "Excludes depreciation and amortisation (fact_gl_entry has a separate DEPRECIATION account_type, excluded here).",
+    "notes": "Excludes depreciation and amortisation, which are tracked as a separate ledger category and excluded here.",
     "dimensions": [],
     "filters": {},
     "period_label": "Q3 2025",
     "as_of_date": "2025-12-31",
-    "rows": [{"ebitda": 118027.68}]
+    "rows": [
+      {
+        "ebitda": 118027.68
+      }
+    ]
   },
   {
     "id": 7,
@@ -109,7 +151,11 @@
     "filters": {},
     "period_label": "2025 (default -- no period stated)",
     "as_of_date": "2025-12-31",
-    "rows": [{"active_customers": 5528}]
+    "rows": [
+      {
+        "active_customers": 5528
+      }
+    ]
   },
   {
     "id": 8,
@@ -124,7 +170,11 @@
     "filters": {},
     "period_label": "2025 (default -- no period stated)",
     "as_of_date": "2025-12-31",
-    "rows": [{"headcount": 33321}]
+    "rows": [
+      {
+        "headcount": 33321
+      }
+    ]
   },
   {
     "id": 9,
@@ -147,7 +197,7 @@
     "status": "unavailable",
     "metric": "customer_lifetime_value",
     "metric_display_name": "Customer Lifetime Value",
-    "blocked_reason": "Average Customer Value x Purchase Frequency x Expected Lifespan (years) x Gross Margin %. \"Expected Lifespan (years)\" is a business parameter that must come from docs/business/parameters.md per the hard rule against inventing business figures -- parameters.md has no such figure. The catalog itself calls this \"a simple model\" pending EATP-012's refined version; this one additionally needs a parameter that does not yet exist."
+    "blocked_reason": "Average Customer Value x Purchase Frequency x Expected Lifespan (years) x Gross Margin %. \"Expected Lifespan (years)\" is a business assumption that hasn't been defined yet, so this metric can't be computed without inventing a figure. It is already documented as a simplified model pending a more refined version."
   },
   {
     "id": 12,
@@ -162,7 +212,11 @@
     "filters": {},
     "period_label": "Q3 2025",
     "as_of_date": "2025-12-31",
-    "rows": [{"net_sales": 2191164.02}]
+    "rows": [
+      {
+        "net_sales": 2191164.02
+      }
+    ]
   },
   {
     "id": 13,
@@ -174,10 +228,16 @@
     "formula": "Gross Profit / NULLIF(Net Sales, 0)",
     "notes": "Non-additive. Gross Profit and Net Sales are each aggregated fresh at the requested grain and only then divided, so line/store/country/total all return the correct figure -- never an average of pre-computed ratios.",
     "dimensions": [],
-    "filters": {"geography.country_code": "MX"},
+    "filters": {
+      "geography.country_code": "MX"
+    },
     "period_label": "2025",
     "as_of_date": "2025-12-31",
-    "rows": [{"gross_margin_pct": 0.25624716999333447}]
+    "rows": [
+      {
+        "gross_margin_pct": 0.25624716999333447
+      }
+    ]
   },
   {
     "id": 14,
@@ -192,7 +252,11 @@
     "filters": {},
     "period_label": "2025",
     "as_of_date": "2025-12-31",
-    "rows": [{"inventory_turnover": 22.605753936649077}]
+    "rows": [
+      {
+        "inventory_turnover": 22.605753936649077
+      }
+    ]
   },
   {
     "id": 15,
@@ -215,6 +279,6 @@
     "status": "unavailable",
     "metric": "customer_lifetime_value",
     "metric_display_name": "Customer Lifetime Value",
-    "blocked_reason": "Average Customer Value x Purchase Frequency x Expected Lifespan (years) x Gross Margin %. \"Expected Lifespan (years)\" is a business parameter that must come from docs/business/parameters.md per the hard rule against inventing business figures -- parameters.md has no such figure. The catalog itself calls this \"a simple model\" pending EATP-012's refined version; this one additionally needs a parameter that does not yet exist."
+    "blocked_reason": "Average Customer Value x Purchase Frequency x Expected Lifespan (years) x Gross Margin %. \"Expected Lifespan (years)\" is a business assumption that hasn't been defined yet, so this metric can't be computed without inventing a figure. It is already documented as a simplified model pending a more refined version."
   }
 ]

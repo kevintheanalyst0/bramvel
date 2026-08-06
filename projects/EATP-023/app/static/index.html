@@ -119,13 +119,13 @@
           </svg>
         </div>
         <div>
-          <h1>Executive AI Assistant <span class="pill">Production ready</span> <span class="pill" id="mode-pill">…</span></h1>
-          <p class="desc">A weekly briefing per executive role: what changed, whether it is statistically unusual, and where it happened. Every number comes from the governed semantic layer (EATP-002) -- the assistant only writes the sentences around them. EATP-023.</p>
+          <h1>Executive AI Assistant <span class="pill" id="mode-pill">…</span></h1>
+          <p class="desc">A weekly briefing per executive role: what changed, whether it is statistically unusual, and where it happened. Every number comes from verified business metrics -- the assistant only writes the sentences around them.</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <button class="summary-btn" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/artificial-intelligence">↑ Portal</a>
       </div>
     </div>
@@ -139,7 +139,7 @@
          (its innerHTML was never touched while the summary was open), not
          re-selecting a page. See JS below. -->
     <div class="content page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
       <div class="kpi-grid" id="summary-kpi-row" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 18px;"></div>
       <div class="summary-grid" id="summary-role-grid"></div>
     </div>
@@ -174,7 +174,7 @@ async function loadMeta() {
   const meta = await fetch('/api/meta').then((r) => r.json());
   modePill.textContent = meta.mode === 'live' ? 'Live' : 'Demo mode';
   modePill.className = 'pill ' + (meta.mode === 'live' ? 'mode-live' : 'mode-demo');
-  const warehouseNote = meta.warehouse_available ? '' : ' -- warehouse not built; scenario library only.';
+  const warehouseNote = meta.warehouse_available ? '' : ' -- live data not available; showing example scenarios only.';
   metaRow.textContent = `Data as of ${meta.as_of_date}${warehouseNote}`;
   roles = meta.roles;
   tabBar.innerHTML = roles.map((r) => `<div class="tab" data-role="${r.code}">${r.code.toUpperCase()}</div>`).join('');
@@ -249,7 +249,7 @@ function renderBriefing(data) {
       <div class="card-title">${escapeHtml(data.role_title)} — what changed</div>
       <p class="lead-text">${escapeHtml(data.narrative.lead)}</p>
       ${data.narrative.bullets && data.narrative.bullets.length ? `<ul class="bullet-list">${data.narrative.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>` : ''}
-      <div class="narrative-engine">${data.from_scenario_library ? 'From the scenario library' : data.narrative.engine === 'haiku' ? 'Narrated live by claude-haiku-4-5' : 'Narrated by the deterministic template'} — data as of ${escapeHtml(data.as_of_date)}.</div>
+      <div class="narrative-engine">${data.from_scenario_library ? 'From the scenario library' : data.narrative.engine === 'haiku' ? 'Narrated live by AI' : 'Narrated by the standard template'} — data as of ${escapeHtml(data.as_of_date)}.</div>
     </div>
     <div class="kpi-grid">${kpiCards}</div>
     ${decompCard}
@@ -295,7 +295,7 @@ function renderBriefing(data) {
 }
 
 async function loadRoleLive(roleCode) {
-  contentEl.innerHTML = '<div class="loading">Computing briefing from the semantic layer…</div>';
+  contentEl.innerHTML = '<div class="loading">Computing briefing…</div>';
   try {
     const data = await fetch(`/api/briefing/${roleCode}`).then((r) => r.json());
     _cache[roleCode] = data;
@@ -352,7 +352,7 @@ function renderSummary() {
           <div class="card">
             <div class="summary-card-title">
               <p class="card-title" style="margin:0;">${escapeHtml(r.code.toUpperCase())}</p>
-              <span class="summary-card-link" data-goto="${r.code}">Ver detalle →</span>
+              <span class="summary-card-link" data-goto="${r.code}">View detail →</span>
             </div>
             <div class="summary-role-note">Not viewed yet this session — open the tab to load its briefing.</div>
           </div>`;
@@ -363,7 +363,7 @@ function renderSummary() {
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">${escapeHtml(r.code.toUpperCase())} — ${escapeHtml(d.role_title)}</p>
-            <span class="summary-card-link" data-goto="${r.code}">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="${r.code}">View detail →</span>
           </div>
           ${top ? `<div id="summary-kpi-${r.code}"></div>` : '<div class="summary-role-note">No headline metric.</div>'}
           ${anomalies ? `<div class="summary-anomaly-note">${anomalies} unusual signal${anomalies === 1 ? '' : 's'} this week</div>` : ''}

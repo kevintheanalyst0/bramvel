@@ -73,10 +73,10 @@
       expression: "COUNT(*)"
   notes: >
     "Only active assortment" per the catalog note. There is no separate
-    active-assortment flag in dim_product or fact_inventory_snapshot, so
-    every SKU-location-snapshot row present is treated as active assortment —
-    the only definition the physical model supports. Approximated at the
-    weekly snapshot grain the warehouse stores, not SKU-location-day.
+    active-assortment flag in the product or inventory data, so every
+    SKU-location-snapshot row present is treated as active assortment --
+    the only definition the data supports. Approximated at the weekly
+    snapshot grain that is stored, not SKU-location-day.
 
 - name: in_stock_rate_pct
   display_name: In-Stock Rate %
@@ -117,9 +117,8 @@
     - fact: fact_sales_line
       expression: "SUM(net_sales_amount_eur)"
   notes: >
-    From fact_inventory_movement, type SHRINK. movement_value_eur is stored
-    negative for SHRINK rows (it depletes inventory value); negated here so
-    the ratio is positive.
+    From shrinkage-type inventory movements. The stored value is negative
+    (it depletes inventory value); negated here so the ratio is positive.
 
 - name: sell_through_pct
   display_name: Sell-Through %

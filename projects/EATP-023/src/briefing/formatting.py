@@ -56,3 +56,23 @@ def format_delta(delta: float | None, fmt: str) -> str:
         return "n/a"
     sign = "+" if delta >= 0 else "-"
     return f"{sign}{format_value(abs(delta), fmt)}"
+
+
+_GROUP_LABELS = {
+    "corporate": "Corporate",
+    "distribution_centre": "Distribution Centre",
+    "regional_warehouse": "Regional Warehouse",
+    "store_operations": "Store Operations",
+    "hyper": "Hyper",
+    "market": "Market",
+    "express": "Express",
+}
+
+
+def format_group_label(group: str) -> str:
+    """Dimension values as stored (department_group, store_format, ...) are
+    lowercase/snake_case source codes, not display text -- map the known
+    ones to a readable label and pass anything else (country codes,
+    product categories) through unchanged.
+    """
+    return _GROUP_LABELS.get(group, group)

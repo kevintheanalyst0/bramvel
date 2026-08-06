@@ -17,7 +17,7 @@
       "category": "Enterprise Data Platform",
       "status": "Done",
       "depends_on": "001",
-      "objective": "Implement every metric in the KPI catalog exactly once, behind a governed interface. Power BI, Python models and AI services all consume the same definitions, so a metric returns one number everywhere.",
+      "objective": "Implement every metric in the KPI catalog exactly once, behind a single verified interface. Power BI, Python models and AI services all consume the same definitions, so a metric returns one number everywhere.",
       "port": null,
       "category_slug": "enterprise-data-platform",
       "has_app": false
@@ -28,7 +28,7 @@
       "category": "Enterprise Data Platform",
       "status": "Done",
       "depends_on": "001, 002",
-      "objective": "Turn the KPI markdown catalog into a governed system: ownership, certification status, lineage to the models that implement each metric, change history, and a browsable interface.",
+      "objective": "Turn the KPI catalog into a managed system: ownership, certification status, lineage to the models that implement each metric, change history, and a browsable interface.",
       "port": 8003,
       "category_slug": "enterprise-data-platform",
       "has_app": true
@@ -237,7 +237,7 @@
       "category": "Artificial Intelligence",
       "status": "Done",
       "depends_on": "002, 003, 024",
-      "objective": "Build a conversational assistant that answers business questions by querying the semantic layer, and that refuses rather than guesses when a question falls outside governed metrics.",
+      "objective": "Build a conversational assistant that answers business questions from verified business metrics, and that refuses rather than guesses when a question falls outside the metric catalog.",
       "port": 8022,
       "category_slug": "artificial-intelligence",
       "has_app": true
@@ -259,7 +259,7 @@
       "category": "Artificial Intelligence",
       "status": "Done",
       "depends_on": "002, 003",
-      "objective": "Translate natural language questions into governed semantic layer queries, in Spanish and English, with the translation shown to the user before execution.",
+      "objective": "Translate natural language questions into verified metric queries, in Spanish and English, with the translation shown to the user before execution.",
       "port": 8024,
       "category_slug": "artificial-intelligence",
       "has_app": true
@@ -292,7 +292,7 @@
       "category": "Enterprise Data Platform",
       "status": "Done",
       "depends_on": "001-026 (all)",
-      "objective": "A single entry point for the whole 27-project platform: one command opens a browser to a layered set of dashboards — a master view of all 27 projects grouped by category, a dashboard per category group, and (added inside each multi-tab project's own interface, Wave 2) a project-level summary of its existing tabs — so no one has to remember 23 separate ports again. Requested directly by Kevin in conversation, not from the original 26-project roadmap; formalised here per `docs/governance/methodology.md`'s own rule that every project gets a charter before code.",
+      "objective": "A single entry point for the whole 27-project platform: one command opens a browser to a layered set of dashboards — a master view of all 27 projects grouped by category, a dashboard per category group, and (added inside each multi-tab project's own interface, Wave 2) a project-level summary of its existing tabs — so no one has to remember 23 separate ports again. Requested directly by Kevin in conversation, not from the original 26-project roadmap; formalised here per the platform's own rule that every project gets a charter before code.",
       "port": 8000,
       "category_slug": "enterprise-data-platform",
       "has_app": true

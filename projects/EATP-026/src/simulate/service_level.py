@@ -92,7 +92,7 @@ def run(con, category: str, new_service_level: float) -> ScenarioResult:
     inventory_categories = data.list_inventory_categories(con)
     if category not in inventory_categories:
         raise ValueError(
-            f"{category!r} has no mart_inventory.replenishment_policy row (cross-docked categories are "
+            f"{category!r} has no inventory replenishment policy (cross-docked categories are "
             f"excluded). Usable categories: {inventory_categories}."
         )
     if not (0.5 < new_service_level < 0.999):
@@ -131,7 +131,7 @@ def run(con, category: str, new_service_level: float) -> ScenarioResult:
             value=RangeValue(delta_low, ss_delta["expected"], delta_high, "eur"),
             baseline=current_ss_value,
             note="Low/high evaluated at the weekly demand mean +/- one measured standard deviation "
-            "(EATP-017's own calibrated dispersion), new_z held fixed.",
+            "(the calibrated demand dispersion), holding the target z-score fixed.",
         )
     ]
 
@@ -184,7 +184,7 @@ def run(con, category: str, new_service_level: float) -> ScenarioResult:
             assumption="Demand volatility (+/-50% of measured weekly std)",
             low_output_eur=min(stressed),
             high_output_eur=max(stressed),
-            note="Stress-tests EATP-017's own calibrated demand std, holding the mean fixed.",
+            note="Stress-tests the calibrated demand variability, holding the mean fixed.",
         ),
     ]
 
@@ -192,15 +192,15 @@ def run(con, category: str, new_service_level: float) -> ScenarioResult:
         confidence_level, confidence_reason = (
             "High",
             (
-                "The requested target sits within the range already validated by EATP-019's own ABC-class "
-                "targets (90-98%)."
+                "The requested target sits within the range already validated by the category's "
+                "ABC-class targets (90-98%)."
             ),
         )
     elif 0.80 <= new_service_level < 0.90 or 0.99 < new_service_level <= 0.995:
         confidence_level, confidence_reason = (
             "Medium",
             (
-                "The requested target is outside EATP-019's validated 90-98% range; King's formula still "
+                "The requested target is outside the validated 90-98% range; King's formula still "
                 "applies but the normal-demand approximation is less tested this far out."
             ),
         )
@@ -208,7 +208,7 @@ def run(con, category: str, new_service_level: float) -> ScenarioResult:
         confidence_level, confidence_reason = (
             "Low",
             (
-                "The requested target is well outside any range this warehouse's policy has been validated "
+                "The requested target is well outside any range this policy has been validated "
                 "against -- treat the output as a rough extrapolation."
             ),
         )
@@ -229,9 +229,9 @@ def run(con, category: str, new_service_level: float) -> ScenarioResult:
         sensitivity=sensitivity,
         confidence=ConfidenceAssessment(confidence_level, confidence_reason),
         trace=[
-            "mart_inventory.replenishment_policy (EATP-019)",
-            "King's formula safety stock, recomputed at the new target (EATP-019's policy/formula.py)",
-            "EATP-019 periodic-review (R,S) simulation, paired Monte Carlo",
+            "Inventory replenishment policy",
+            "King's formula safety stock, recomputed at the new target",
+            "Periodic-review inventory simulation, paired Monte Carlo",
         ],
         recommendation=recommendation,
         limitations=[

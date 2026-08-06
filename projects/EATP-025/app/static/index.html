@@ -152,14 +152,14 @@
           </svg>
         </div>
         <div>
-          <h1>Intelligent Recommendations <span class="pill">Production ready</span> <span class="pill" id="mode-pill">…</span></h1>
-          <p class="desc">Market basket affinity, collaborative filtering and a content-based fallback for cold-start customers and new SKUs. Every card's confidence, expected impact and priority come from a fitted model, never from a template. EATP-025.</p>
+          <h1>Intelligent Recommendations <span class="pill" id="mode-pill">…</span></h1>
+          <p class="desc">Market basket affinity, collaborative filtering and a content-based fallback for cold-start customers and new SKUs. Every card's confidence, expected impact and priority come from a fitted model, never from a template.</p>
           <p class="meta" id="meta-row">Loading…</p>
           <p class="callout">Offline evaluation metrics (precision, recall, coverage, diversity) measure how these models would have performed on past data. They do not guarantee real-world, online performance — see "Model performance" below.</p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <button class="summary-btn" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/artificial-intelligence">↑ Portal</a>
       </div>
     </div>
@@ -185,20 +185,20 @@
          the header's "Resumen" button; "Volver al detalle" restores
          whichever method filter was last active. -->
     <div class="page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
       <div class="kpi-row" id="summary-kpi-row"></div>
       <div class="summary-grid">
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Recommendations by method</p>
-            <span class="summary-card-link" data-goto="all">Ver todas →</span>
+            <span class="summary-card-link" data-goto="all">View all →</span>
           </div>
           <div id="summary-method-chart" class="chart mini"></div>
         </div>
-        <div class="card">
+        <div class="card" id="summary-perf-card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Model performance vs. baseline</p>
-            <span class="summary-card-link" data-goto="all">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="all">View detail →</span>
           </div>
           <div id="summary-perf-chart" class="chart mini"></div>
         </div>
@@ -277,9 +277,13 @@ async function loadMeta() {
   _cache.meta = meta;
   modePill.textContent = meta.mode === 'live' ? 'Live' : 'Demo mode';
   modePill.className = 'pill ' + (meta.mode === 'live' ? 'mode-live' : 'mode-demo');
-  metaRow.textContent = `${meta.n_scenarios} example recommendations — data as of ${meta.as_of_date}` +
-    (meta.pipeline_outputs_available ? '' : ' — pipeline outputs not found, run src/run_pipeline.py for live evaluation numbers.');
-  renderPerformance(meta);
+  metaRow.textContent = `${meta.n_scenarios} example recommendations — data as of ${meta.as_of_date}`;
+  if (meta.pipeline_outputs_available) {
+    renderPerformance(meta);
+  } else {
+    document.querySelector('.perf-card')?.remove();
+    document.getElementById('summary-perf-card')?.remove();
+  }
 }
 
 // Shared by the full perf-card chart and the summary's mini version -- same
@@ -301,7 +305,8 @@ function computePerfSeries(meta) {
 function renderPerformance(meta) {
   const perf = computePerfSeries(meta);
   if (!perf) {
-    limitationText.textContent = 'Run "uv run python projects/EATP-025/src/run_pipeline.py" to generate evaluation numbers.';
+    document.querySelector('.perf-card')?.remove();
+    document.getElementById('summary-perf-card')?.remove();
     return;
   }
   const categories = ['Personalised\n(collaborative filtering)', 'Cold-start customer\n(content-based)', 'Basket completion\n(market basket)'];
@@ -314,7 +319,7 @@ function renderPerformance(meta) {
     valueFormatter: (v) => `${(v * 100).toFixed(2)}%`,
   });
   _charts.push(chart);
-  limitationText.innerHTML = '<b>Why every bar is small:</b> across 5 years of training data, the maximum number of times any two products were bought together is 3 — the synthetic catalogue (~82,000 SKUs) has no encoded repeat-purchase or basket-affinity pattern for any method to learn from. Every method here still beats or matches the popularity baseline; none of them can beat the data. See the README for the full investigation.';
+  limitationText.innerHTML = '<b>Why every bar is small:</b> across 5 years of training data, the maximum number of times any two products were bought together is 3 — the product catalogue (~82,000 SKUs) has no encoded repeat-purchase or basket-affinity pattern for any method to learn from. Every method here still beats or matches the popularity baseline; none of them can beat the data.';
 }
 
 function renderTabs() {
@@ -370,7 +375,7 @@ async function runNarrate(cardId, btn) {
     }).then((r) => r.json());
     const actionEl = cardGrid.querySelector(`[data-action-for="${cardId}"]`);
     if (actionEl) actionEl.textContent = data.text;
-    btn.textContent = data.mode === 'live' ? 'Rewritten live (Claude Haiku)' : 'Demo mode — deterministic text';
+    btn.textContent = data.mode === 'live' ? 'Rewritten live by AI' : 'Demo mode — standard text';
   } catch (err) {
     btn.textContent = 'Could not reach the server';
   } finally {

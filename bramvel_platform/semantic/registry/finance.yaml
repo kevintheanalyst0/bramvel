@@ -20,7 +20,7 @@
   status: available
   type: alias
   alias_of: gross_margin_pct
-  notes: "One definition only — see sales.yaml:gross_margin_pct."
+  notes: "One definition only, shared with the Sales domain's Gross Margin % metric."
 
 - name: operating_expenses
   display_name: Operating Expenses
@@ -36,10 +36,10 @@
       expression: "SUM(credit_amount_eur) FILTER (WHERE account_type = 'OPEX')"
       sign: "-"
   notes: >
-    Catalog formula is SUM(amount_eur) WHERE account_type = 'OPEX', but
-    fact_gl_entry stores debit and credit as separate additive columns
-    (standard double-entry, no single signed amount column) — net amount
-    is debit - credit, the conventional balance for an expense account.
+    Sum of operating expense amounts from the general ledger. Ledger entries
+    are recorded as separate debit and credit amounts (standard double-entry
+    bookkeeping); the net amount used here is debit minus credit, the
+    conventional balance for an expense account.
 
 - name: ebitda
   display_name: EBITDA
@@ -48,7 +48,7 @@
   status: available
   type: computed
   computed: ebitda
-  notes: "Gross Profit - Operating Expenses. Excludes depreciation and amortisation (fact_gl_entry has a separate DEPRECIATION account_type, excluded here)."
+  notes: "Gross Profit - Operating Expenses. Excludes depreciation and amortisation, which are tracked as a separate ledger category and excluded here."
 
 - name: ebitda_margin_pct
   display_name: EBITDA Margin %
@@ -65,10 +65,9 @@
   grain: period, department
   status: blocked
   blocked_reason: >
-    No budget figures exist anywhere in the warehouse or in
-    docs/business/parameters.md — there is no fact_budget table in
-    docs/catalogs/conformed-dimensions.md and no budget source system in
-    EATP-000. "Actual" alone (from fact_gl_entry) cannot produce a variance.
+    No budget figures are tracked anywhere in the platform yet -- there's
+    no budget source system today. Actuals alone cannot produce a variance
+    without a budget to compare against.
 
 - name: budget_variance_pct
   display_name: Budget Variance %
@@ -86,10 +85,9 @@
   computed: days_payable_outstanding
   notes: >
     Accounts Payable / NULLIF(Cost of Goods Sold, 0) * 365. "Accounts
-    Payable" is taken as the sum of open (unpaid) invoice_amount_eur from
-    fact_ap_invoice as of the period end — the balance-sheet AP figure the
-    warehouse does not otherwise expose. payment_status = 'OPEN' identifies
-    unpaid invoices.
+    Payable" is taken as the sum of open (unpaid) supplier invoice amounts
+    as of the period end -- this balance-sheet figure isn't tracked
+    elsewhere. Unpaid invoices are identified by an open payment status.
 
 - name: cash_conversion_cycle
   display_name: Cash Conversion Cycle
@@ -98,7 +96,6 @@
   status: blocked
   blocked_reason: >
     Days of Inventory + Days Sales Outstanding - Days Payable Outstanding.
-    Days Sales Outstanding needs Accounts Receivable, and no AR/receivables
-    fact table exists in docs/catalogs/conformed-dimensions.md (only
-    fact_ap_invoice, for payables). The composite cannot be computed without
-    inventing the missing component.
+    Days Sales Outstanding needs Accounts Receivable, which isn't tracked
+    in the platform today (only payables are). The composite cannot be
+    computed without inventing the missing component.

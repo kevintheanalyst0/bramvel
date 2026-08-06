@@ -59,7 +59,6 @@
   .project-card.no-app { cursor: default; opacity: 0.72; }
   .project-card.no-app:hover { transform: none; box-shadow: var(--shadow-card); }
   .project-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-  .project-id { font-size: 10px; color: var(--text-muted); font-family: 'SFMono-Regular', Consolas, monospace; }
   .project-name { font-size: 14px; font-weight: 600; margin: 2px 0 0; }
   .project-objective { font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin: 0; }
   .project-footer { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; }
@@ -122,12 +121,6 @@ function escapeHtml(s) {
   return div.innerHTML;
 }
 
-function statusPillClass(status) {
-  if (status === 'Done') return '';
-  if (status === 'In progress' || status === 'In validation') return 'style="background:var(--status-progress-bg);color:var(--status-progress-text);"';
-  return 'style="background:var(--status-planned-bg);color:var(--status-planned-text);"';
-}
-
 function formatEur(v) {
   if (v >= 1e9) return `EUR ${(v / 1e9).toFixed(2)}B`;
   if (v >= 1e6) return `EUR ${(v / 1e6).toFixed(1)}M`;
@@ -146,16 +139,14 @@ function projectCard(p, { wide } = { wide: false }) {
     <div class="project-card ${clickable ? '' : 'no-app'}" data-port="${p.port ?? ''}" data-clickable="${clickable}">
       <div class="project-card-top">
         <div>
-          <div class="project-id">${escapeHtml(p.id)}</div>
           <div class="project-name">${escapeHtml(p.name)}</div>
         </div>
-        <span class="pill" ${statusPillClass(p.status)}>${escapeHtml(p.status === 'Done' ? 'Production ready' : p.status)}</span>
       </div>
       ${wide ? `<p class="project-objective">${escapeHtml(p.objective)}</p>` : ''}
       <div class="project-footer">
         ${clickable
-          ? `<span class="open-link">Abrir →</span>`
-          : `<span class="no-app-note">Sin interfaz — capa de datos</span>`}
+          ? `<span class="open-link">Open →</span>`
+          : `<span class="no-app-note">No interface — data layer</span>`}
       </div>
     </div>
   `;
@@ -224,7 +215,7 @@ function renderMaster() {
                 <div class="section-count">${projects.length} projects · ${done} done</div>
               </div>
             </div>
-            <button class="group-link" data-slug="${g.slug}">Ver dashboard del grupo →</button>
+            <button class="group-link" data-slug="${g.slug}">View group dashboard →</button>
           </div>
           <div class="card-grid">${projects.map((p) => projectCard(p)).join('')}</div>
         </div>

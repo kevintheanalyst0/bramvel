@@ -6,7 +6,7 @@ and a demo-mode scenario is indistinguishable in shape from a live response.
 
 from __future__ import annotations
 
-from .formatting import format_headline_change, format_value
+from .formatting import format_group_label, format_headline_change, format_value
 from .generator import Briefing
 
 
@@ -57,7 +57,7 @@ def serialize_briefing(
                 "total_delta": briefing.decomposition.total_delta,
                 "contributions": [
                     {
-                        "group": c.group,
+                        "group": format_group_label(c.group),
                         "current": c.current,
                         "prior": c.prior,
                         "delta": c.delta,

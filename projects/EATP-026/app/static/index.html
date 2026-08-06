@@ -125,13 +125,13 @@
           </svg>
         </div>
         <div>
-          <h1>AI-Assisted Decision Support <span class="pill">Production ready</span> <span class="pill" id="mode-pill">…</span></h1>
-          <p class="desc">Pose a business decision -- a price change, a promotion, a service-level target, an assortment cut -- and see its simulated consequences across sales, inventory and margin, chained through EATP-016/017/019/020's own models. EATP-026.</p>
+          <h1>AI-Assisted Decision Support <span class="pill" id="mode-pill">…</span></h1>
+          <p class="desc">Pose a business decision -- a price change, a promotion, a service-level target, an assortment cut -- and see its simulated consequences across sales, inventory and margin, chained through the platform's own forecasting and optimization models.</p>
           <p class="meta" id="meta-row">Loading…</p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <button class="summary-btn" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/artificial-intelligence">↑ Portal</a>
       </div>
     </div>
@@ -245,7 +245,7 @@ async function loadMeta() {
   state.meta = await fetch('/api/meta').then((r) => r.json());
   modePill.textContent = state.meta.mode === 'live' ? 'Live' : 'Demo mode';
   modePill.className = 'pill ' + (state.meta.mode === 'live' ? 'mode-live' : 'mode-demo');
-  const warehouseNote = state.meta.warehouse_available ? '' : ' -- warehouse not built; scenario library only.';
+  const warehouseNote = state.meta.warehouse_available ? '' : ' -- live data not available; showing example scenarios only.';
   metaRow.textContent = `Data as of ${state.meta.as_of_date}${warehouseNote}`;
   renderTabs();
   renderCategoryAndLever();

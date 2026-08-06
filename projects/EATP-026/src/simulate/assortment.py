@@ -90,8 +90,8 @@ def run(con, category: str, n_skus_removed: float) -> ScenarioResult:
             value=RangeValue(-revenue_at_risk, -revenue_at_risk / 2, 0.0, "eur"),
             baseline=0.0,
             note="0% = fully recaptured by remaining category SKUs; -100% = fully lost. 'Expected' is the "
-            "midpoint of that range, not a model estimate -- no substitution-recapture rate exists in "
-            "docs/business/parameters.md to justify a specific point (hard rule 5).",
+            "midpoint of that range, not a model estimate -- no substitution-recapture rate has been "
+            "established to justify a specific point.",
         ),
         KPIImpact(
             name=f"Gross profit at risk ({n_skus_removed} lowest-revenue SKUs, {year})",
@@ -103,14 +103,14 @@ def run(con, category: str, n_skus_removed: float) -> ScenarioResult:
     ]
 
     limitations = [
-        "No cross-SKU substitution-recapture rate exists in this warehouse's parameters -- revenue and "
+        "No cross-SKU substitution-recapture rate has been established -- revenue and "
         "margin at risk are presented as the honest [0% recaptured, 100% recaptured] bounds, not a single "
         "estimate.",
     ]
 
     inventory_categories = data.list_inventory_categories(con)
     trace = [
-        "core.fact_sales_line / core.dim_product (bottom-N-by-revenue ranking)",
+        "Sales and product data (bottom-N-by-revenue ranking)",
     ]
     if category in inventory_categories:
         policy = data.fetch_replenishment_policy(con, category)
@@ -149,12 +149,12 @@ def run(con, category: str, n_skus_removed: float) -> ScenarioResult:
             )
         )
         trace.append(
-            "mart_inventory.replenishment_policy (EATP-019, King's formula, transfer-ratio recompute)"
+            "Inventory replenishment policy (King's formula, transfer-ratio recompute)"
         )
     else:
         limitations.append(
-            f"{category} has no inventory chain: excluded from mart_inventory.replenishment_policy "
-            "(cross-docked, no warehouse-held position)."
+            f"{category} has no inventory chain: it is cross-docked, with no warehouse-held "
+            "position, so it is excluded from the inventory analysis."
         )
 
     sensitivity = [
@@ -182,9 +182,9 @@ def run(con, category: str, n_skus_removed: float) -> ScenarioResult:
     ).fetchone()[0]
     if cannibalization:
         limitations.append(
-            f"mart_pricing.cannibalization_pairs shows {cannibalization} statistically significant "
-            f"substitute-pair effect(s) in {category} -- directional context only, not precise enough to "
-            "narrow the recapture range above."
+            f"Found {cannibalization} statistically significant substitute-pair effect(s) in "
+            f"{category} -- directional context only, not precise enough to narrow the recapture "
+            "range above."
         )
 
     confidence_level, confidence_reason = (
@@ -196,8 +196,8 @@ def run(con, category: str, n_skus_removed: float) -> ScenarioResult:
     recommendation = (
         f"Removing the {n_skus_removed} lowest-revenue SKUs in {category} puts EUR {revenue_at_risk:,.0f} of "
         f"{year} revenue (EUR {margin_at_risk:,.0f} gross profit, {units_at_risk:,.0f} units) at risk, "
-        f"bounded by how much of that demand the remaining assortment recaptures -- unresolved at this "
-        f"warehouse. Treat as a candidate list for manual review, not an automatic delisting."
+        f"bounded by how much of that demand the remaining assortment recaptures -- unresolved with the "
+        f"data available. Treat as a candidate list for manual review, not an automatic delisting."
     )
 
     return ScenarioResult(

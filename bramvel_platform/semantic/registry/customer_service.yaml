@@ -41,10 +41,10 @@
     - fact: fact_service_case
       expression: "AVG(date_diff('day', opened_date.calendar_date, closed_date.calendar_date)) FILTER (WHERE status = 'CLOSED') * 24"
   notes: >
-    AVG(closed_at - opened_at) in hours, closed cases only. fact_service_case
-    stores day-grain date keys, not timestamps, so this is a day-grain
-    approximation (days x 24) rather than a true intra-day hour figure — the
-    warehouse records no case timestamps.
+    Average of (closed date - opened date) in hours, closed cases only. Case
+    dates are tracked at day-level, not exact time-of-day, so this is a
+    day-based approximation (days x 24) rather than a true intra-day hour
+    figure -- no case timestamps are recorded.
 
 - name: cases_per_1000_transactions
   display_name: Cases per 1,000 Transactions
@@ -58,4 +58,4 @@
   denominator:
     - fact: fact_sales_line
       expression: "COUNT(DISTINCT sales_transaction_key)"
-  notes: "Cross-fact ratio: fact_service_case joined to fact_sales_line only through shared dimensions, not a direct key."
+  notes: "Cross-domain ratio: service cases and sales transactions are matched only through shared dimensions (like date and store), not a direct record link, so treat this as directional rather than exact."

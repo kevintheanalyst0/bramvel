@@ -144,7 +144,7 @@ def library_entry(scenario_id: str) -> dict:
 @app.post("/api/scenario")
 def run_scenario(body: ScenarioBody) -> dict:
     if _state["con"] is None:
-        raise HTTPException(status_code=503, detail="Warehouse not available")
+        raise HTTPException(status_code=503, detail="Live data not available")
     try:
         return _scenario_payload(body.scenario_type, body.category, body.lever_value, body.language)
     except chain.ScenarioError as e:
@@ -154,7 +154,7 @@ def run_scenario(body: ScenarioBody) -> dict:
 @app.post("/api/scenario/nl")
 def run_scenario_nl(body: NLBody) -> dict:
     if _state["con"] is None:
-        raise HTTPException(status_code=503, detail="Warehouse not available")
+        raise HTTPException(status_code=503, detail="Live data not available")
 
     cat = _state["catalog"]
     parsed = None

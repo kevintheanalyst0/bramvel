@@ -81,9 +81,9 @@ def run(con, category: str, price_change_pct: float) -> ScenarioResult:
     price_categories = data.list_price_change_categories(con)
     if category not in price_categories:
         raise ValueError(
-            f"{category!r} has no statistically usable price elasticity at this warehouse "
-            f"(mart_pricing.margin_simulation only simulates categories with a negative "
-            f"point-estimate beta_price). Usable categories: {price_categories}."
+            f"{category!r} has no statistically usable price elasticity "
+            f"(only categories with a negative estimated price effect are simulated). "
+            f"Usable categories: {price_categories}."
         )
 
     elasticity = (
@@ -120,8 +120,7 @@ def run(con, category: str, price_change_pct: float) -> ScenarioResult:
             dimension="financial",
             value=RangeValue(margin_low, margin_change["expected"], margin_high, "eur"),
             baseline=0.0,
-            note=f"At dev scale (docs/business/parameters.md's scaling rule); category baseline margin is "
-            f"EUR {margin0:,.0f}/year.",
+            note=f"Category baseline margin is EUR {margin0:,.0f}/year.",
         )
     ]
 
@@ -149,8 +148,7 @@ def run(con, category: str, price_change_pct: float) -> ScenarioResult:
     ]
 
     limitations = [
-        "Only categories with a statistically negative point-estimate elasticity are simulated "
-        "(mart_pricing.margin_simulation's own scope)."
+        "Only categories with a statistically negative point-estimate elasticity are simulated."
     ]
 
     inventory_categories = data.list_inventory_categories(con)
@@ -259,13 +257,13 @@ def run(con, category: str, price_change_pct: float) -> ScenarioResult:
                 assumption="Demand volatility (+/-50% of measured weekly std)",
                 low_output_eur=min(stressed),
                 high_output_eur=max(stressed),
-                note="Stress-tests EATP-017's own calibrated demand std, holding the mean fixed.",
+                note="Stress-tests the calibrated demand variability, holding the mean fixed.",
             )
         )
     else:
         limitations.append(
-            f"{category} has no inventory chain: excluded from mart_inventory.replenishment_policy "
-            "(cross-docked, no warehouse-held position)."
+            f"{category} has no inventory chain: it is cross-docked, with no warehouse-held "
+            "position, so it is excluded from the inventory analysis."
         )
 
     confidence_level, confidence_reason = formulas.confidence_from_significance(
@@ -298,12 +296,12 @@ def run(con, category: str, price_change_pct: float) -> ScenarioResult:
         trace=[
             t
             for t in [
-                "mart_pricing.elasticity_by_category (EATP-020, log-log OLS, HC1 robust CI)",
-                "mart_pricing.margin_simulation baseline (EATP-020, constant-elasticity demand response)",
-                "mart_inventory.replenishment_policy (EATP-019, King's formula safety stock)"
+                "Price elasticity model, fitted per category with a statistical confidence interval",
+                "Margin simulation baseline, assuming a constant-elasticity demand response",
+                "Inventory safety-stock formula (King's method)"
                 if category in inventory_categories
                 else "",
-                "EATP-019 periodic-review (R,S) simulation, Monte Carlo"
+                "Periodic-review inventory simulation, Monte Carlo"
                 if category in inventory_categories
                 else "",
             ]

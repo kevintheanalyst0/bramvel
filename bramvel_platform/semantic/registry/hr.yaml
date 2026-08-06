@@ -20,11 +20,11 @@
   grain: period
   status: blocked
   blocked_reason: >
-    Formula is SUM(fte_ratio) at snapshot, but fact_employee_snapshot has no
-    fte_ratio column — only employment_type (full_time / part_time /
-    seasonal) and a headcount column that is always 1. Converting
-    employment_type to an FTE ratio (e.g. part_time = 0.5) would mean
-    inventing a business figure not present in docs/business/parameters.md.
+    Formula requires a full-time-equivalent ratio per employee, which isn't
+    tracked -- only employment type (full-time / part-time / seasonal) and a
+    flat headcount of 1 per employee are available. Converting employment
+    type into an FTE ratio (e.g. part-time = 0.5) would mean inventing a
+    business figure that hasn't been defined.
 
 - name: turnover_rate_pct
   display_name: Turnover Rate %
@@ -45,9 +45,9 @@
   grain: period
   status: blocked
   blocked_reason: >
-    Requires distinguishing voluntary from involuntary leavers.
-    fact_employee_snapshot / dim_employee carry no separation-reason field —
-    the source simulates attrition without a reason code.
+    Requires distinguishing voluntary from involuntary leavers. Employee
+    records carry no separation-reason field -- attrition isn't tracked
+    with a reason code.
 
 - name: average_tenure
   display_name: Average Tenure
@@ -69,12 +69,13 @@
       expression: "AVG(date_diff('day', employee.valid_from, snapshot_date.calendar_date)) / 365.25"
       snapshot: latest
   notes: >
-    AVG(DATEDIFF('year', hire_date, snapshot_date)). dim_employee has no
-    explicit hire_date; valid_from is used as a proxy (every employee has
-    exactly one Type 2 version, per EATP-001's limitation note). This
+    Average of (years between hire date and snapshot date). Employee records
+    have no explicit hire date field; the record's effective-from date is
+    used as a proxy (each employee has exactly one version on file). This
     understates tenure for the ~31,400 employees already employed at the
-    2021-01-01 history start, whose valid_from is clamped to that date rather
-    than their real hire date — a known limitation, not invented data.
+    2021-01-01 history start, whose effective-from date is clamped to that
+    date rather than their real hire date -- a known limitation, not
+    invented data.
 
 - name: absenteeism_rate_pct
   display_name: Absenteeism Rate %
@@ -82,8 +83,8 @@
   grain: period
   status: blocked
   blocked_reason: >
-    Absence days / scheduled working days. No absence or leave source exists
-    anywhere in the warehouse (no fact_absence, no HRIS leave table).
+    Absence days / scheduled working days. No absence or leave data is
+    tracked in the platform today.
 
 - name: labour_cost_ratio_pct
   display_name: Labour Cost Ratio %

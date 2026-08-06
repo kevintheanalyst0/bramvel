@@ -24,8 +24,8 @@
         "prior_value": 241486.0299999996,
         "delta": 6873.240000000893,
         "delta_pct": 0.028462267568856486,
-        "current_display": "\u20ac248,359",
-        "prior_display": "\u20ac241,486",
+        "current_display": "€248,359",
+        "prior_display": "€241,486",
         "change_display": "+2.8%",
         "is_anomaly": false,
         "modified_z": 2.7873254885135053
@@ -216,7 +216,7 @@
         "Inventory Turnover rose +4.6% to 23.4x in the week of Dec 22-Dec 28.",
         "Gross Margin % rose +0.3 pts to 26.0% in the week of Dec 22-Dec 28."
       ],
-      "decomposition_note": "By country, PT gained \u20ac3,668 -- 53% of the total +\u20ac6,873 move.",
+      "decomposition_note": "By country, PT gained €3,668 -- 53% of the total +€6,873 move.",
       "engine": "template"
     },
     "scenario_label": "CEO -- week of 2025-12-22 to 2025-12-28 (0 anomalies flagged)"
@@ -246,8 +246,8 @@
         "prior_value": 177055.09999999966,
         "delta": 16764.56000000026,
         "delta_pct": 0.09468555268953163,
-        "current_display": "\u20ac193,820",
-        "prior_display": "\u20ac177,055",
+        "current_display": "€193,820",
+        "prior_display": "€177,055",
         "change_display": "+9.5%",
         "is_anomaly": false,
         "modified_z": 1.7819092322685983
@@ -436,9 +436,9 @@
       "bullets": [
         "Inventory Turnover rose +43.7% to 28.2x in the week of Sep 29-Oct 05. That is outside its normal range for the trailing period.",
         "EBITDA Margin % rose +2.7 pts to 6.6% in September 2025.",
-        "Net Sales rose +9.5% to \u20ac193,820 in the week of Sep 29-Oct 05."
+        "Net Sales rose +9.5% to €193,820 in the week of Sep 29-Oct 05."
       ],
-      "decomposition_note": "By country, Unknown gained \u20ac6,729 -- 40% of the total +\u20ac16,765 move.",
+      "decomposition_note": "By country, Unknown gained €6,729 -- 40% of the total +€16,765 move.",
       "engine": "template"
     },
     "scenario_label": "CEO -- week of 2025-09-29 to 2025-10-05 (2 anomalies flagged)"
@@ -468,8 +468,8 @@
         "prior_value": 241486.0299999996,
         "delta": 6873.240000000893,
         "delta_pct": 0.028462267568856486,
-        "current_display": "\u20ac248,359",
-        "prior_display": "\u20ac241,486",
+        "current_display": "€248,359",
+        "prior_display": "€241,486",
         "change_display": "+2.8%",
         "is_anomaly": false,
         "modified_z": 2.7873254885134777
@@ -487,8 +487,8 @@
         "prior_value": 67686.05999999034,
         "delta": 56133.919999998936,
         "delta_pct": 0.8293276340801481,
-        "current_display": "\u20ac123,820",
-        "prior_display": "\u20ac67,686",
+        "current_display": "€123,820",
+        "prior_display": "€67,686",
         "change_display": "+82.9%",
         "is_anomaly": true,
         "modified_z": 5.35540980152741
@@ -525,8 +525,8 @@
         "prior_value": 150957.70000000013,
         "delta": 31.45000000001164,
         "delta_pct": 0.00020833650751178387,
-        "current_display": "\u20ac150,989",
-        "prior_display": "\u20ac150,958",
+        "current_display": "€150,989",
+        "prior_display": "€150,958",
         "change_display": "+0.0%",
         "is_anomaly": true,
         "modified_z": 366.2753140382832
@@ -561,28 +561,28 @@
       "total_delta": 31.449999999982538,
       "contributions": [
         {
-          "group": "store_operations",
+          "group": "Store Operations",
           "current": 103912.88999999996,
           "prior": 103896.51999999996,
           "delta": 16.369999999995343,
           "share_of_total_delta": 0.5205087440382967
         },
         {
-          "group": "distribution_centre",
+          "group": "Distribution Centre",
           "current": 12828.520000000013,
           "prior": 12822.170000000013,
           "delta": 6.350000000000364,
           "share_of_total_delta": 0.20190779014320795
         },
         {
-          "group": "corporate",
+          "group": "Corporate",
           "current": 25686.650000000034,
           "prior": 25680.330000000034,
           "delta": 6.319999999999709,
           "share_of_total_delta": 0.20095389507164446
         },
         {
-          "group": "regional_warehouse",
+          "group": "Regional Warehouse",
           "current": 8561.089999999993,
           "prior": 8558.679999999993,
           "delta": 2.4099999999998545,
@@ -640,13 +640,13 @@
       }
     ],
     "narrative": {
-      "lead": "EBITDA rose +82.9% to \u20ac123,820 in December 2025. That is outside its normal range for the trailing period.",
+      "lead": "EBITDA rose +82.9% to €123,820 in December 2025. That is outside its normal range for the trailing period.",
       "bullets": [
         "EBITDA Margin % rose +3.5 pts to 11.4% in December 2025.",
-        "Operating Expenses rose +0.0% to \u20ac150,989 in December 2025. That is outside its normal range for the trailing period.",
+        "Operating Expenses rose +0.0% to €150,989 in December 2025. That is outside its normal range for the trailing period.",
         "Days Payable Outstanding fell -17.6% to 102 days in December 2025."
       ],
-      "decomposition_note": "By business unit, store_operations gained \u20ac16 -- 52% of the total +\u20ac31 move.",
+      "decomposition_note": "By business unit, Store Operations gained €16 -- 52% of the total +€31 move.",
       "engine": "template"
     },
     "scenario_label": "CFO -- week of 2025-12-22 to 2025-12-28 (2 anomalies flagged)"
@@ -676,8 +676,8 @@
         "prior_value": 250069.97999999975,
         "delta": 3811.9999999998836,
         "delta_pct": 0.015243732974265393,
-        "current_display": "\u20ac253,882",
-        "prior_display": "\u20ac250,070",
+        "current_display": "€253,882",
+        "prior_display": "€250,070",
         "change_display": "+1.5%",
         "is_anomaly": true,
         "modified_z": 4.971318616773306
@@ -695,8 +695,8 @@
         "prior_value": 54637.42999999432,
         "delta": 13048.629999996017,
         "delta_pct": 0.2388221773973881,
-        "current_display": "\u20ac67,686",
-        "prior_display": "\u20ac54,637",
+        "current_display": "€67,686",
+        "prior_display": "€54,637",
         "change_display": "+23.9%",
         "is_anomaly": false,
         "modified_z": 1.875244470344659
@@ -733,8 +733,8 @@
         "prior_value": 143600.62000000014,
         "delta": 7357.079999999987,
         "delta_pct": 0.051232926431654544,
-        "current_display": "\u20ac150,958",
-        "prior_display": "\u20ac143,601",
+        "current_display": "€150,958",
+        "prior_display": "€143,601",
         "change_display": "+5.1%",
         "is_anomaly": true,
         "modified_z": 364.7161060265251
@@ -769,28 +769,28 @@
       "total_delta": 7357.079999999958,
       "contributions": [
         {
-          "group": "store_operations",
+          "group": "Store Operations",
           "current": 103896.51999999996,
           "prior": 96533.46000000002,
           "delta": 7363.0599999999395,
           "share_of_total_delta": 1.0008128224784807
         },
         {
-          "group": "distribution_centre",
+          "group": "Distribution Centre",
           "current": 12822.170000000013,
           "prior": 12828.740000000013,
           "delta": -6.569999999999709,
           "share_of_total_delta": -0.0008930173384005266
         },
         {
-          "group": "corporate",
+          "group": "Corporate",
           "current": 25680.330000000034,
           "prior": 25676.390000000036,
           "delta": 3.9399999999986903,
           "share_of_total_delta": 0.0005355385560573913
         },
         {
-          "group": "regional_warehouse",
+          "group": "Regional Warehouse",
           "current": 8558.679999999993,
           "prior": 8562.029999999993,
           "delta": -3.350000000000364,
@@ -848,13 +848,13 @@
       }
     ],
     "narrative": {
-      "lead": "Operating Expenses rose +5.1% to \u20ac150,958 in November 2025. That is outside its normal range for the trailing period.",
+      "lead": "Operating Expenses rose +5.1% to €150,958 in November 2025. That is outside its normal range for the trailing period.",
       "bullets": [
-        "EBITDA rose +23.9% to \u20ac67,686 in November 2025.",
-        "Revenue rose +1.5% to \u20ac253,882 in the week of Dec 08-Dec 14. That is outside its normal range for the trailing period.",
+        "EBITDA rose +23.9% to €67,686 in November 2025.",
+        "Revenue rose +1.5% to €253,882 in the week of Dec 08-Dec 14. That is outside its normal range for the trailing period.",
         "EBITDA Margin % rose +1.0 pts to 7.9% in November 2025."
       ],
-      "decomposition_note": "By business unit, store_operations gained \u20ac7,363 -- 100% of the total +\u20ac7,357 move.",
+      "decomposition_note": "By business unit, Store Operations gained €7,363 -- 100% of the total +€7,357 move.",
       "engine": "template"
     },
     "scenario_label": "CFO -- week of 2025-12-08 to 2025-12-14 (2 anomalies flagged)"
@@ -884,8 +884,8 @@
         "prior_value": 241486.0299999996,
         "delta": 6873.240000000893,
         "delta_pct": 0.028462267568856486,
-        "current_display": "\u20ac248,359",
-        "prior_display": "\u20ac241,486",
+        "current_display": "€248,359",
+        "prior_display": "€241,486",
         "change_display": "+2.8%",
         "is_anomaly": false,
         "modified_z": 2.7873254885134746
@@ -903,8 +903,8 @@
         "prior_value": 41.399970855477385,
         "delta": 0.09698319631885255,
         "delta_pct": 0.0023425909321871242,
-        "current_display": "\u20ac41",
-        "prior_display": "\u20ac41",
+        "current_display": "€41",
+        "prior_display": "€41",
         "change_display": "+0.2%",
         "is_anomaly": false,
         "modified_z": 0.5176834585274179
@@ -1108,10 +1108,10 @@
       "lead": "Like-for-Like Sales % rose +15.8 pts to 1.8% in the week of Dec 22-Dec 28.",
       "bullets": [
         "Units Sold rose +3.2% to 74,275 in the week of Dec 22-Dec 28.",
-        "Net Sales rose +2.8% to \u20ac248,359 in the week of Dec 22-Dec 28.",
+        "Net Sales rose +2.8% to €248,359 in the week of Dec 22-Dec 28.",
         "Discount Rate % fell -0.1 pts to 5.3% in the week of Dec 22-Dec 28."
       ],
-      "decomposition_note": "By category, Pet gained \u20ac3,277 -- 48% of the total +\u20ac6,873 move.",
+      "decomposition_note": "By category, Pet gained €3,277 -- 48% of the total +€6,873 move.",
       "engine": "template"
     },
     "scenario_label": "CCO -- week of 2025-12-22 to 2025-12-28 (0 anomalies flagged)"
@@ -1141,8 +1141,8 @@
         "prior_value": 193015.97999999893,
         "delta": 7279.790000001027,
         "delta_pct": 0.03771599636465886,
-        "current_display": "\u20ac200,296",
-        "prior_display": "\u20ac193,016",
+        "current_display": "€200,296",
+        "prior_display": "€193,016",
         "change_display": "+3.8%",
         "is_anomaly": true,
         "modified_z": 4.006058959089513
@@ -1160,8 +1160,8 @@
         "prior_value": 40.72067088607572,
         "delta": 1.287670137414203,
         "delta_pct": 0.03162202658734969,
-        "current_display": "\u20ac42",
-        "prior_display": "\u20ac41",
+        "current_display": "€42",
+        "prior_display": "€41",
         "change_display": "+3.2%",
         "is_anomaly": true,
         "modified_z": 5.14914428134905
@@ -1364,11 +1364,11 @@
     "narrative": {
       "lead": "Like-for-Like Sales % fell -7.0 pts to 28.6% in the week of Nov 17-Nov 23.",
       "bullets": [
-        "Net Sales rose +3.8% to \u20ac200,296 in the week of Nov 17-Nov 23. That is outside its normal range for the trailing period.",
+        "Net Sales rose +3.8% to €200,296 in the week of Nov 17-Nov 23. That is outside its normal range for the trailing period.",
         "Units Sold rose +3.5% to 59,542 in the week of Nov 17-Nov 23. That is outside its normal range for the trailing period.",
-        "Average Ticket rose +3.2% to \u20ac42 in the week of Nov 17-Nov 23. That is outside its normal range for the trailing period."
+        "Average Ticket rose +3.2% to €42 in the week of Nov 17-Nov 23. That is outside its normal range for the trailing period."
       ],
-      "decomposition_note": "By category, Pet gained \u20ac2,136 -- 29% of the total +\u20ac7,280 move.",
+      "decomposition_note": "By category, Pet gained €2,136 -- 29% of the total +€7,280 move.",
       "engine": "template"
     },
     "scenario_label": "CCO -- week of 2025-11-17 to 2025-11-23 (3 anomalies flagged)"
@@ -1436,8 +1436,8 @@
         "prior_value": 150957.70000000013,
         "delta": 31.45000000001164,
         "delta_pct": 0.00020833650751178387,
-        "current_display": "\u20ac150,989",
-        "prior_display": "\u20ac150,958",
+        "current_display": "€150,989",
+        "prior_display": "€150,958",
         "change_display": "+0.0%",
         "is_anomaly": true,
         "modified_z": 366.2753140382832
@@ -1491,14 +1491,14 @@
       "total_delta": 2298,
       "contributions": [
         {
-          "group": "hyper",
+          "group": "Hyper",
           "current": 15281,
           "prior": 14021,
           "delta": 1260,
           "share_of_total_delta": 0.5483028720626631
         },
         {
-          "group": "market",
+          "group": "Market",
           "current": 31958,
           "prior": 31413,
           "delta": 545,
@@ -1512,7 +1512,7 @@
           "share_of_total_delta": 0.22236727589208008
         },
         {
-          "group": "express",
+          "group": "Express",
           "current": 15396,
           "prior": 15414,
           "delta": -18,
@@ -1565,11 +1565,11 @@
     "narrative": {
       "lead": "EBITDA Margin % rose +3.5 pts to 11.4% in December 2025.",
       "bullets": [
-        "Operating Expenses rose +0.0% to \u20ac150,989 in December 2025. That is outside its normal range for the trailing period.",
+        "Operating Expenses rose +0.0% to €150,989 in December 2025. That is outside its normal range for the trailing period.",
         "Sell-Through % rose +0.9 pts to 29.3% in the week of Dec 22-Dec 28.",
         "Gross Margin % rose +0.3 pts to 26.0% in the week of Dec 22-Dec 28."
       ],
-      "decomposition_note": "By store format, hyper gained 1,260 -- 55% of the total +2,298 move.",
+      "decomposition_note": "By store format, Hyper gained 1,260 -- 55% of the total +2,298 move.",
       "engine": "template"
     },
     "scenario_label": "COO -- week of 2025-12-22 to 2025-12-28 (1 anomalies flagged)"
@@ -1637,8 +1637,8 @@
         "prior_value": 143600.62000000014,
         "delta": 7357.079999999987,
         "delta_pct": 0.051232926431654544,
-        "current_display": "\u20ac150,958",
-        "prior_display": "\u20ac143,601",
+        "current_display": "€150,958",
+        "prior_display": "€143,601",
         "change_display": "+5.1%",
         "is_anomaly": true,
         "modified_z": 364.7161060265251
@@ -1692,7 +1692,7 @@
       "total_delta": 763,
       "contributions": [
         {
-          "group": "market",
+          "group": "Market",
           "current": 33341,
           "prior": 32059,
           "delta": 1282,
@@ -1706,14 +1706,14 @@
           "share_of_total_delta": 1.2280471821756225
         },
         {
-          "group": "hyper",
+          "group": "Hyper",
           "current": 14401,
           "prior": 15210,
           "delta": -809,
           "share_of_total_delta": -1.0602883355176933
         },
         {
-          "group": "express",
+          "group": "Express",
           "current": 14954,
           "prior": 15601,
           "delta": -647,
@@ -1764,13 +1764,13 @@
       }
     ],
     "narrative": {
-      "lead": "Operating Expenses rose +5.1% to \u20ac150,958 in November 2025. That is outside its normal range for the trailing period.",
+      "lead": "Operating Expenses rose +5.1% to €150,958 in November 2025. That is outside its normal range for the trailing period.",
       "bullets": [
         "Sell-Through % fell -0.2 pts to 29.5% in the week of Dec 08-Dec 14. That is outside its normal range for the trailing period.",
         "Units Sold rose +1.0% to 74,763 in the week of Dec 08-Dec 14. That is outside its normal range for the trailing period.",
         "EBITDA Margin % rose +1.0 pts to 7.9% in November 2025."
       ],
-      "decomposition_note": "By store format, market gained 1,282 -- 168% of the total +763 move.",
+      "decomposition_note": "By store format, Market gained 1,282 -- 168% of the total +763 move.",
       "engine": "template"
     },
     "scenario_label": "COO -- week of 2025-12-08 to 2025-12-14 (3 anomalies flagged)"
@@ -1876,8 +1876,8 @@
         "prior_value": 418216.450000001,
         "delta": -9077.399999999849,
         "delta_pct": -0.021705028580295747,
-        "current_display": "\u20ac409,139",
-        "prior_display": "\u20ac418,216",
+        "current_display": "€409,139",
+        "prior_display": "€418,216",
         "change_display": "-2.2%",
         "is_anomaly": false,
         "modified_z": 1.1599316868955962
@@ -2027,7 +2027,7 @@
         "Stockout Rate % rose +0.4 pts to 29.3% in the week of Dec 22-Dec 28.",
         "In-Stock Rate % fell -0.4 pts to 70.7% in the week of Dec 22-Dec 28."
       ],
-      "decomposition_note": "By category, Baby lost \u20ac4,861 -- 54% of the total -\u20ac9,077 move.",
+      "decomposition_note": "By category, Baby lost €4,861 -- 54% of the total -€9,077 move.",
       "engine": "template"
     },
     "scenario_label": "CSCO -- week of 2025-12-22 to 2025-12-28 (0 anomalies flagged)"
@@ -2133,8 +2133,8 @@
         "prior_value": 325179.6399999998,
         "delta": -202503.68000000023,
         "delta_pct": -0.6227440315759017,
-        "current_display": "\u20ac122,676",
-        "prior_display": "\u20ac325,180",
+        "current_display": "€122,676",
+        "prior_display": "€325,180",
         "change_display": "-62.3%",
         "is_anomaly": true,
         "modified_z": -7.220462022664787
@@ -2281,10 +2281,10 @@
       "lead": "Inventory Turnover rose +169.3% to 57.8x in the week of Oct 27-Nov 02. That is outside its normal range for the trailing period.",
       "bullets": [
         "Days of Inventory fell -62.9% to 6 days in the week of Oct 27-Nov 02. That is outside its normal range for the trailing period.",
-        "Inventory Value fell -62.3% to \u20ac122,676 in the week of Oct 27-Nov 02. That is outside its normal range for the trailing period.",
+        "Inventory Value fell -62.3% to €122,676 in the week of Oct 27-Nov 02. That is outside its normal range for the trailing period.",
         "Stockout Rate % rose +0.9 pts to 29.2% in the week of Oct 27-Nov 02. That is outside its normal range for the trailing period."
       ],
-      "decomposition_note": "By category, Frozen lost \u20ac22,513 -- 11% of the total -\u20ac202,504 move.",
+      "decomposition_note": "By category, Frozen lost €22,513 -- 11% of the total -€202,504 move.",
       "engine": "template"
     },
     "scenario_label": "CSCO -- week of 2025-10-27 to 2025-11-02 (5 anomalies flagged)"

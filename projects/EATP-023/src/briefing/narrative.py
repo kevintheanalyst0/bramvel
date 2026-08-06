@@ -14,7 +14,7 @@ from __future__ import annotations
 from datetime import date
 
 from ..explain.decompose import DimensionContribution
-from .formatting import format_delta, format_headline_change, format_value
+from .formatting import format_delta, format_group_label, format_headline_change, format_value
 from .generator import Briefing, HeadlineResult, MoverItem
 
 
@@ -58,7 +58,7 @@ def _decomposition_sentence(briefing: Briefing) -> str | None:
         else "most of"
     )
     return (
-        f"By {briefing.decomposition_label}, {top.group} {verb} "
+        f"By {briefing.decomposition_label}, {format_group_label(top.group)} {verb} "
         f"{format_value(abs(top.delta), fmt)} -- {share} the total "
         f"{format_delta(decomposition.total_delta, fmt)} move."
     )

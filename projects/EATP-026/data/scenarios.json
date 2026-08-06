@@ -23,7 +23,7 @@
             "unit": "eur"
           },
           "baseline": 0.0,
-          "note": "At dev scale (docs/business/parameters.md's scaling rule); category baseline margin is EUR 222,354/year."
+          "note": "Category baseline margin is EUR 222,354/year."
         },
         {
           "name": "Inventory value change (safety stock)",
@@ -56,7 +56,7 @@
           "low_output_eur": -5689.59,
           "high_output_eur": 5755.94,
           "swing_eur": 11445.54,
-          "note": "Stress-tests EATP-017's own calibrated demand std, holding the mean fixed."
+          "note": "Stress-tests the calibrated demand variability, holding the mean fixed."
         },
         {
           "assumption": "Price elasticity (95% CI)",
@@ -71,14 +71,14 @@
         "reason": "The underlying estimate is not statistically significant (p=0.342) -- treat the point estimate as indicative only."
       },
       "trace": [
-        "mart_pricing.elasticity_by_category (EATP-020, log-log OLS, HC1 robust CI)",
-        "mart_pricing.margin_simulation baseline (EATP-020, constant-elasticity demand response)",
-        "mart_inventory.replenishment_policy (EATP-019, King's formula safety stock)",
-        "EATP-019 periodic-review (R,S) simulation, Monte Carlo"
+        "Price elasticity model, fitted per category with a statistical confidence interval",
+        "Margin simulation baseline, assuming a constant-elasticity demand response",
+        "Inventory safety-stock formula (King's method)",
+        "Periodic-review inventory simulation, Monte Carlo"
       ],
       "recommendation": "Not recommended: margin impact is negative across the full uncertainty range (EUR -77,149 to EUR -75,667).",
       "limitations": [
-        "Only categories with a statistically negative point-estimate elasticity are simulated (mart_pricing.margin_simulation's own scope)."
+        "Only categories with a statistically negative point-estimate elasticity are simulated."
       ],
       "chart": {
         "chart_type": "range_curve",
@@ -182,8 +182,8 @@
       "as_of_date": "2025-12-31",
       "is_simulation": true
     },
-    "explanation_en": "Simulated price change for Beverages, data as of 2025-12-31.\n\n- Margin impact vs. current price [financial]: EUR -77,149 to EUR -75,667. At dev scale (docs/business/parameters.md's scaling rule); category baseline margin is EUR 222,354/year.\n- Inventory value change (safety stock) [operational]: EUR -31 to EUR 88. Demand volatility (std) assumed to scale with the same ratio as the mean, i.e. constant coefficient of variation, when price shifts demand.\n- Service level during transition (policy not yet re-tuned) [risk]: 96.5% to 96.9%. Monte Carlo over the 15 highest-volume SKU-store series in Beverages, 20 draws each, current order-up-to level held fixed.\n\nMost sensitive to: Demand volatility (+/-50% of measured weekly std) (swings the outcome by EUR 11,446). Stress-tests EATP-017's own calibrated demand std, holding the mean fixed.\nConfidence: Low -- The underlying estimate is not statistically significant (p=0.342) -- treat the point estimate as indicative only.\n\nNot recommended: margin impact is negative across the full uncertainty range (EUR -77,149 to EUR -75,667).\n\nLimitations: Only categories with a statistically negative point-estimate elasticity are simulated (mart_pricing.margin_simulation's own scope).\n\nThis is a simulation of what the models imply, not a prediction of what will actually happen.",
-    "explanation_es": "Simulación de cambio de precio para Beverages, datos al 2025-12-31.\n\n- Margin impact vs. current price [financial]: EUR -77,149 to EUR -75,667. At dev scale (docs/business/parameters.md's scaling rule); category baseline margin is EUR 222,354/year.\n- Inventory value change (safety stock) [operational]: EUR -31 to EUR 88. Demand volatility (std) assumed to scale with the same ratio as the mean, i.e. constant coefficient of variation, when price shifts demand.\n- Service level during transition (policy not yet re-tuned) [risk]: 96.5% to 96.9%. Monte Carlo over the 15 highest-volume SKU-store series in Beverages, 20 draws each, current order-up-to level held fixed.\n\nMás sensible a: Demand volatility (+/-50% of measured weekly std) (impacta el resultado en EUR 11,446). Stress-tests EATP-017's own calibrated demand std, holding the mean fixed.\nConfianza: Low -- The underlying estimate is not statistically significant (p=0.342) -- treat the point estimate as indicative only.\n\nNot recommended: margin impact is negative across the full uncertainty range (EUR -77,149 to EUR -75,667).\n\nLimitaciones: Only categories with a statistically negative point-estimate elasticity are simulated (mart_pricing.margin_simulation's own scope).\n\nEsto es una simulación de lo que implican los modelos, no una prediccion de lo que ocurrira."
+    "explanation_en": "Simulated price change for Beverages, data as of 2025-12-31.\n\n- Margin impact vs. current price [financial]: EUR -77,149 to EUR -75,667. Category baseline margin is EUR 222,354/year.\n- Inventory value change (safety stock) [operational]: EUR -31 to EUR 88. Demand volatility (std) assumed to scale with the same ratio as the mean, i.e. constant coefficient of variation, when price shifts demand.\n- Service level during transition (policy not yet re-tuned) [risk]: 96.5% to 96.9%. Monte Carlo over the 15 highest-volume SKU-store series in Beverages, 20 draws each, current order-up-to level held fixed.\n\nMost sensitive to: Demand volatility (+/-50% of measured weekly std) (swings the outcome by EUR 11,446). Stress-tests the calibrated demand variability, holding the mean fixed.\nConfidence: Low -- The underlying estimate is not statistically significant (p=0.342) -- treat the point estimate as indicative only.\n\nNot recommended: margin impact is negative across the full uncertainty range (EUR -77,149 to EUR -75,667).\n\nLimitations: Only categories with a statistically negative point-estimate elasticity are simulated.\n\nThis is a simulation of what the models imply, not a prediction of what will actually happen.",
+    "explanation_es": "Simulación de cambio de precio para Beverages, datos al 2025-12-31.\n\n- Margin impact vs. current price [financial]: EUR -77,149 to EUR -75,667. Category baseline margin is EUR 222,354/year.\n- Inventory value change (safety stock) [operational]: EUR -31 to EUR 88. Demand volatility (std) assumed to scale with the same ratio as the mean, i.e. constant coefficient of variation, when price shifts demand.\n- Service level during transition (policy not yet re-tuned) [risk]: 96.5% to 96.9%. Monte Carlo over the 15 highest-volume SKU-store series in Beverages, 20 draws each, current order-up-to level held fixed.\n\nMás sensible a: Demand volatility (+/-50% of measured weekly std) (impacta el resultado en EUR 11,446). Stress-tests the calibrated demand variability, holding the mean fixed.\nConfianza: Low -- The underlying estimate is not statistically significant (p=0.342) -- treat the point estimate as indicative only.\n\nNot recommended: margin impact is negative across the full uncertainty range (EUR -77,149 to EUR -75,667).\n\nLimitaciones: Only categories with a statistically negative point-estimate elasticity are simulated.\n\nEsto es una simulación de lo que implican los modelos, no una prediccion de lo que ocurrira."
   },
   {
     "id": "price-increase-household",
@@ -209,7 +209,7 @@
             "unit": "eur"
           },
           "baseline": 0.0,
-          "note": "At dev scale (docs/business/parameters.md's scaling rule); category baseline margin is EUR 243,266/year."
+          "note": "Category baseline margin is EUR 243,266/year."
         },
         {
           "name": "Inventory value change (safety stock)",
@@ -242,7 +242,7 @@
           "low_output_eur": -5890.41,
           "high_output_eur": 5960.76,
           "swing_eur": 11851.17,
-          "note": "Stress-tests EATP-017's own calibrated demand std, holding the mean fixed."
+          "note": "Stress-tests the calibrated demand variability, holding the mean fixed."
         },
         {
           "assumption": "Price elasticity (95% CI)",
@@ -257,14 +257,14 @@
         "reason": "The underlying estimate is not statistically significant (p=0.493) -- treat the point estimate as indicative only."
       },
       "trace": [
-        "mart_pricing.elasticity_by_category (EATP-020, log-log OLS, HC1 robust CI)",
-        "mart_pricing.margin_simulation baseline (EATP-020, constant-elasticity demand response)",
-        "mart_inventory.replenishment_policy (EATP-019, King's formula safety stock)",
-        "EATP-019 periodic-review (R,S) simulation, Monte Carlo"
+        "Price elasticity model, fitted per category with a statistical confidence interval",
+        "Margin simulation baseline, assuming a constant-elasticity demand response",
+        "Inventory safety-stock formula (King's method)",
+        "Periodic-review inventory simulation, Monte Carlo"
       ],
       "recommendation": "Recommended: margin impact is positive across the full uncertainty range (EUR 41,962 to EUR 43,275).",
       "limitations": [
-        "Only categories with a statistically negative point-estimate elasticity are simulated (mart_pricing.margin_simulation's own scope)."
+        "Only categories with a statistically negative point-estimate elasticity are simulated."
       ],
       "chart": {
         "chart_type": "range_curve",
@@ -368,8 +368,8 @@
       "as_of_date": "2025-12-31",
       "is_simulation": true
     },
-    "explanation_en": "Simulated price change for Household, data as of 2025-12-31.\n\n- Margin impact vs. current price [financial]: EUR 41,962 to EUR 43,275. At dev scale (docs/business/parameters.md's scaling rule); category baseline margin is EUR 243,266/year.\n- Inventory value change (safety stock) [operational]: EUR -37 to EUR 18. Demand volatility (std) assumed to scale with the same ratio as the mean, i.e. constant coefficient of variation, when price shifts demand.\n- Service level during transition (policy not yet re-tuned) [risk]: 96.4% to 96.6%. Monte Carlo over the 15 highest-volume SKU-store series in Household, 20 draws each, current order-up-to level held fixed.\n\nMost sensitive to: Demand volatility (+/-50% of measured weekly std) (swings the outcome by EUR 11,851). Stress-tests EATP-017's own calibrated demand std, holding the mean fixed.\nConfidence: Low -- The underlying estimate is not statistically significant (p=0.493) -- treat the point estimate as indicative only.\n\nRecommended: margin impact is positive across the full uncertainty range (EUR 41,962 to EUR 43,275).\n\nLimitations: Only categories with a statistically negative point-estimate elasticity are simulated (mart_pricing.margin_simulation's own scope).\n\nThis is a simulation of what the models imply, not a prediction of what will actually happen.",
-    "explanation_es": "Simulación de cambio de precio para Household, datos al 2025-12-31.\n\n- Margin impact vs. current price [financial]: EUR 41,962 to EUR 43,275. At dev scale (docs/business/parameters.md's scaling rule); category baseline margin is EUR 243,266/year.\n- Inventory value change (safety stock) [operational]: EUR -37 to EUR 18. Demand volatility (std) assumed to scale with the same ratio as the mean, i.e. constant coefficient of variation, when price shifts demand.\n- Service level during transition (policy not yet re-tuned) [risk]: 96.4% to 96.6%. Monte Carlo over the 15 highest-volume SKU-store series in Household, 20 draws each, current order-up-to level held fixed.\n\nMás sensible a: Demand volatility (+/-50% of measured weekly std) (impacta el resultado en EUR 11,851). Stress-tests EATP-017's own calibrated demand std, holding the mean fixed.\nConfianza: Low -- The underlying estimate is not statistically significant (p=0.493) -- treat the point estimate as indicative only.\n\nRecommended: margin impact is positive across the full uncertainty range (EUR 41,962 to EUR 43,275).\n\nLimitaciones: Only categories with a statistically negative point-estimate elasticity are simulated (mart_pricing.margin_simulation's own scope).\n\nEsto es una simulación de lo que implican los modelos, no una prediccion de lo que ocurrira."
+    "explanation_en": "Simulated price change for Household, data as of 2025-12-31.\n\n- Margin impact vs. current price [financial]: EUR 41,962 to EUR 43,275. Category baseline margin is EUR 243,266/year.\n- Inventory value change (safety stock) [operational]: EUR -37 to EUR 18. Demand volatility (std) assumed to scale with the same ratio as the mean, i.e. constant coefficient of variation, when price shifts demand.\n- Service level during transition (policy not yet re-tuned) [risk]: 96.4% to 96.6%. Monte Carlo over the 15 highest-volume SKU-store series in Household, 20 draws each, current order-up-to level held fixed.\n\nMost sensitive to: Demand volatility (+/-50% of measured weekly std) (swings the outcome by EUR 11,851). Stress-tests the calibrated demand variability, holding the mean fixed.\nConfidence: Low -- The underlying estimate is not statistically significant (p=0.493) -- treat the point estimate as indicative only.\n\nRecommended: margin impact is positive across the full uncertainty range (EUR 41,962 to EUR 43,275).\n\nLimitations: Only categories with a statistically negative point-estimate elasticity are simulated.\n\nThis is a simulation of what the models imply, not a prediction of what will actually happen.",
+    "explanation_es": "Simulación de cambio de precio para Household, datos al 2025-12-31.\n\n- Margin impact vs. current price [financial]: EUR 41,962 to EUR 43,275. Category baseline margin is EUR 243,266/year.\n- Inventory value change (safety stock) [operational]: EUR -37 to EUR 18. Demand volatility (std) assumed to scale with the same ratio as the mean, i.e. constant coefficient of variation, when price shifts demand.\n- Service level during transition (policy not yet re-tuned) [risk]: 96.4% to 96.6%. Monte Carlo over the 15 highest-volume SKU-store series in Household, 20 draws each, current order-up-to level held fixed.\n\nMás sensible a: Demand volatility (+/-50% of measured weekly std) (impacta el resultado en EUR 11,851). Stress-tests the calibrated demand variability, holding the mean fixed.\nConfianza: Low -- The underlying estimate is not statistically significant (p=0.493) -- treat the point estimate as indicative only.\n\nRecommended: margin impact is positive across the full uncertainty range (EUR 41,962 to EUR 43,275).\n\nLimitaciones: Only categories with a statistically negative point-estimate elasticity are simulated.\n\nEsto es una simulación de lo que implican los modelos, no una prediccion de lo que ocurrira."
   },
   {
     "id": "promo-general-merchandise",
@@ -431,9 +431,9 @@
         "reason": "The underlying estimate is highly statistically significant (p=0.000)."
       },
       "trace": [
-        "mart_pricing.promotional_lift (EATP-020, Welch's t-test, 95% CI)",
-        "mart_pricing.promotion_scoring (EATP-020, promotional-ROI decomposition)",
-        "mart_inventory.replenishment_policy (EATP-019) + periodic-review Monte Carlo"
+        "Promotional lift model, measured with a statistical confidence interval",
+        "Promotional ROI scoring model",
+        "Inventory safety-stock policy + periodic-review Monte Carlo simulation"
       ],
       "recommendation": "Not recommended: net promotional margin is negative across the full uncertainty range (EUR -864 to EUR -820) -- General Merchandise is flagged underperforming at its historical intensity.",
       "limitations": [
@@ -507,13 +507,13 @@
         "reason": "The underlying estimate is highly statistically significant (p=0.000)."
       },
       "trace": [
-        "mart_pricing.promotional_lift (EATP-020, Welch's t-test, 95% CI)",
-        "mart_pricing.promotion_scoring (EATP-020, promotional-ROI decomposition)"
+        "Promotional lift model, measured with a statistical confidence interval",
+        "Promotional ROI scoring model"
       ],
       "recommendation": "Not recommended: net promotional margin is negative across the full uncertainty range (EUR -3,166 to EUR -3,147) -- Fresh Food is flagged underperforming at its historical intensity.",
       "limitations": [
         "Assumes the same weekly promotional-line share as the 5-year historical average, compressed into the chosen campaign length -- not an independently modeled campaign intensity.",
-        "Fresh Food has no inventory chain: excluded from mart_inventory.replenishment_policy (cross-docked, no warehouse-held position)."
+        "Fresh Food has no inventory chain: it is cross-docked, with no warehouse-held position, so it is excluded from the inventory analysis."
       ],
       "chart": {
         "chart_type": "range_bar",
@@ -532,8 +532,8 @@
       "as_of_date": "2025-12-31",
       "is_simulation": true
     },
-    "explanation_en": "Simulated promotion for Fresh Food, data as of 2025-12-31.\n\n- Promotion margin impact (2-week campaign) [financial]: EUR -3,166 to EUR -3,147. Prorated from the category's observed annual net promotional margin (EUR -82,065/year at the network's ~14% promotional-line share) to a 2-week window; assumes the same weekly promotional intensity.\n\nMost sensitive to: Campaign length (half vs. double) (swings the outcome by EUR 4,734). Same weekly intensity, 1 vs. 4 weeks.\nConfidence: High -- The underlying estimate is highly statistically significant (p=0.000).\n\nNot recommended: net promotional margin is negative across the full uncertainty range (EUR -3,166 to EUR -3,147) -- Fresh Food is flagged underperforming at its historical intensity.\n\nLimitations: Assumes the same weekly promotional-line share as the 5-year historical average, compressed into the chosen campaign length -- not an independently modeled campaign intensity. Fresh Food has no inventory chain: excluded from mart_inventory.replenishment_policy (cross-docked, no warehouse-held position).\n\nThis is a simulation of what the models imply, not a prediction of what will actually happen.",
-    "explanation_es": "Simulación de promoción para Fresh Food, datos al 2025-12-31.\n\n- Promotion margin impact (2-week campaign) [financial]: EUR -3,166 to EUR -3,147. Prorated from the category's observed annual net promotional margin (EUR -82,065/year at the network's ~14% promotional-line share) to a 2-week window; assumes the same weekly promotional intensity.\n\nMás sensible a: Campaign length (half vs. double) (impacta el resultado en EUR 4,734). Same weekly intensity, 1 vs. 4 weeks.\nConfianza: High -- The underlying estimate is highly statistically significant (p=0.000).\n\nNot recommended: net promotional margin is negative across the full uncertainty range (EUR -3,166 to EUR -3,147) -- Fresh Food is flagged underperforming at its historical intensity.\n\nLimitaciones: Assumes the same weekly promotional-line share as the 5-year historical average, compressed into the chosen campaign length -- not an independently modeled campaign intensity. Fresh Food has no inventory chain: excluded from mart_inventory.replenishment_policy (cross-docked, no warehouse-held position).\n\nEsto es una simulación de lo que implican los modelos, no una prediccion de lo que ocurrira."
+    "explanation_en": "Simulated promotion for Fresh Food, data as of 2025-12-31.\n\n- Promotion margin impact (2-week campaign) [financial]: EUR -3,166 to EUR -3,147. Prorated from the category's observed annual net promotional margin (EUR -82,065/year at the network's ~14% promotional-line share) to a 2-week window; assumes the same weekly promotional intensity.\n\nMost sensitive to: Campaign length (half vs. double) (swings the outcome by EUR 4,734). Same weekly intensity, 1 vs. 4 weeks.\nConfidence: High -- The underlying estimate is highly statistically significant (p=0.000).\n\nNot recommended: net promotional margin is negative across the full uncertainty range (EUR -3,166 to EUR -3,147) -- Fresh Food is flagged underperforming at its historical intensity.\n\nLimitations: Assumes the same weekly promotional-line share as the 5-year historical average, compressed into the chosen campaign length -- not an independently modeled campaign intensity. Fresh Food has no inventory chain: it is cross-docked, with no warehouse-held position, so it is excluded from the inventory analysis.\n\nThis is a simulation of what the models imply, not a prediction of what will actually happen.",
+    "explanation_es": "Simulación de promoción para Fresh Food, datos al 2025-12-31.\n\n- Promotion margin impact (2-week campaign) [financial]: EUR -3,166 to EUR -3,147. Prorated from the category's observed annual net promotional margin (EUR -82,065/year at the network's ~14% promotional-line share) to a 2-week window; assumes the same weekly promotional intensity.\n\nMás sensible a: Campaign length (half vs. double) (impacta el resultado en EUR 4,734). Same weekly intensity, 1 vs. 4 weeks.\nConfianza: High -- The underlying estimate is highly statistically significant (p=0.000).\n\nNot recommended: net promotional margin is negative across the full uncertainty range (EUR -3,166 to EUR -3,147) -- Fresh Food is flagged underperforming at its historical intensity.\n\nLimitaciones: Assumes the same weekly promotional-line share as the 5-year historical average, compressed into the chosen campaign length -- not an independently modeled campaign intensity. Fresh Food has no inventory chain: it is cross-docked, with no warehouse-held position, so it is excluded from the inventory analysis.\n\nEsto es una simulación de lo que implican los modelos, no una prediccion de lo que ocurrira."
   },
   {
     "id": "service-level-up-household",
@@ -560,7 +560,7 @@
             "unit": "eur"
           },
           "baseline": 12106.1762,
-          "note": "Low/high evaluated at the weekly demand mean +/- one measured standard deviation (EATP-017's own calibrated dispersion), new_z held fixed."
+          "note": "Low/high evaluated at the weekly demand mean +/- one measured standard deviation (the calibrated demand dispersion), holding the target z-score fixed."
         },
         {
           "name": "Achieved service level (simulated)",
@@ -581,7 +581,7 @@
           "low_output_eur": -5653.08,
           "high_output_eur": 6651.33,
           "swing_eur": 12304.42,
-          "note": "Stress-tests EATP-017's own calibrated demand std, holding the mean fixed."
+          "note": "Stress-tests the calibrated demand variability, holding the mean fixed."
         },
         {
           "assumption": "Target itself (+/-2%)",
@@ -593,12 +593,12 @@
       ],
       "confidence": {
         "level": "High",
-        "reason": "The requested target sits within the range already validated by EATP-019's own ABC-class targets (90-98%)."
+        "reason": "The requested target sits within the range already validated by the category's ABC-class targets (90-98%)."
       },
       "trace": [
-        "mart_inventory.replenishment_policy (EATP-019)",
-        "King's formula safety stock, recomputed at the new target (EATP-019's policy/formula.py)",
-        "EATP-019 periodic-review (R,S) simulation, paired Monte Carlo"
+        "Inventory replenishment policy",
+        "King's formula safety stock, recomputed at the new target",
+        "Periodic-review inventory simulation, paired Monte Carlo"
       ],
       "recommendation": "Raising the target to 98% costs EUR 463 in safety stock (range EUR 347 to EUR 4,438) and moves simulated achieved service level from 96.4% to 98.0% (range 96.2%-100.0%).",
       "limitations": [
@@ -621,8 +621,8 @@
       "as_of_date": "2025-12-31",
       "is_simulation": true
     },
-    "explanation_en": "Simulated service level change for Household, data as of 2025-12-31.\n\n- Inventory value change (target 96% -> 98%) [operational]: EUR 347 to EUR 4,438. Low/high evaluated at the weekly demand mean +/- one measured standard deviation (EATP-017's own calibrated dispersion), new_z held fixed.\n- Achieved service level (simulated) [risk]: 96.2% to 100.0%. 10th/90th percentile across 20 Monte Carlo draws over the 15 highest-volume SKU-store series; baseline is the current policy's own simulated achieved level, not its 96% target.\n\nMost sensitive to: Demand volatility (+/-50% of measured weekly std) (swings the outcome by EUR 12,304). Stress-tests EATP-017's own calibrated demand std, holding the mean fixed.\nConfidence: High -- The requested target sits within the range already validated by EATP-019's own ABC-class targets (90-98%).\n\nRaising the target to 98% costs EUR 463 in safety stock (range EUR 347 to EUR 4,438) and moves simulated achieved service level from 96.4% to 98.0% (range 96.2%-100.0%).\n\nLimitations: Applies the new target uniformly across the whole category, overriding each SKU-store's current ABC-class-based target.\n\nThis is a simulation of what the models imply, not a prediction of what will actually happen.",
-    "explanation_es": "Simulación de cambio de nivel de servicio para Household, datos al 2025-12-31.\n\n- Inventory value change (target 96% -> 98%) [operational]: EUR 347 to EUR 4,438. Low/high evaluated at the weekly demand mean +/- one measured standard deviation (EATP-017's own calibrated dispersion), new_z held fixed.\n- Achieved service level (simulated) [risk]: 96.2% to 100.0%. 10th/90th percentile across 20 Monte Carlo draws over the 15 highest-volume SKU-store series; baseline is the current policy's own simulated achieved level, not its 96% target.\n\nMás sensible a: Demand volatility (+/-50% of measured weekly std) (impacta el resultado en EUR 12,304). Stress-tests EATP-017's own calibrated demand std, holding the mean fixed.\nConfianza: High -- The requested target sits within the range already validated by EATP-019's own ABC-class targets (90-98%).\n\nRaising the target to 98% costs EUR 463 in safety stock (range EUR 347 to EUR 4,438) and moves simulated achieved service level from 96.4% to 98.0% (range 96.2%-100.0%).\n\nLimitaciones: Applies the new target uniformly across the whole category, overriding each SKU-store's current ABC-class-based target.\n\nEsto es una simulación de lo que implican los modelos, no una prediccion de lo que ocurrira."
+    "explanation_en": "Simulated service level change for Household, data as of 2025-12-31.\n\n- Inventory value change (target 96% -> 98%) [operational]: EUR 347 to EUR 4,438. Low/high evaluated at the weekly demand mean +/- one measured standard deviation (the calibrated demand dispersion), holding the target z-score fixed.\n- Achieved service level (simulated) [risk]: 96.2% to 100.0%. 10th/90th percentile across 20 Monte Carlo draws over the 15 highest-volume SKU-store series; baseline is the current policy's own simulated achieved level, not its 96% target.\n\nMost sensitive to: Demand volatility (+/-50% of measured weekly std) (swings the outcome by EUR 12,304). Stress-tests the calibrated demand variability, holding the mean fixed.\nConfidence: High -- The requested target sits within the range already validated by the category's ABC-class targets (90-98%).\n\nRaising the target to 98% costs EUR 463 in safety stock (range EUR 347 to EUR 4,438) and moves simulated achieved service level from 96.4% to 98.0% (range 96.2%-100.0%).\n\nLimitations: Applies the new target uniformly across the whole category, overriding each SKU-store's current ABC-class-based target.\n\nThis is a simulation of what the models imply, not a prediction of what will actually happen.",
+    "explanation_es": "Simulación de cambio de nivel de servicio para Household, datos al 2025-12-31.\n\n- Inventory value change (target 96% -> 98%) [operational]: EUR 347 to EUR 4,438. Low/high evaluated at the weekly demand mean +/- one measured standard deviation (the calibrated demand dispersion), holding the target z-score fixed.\n- Achieved service level (simulated) [risk]: 96.2% to 100.0%. 10th/90th percentile across 20 Monte Carlo draws over the 15 highest-volume SKU-store series; baseline is the current policy's own simulated achieved level, not its 96% target.\n\nMás sensible a: Demand volatility (+/-50% of measured weekly std) (impacta el resultado en EUR 12,304). Stress-tests the calibrated demand variability, holding the mean fixed.\nConfianza: High -- The requested target sits within the range already validated by the category's ABC-class targets (90-98%).\n\nRaising the target to 98% costs EUR 463 in safety stock (range EUR 347 to EUR 4,438) and moves simulated achieved service level from 96.4% to 98.0% (range 96.2%-100.0%).\n\nLimitaciones: Applies the new target uniformly across the whole category, overriding each SKU-store's current ABC-class-based target.\n\nEsto es una simulación de lo que implican los modelos, no una prediccion de lo que ocurrira."
   },
   {
     "id": "service-level-down-pet",
@@ -649,7 +649,7 @@
             "unit": "eur"
           },
           "baseline": 12467.9321,
-          "note": "Low/high evaluated at the weekly demand mean +/- one measured standard deviation (EATP-017's own calibrated dispersion), new_z held fixed."
+          "note": "Low/high evaluated at the weekly demand mean +/- one measured standard deviation (the calibrated demand dispersion), holding the target z-score fixed."
         },
         {
           "name": "Achieved service level (simulated)",
@@ -670,7 +670,7 @@
           "low_output_eur": -8345.0,
           "high_output_eur": -444.94,
           "swing_eur": 7900.06,
-          "note": "Stress-tests EATP-017's own calibrated demand std, holding the mean fixed."
+          "note": "Stress-tests the calibrated demand variability, holding the mean fixed."
         },
         {
           "assumption": "Target itself (+/-2%)",
@@ -682,12 +682,12 @@
       ],
       "confidence": {
         "level": "High",
-        "reason": "The requested target sits within the range already validated by EATP-019's own ABC-class targets (90-98%)."
+        "reason": "The requested target sits within the range already validated by the category's ABC-class targets (90-98%)."
       },
       "trace": [
-        "mart_inventory.replenishment_policy (EATP-019)",
-        "King's formula safety stock, recomputed at the new target (EATP-019's policy/formula.py)",
-        "EATP-019 periodic-review (R,S) simulation, paired Monte Carlo"
+        "Inventory replenishment policy",
+        "King's formula safety stock, recomputed at the new target",
+        "Periodic-review inventory simulation, paired Monte Carlo"
       ],
       "recommendation": "Lowering the target to 90% frees up EUR 4,416 in safety stock (range EUR -4,482 to EUR -2,080) and moves simulated achieved service level from 96.5% to 89.8% (range 82.7%-96.2%).",
       "limitations": [
@@ -710,8 +710,8 @@
       "as_of_date": "2025-12-31",
       "is_simulation": true
     },
-    "explanation_en": "Simulated service level change for Pet, data as of 2025-12-31.\n\n- Inventory value change (target 96% -> 90%) [operational]: EUR -4,482 to EUR -2,080. Low/high evaluated at the weekly demand mean +/- one measured standard deviation (EATP-017's own calibrated dispersion), new_z held fixed.\n- Achieved service level (simulated) [risk]: 82.7% to 96.2%. 10th/90th percentile across 20 Monte Carlo draws over the 15 highest-volume SKU-store series; baseline is the current policy's own simulated achieved level, not its 96% target.\n\nMost sensitive to: Demand volatility (+/-50% of measured weekly std) (swings the outcome by EUR 7,900). Stress-tests EATP-017's own calibrated demand std, holding the mean fixed.\nConfidence: High -- The requested target sits within the range already validated by EATP-019's own ABC-class targets (90-98%).\n\nLowering the target to 90% frees up EUR 4,416 in safety stock (range EUR -4,482 to EUR -2,080) and moves simulated achieved service level from 96.5% to 89.8% (range 82.7%-96.2%).\n\nLimitations: Applies the new target uniformly across the whole category, overriding each SKU-store's current ABC-class-based target.\n\nThis is a simulation of what the models imply, not a prediction of what will actually happen.",
-    "explanation_es": "Simulación de cambio de nivel de servicio para Pet, datos al 2025-12-31.\n\n- Inventory value change (target 96% -> 90%) [operational]: EUR -4,482 to EUR -2,080. Low/high evaluated at the weekly demand mean +/- one measured standard deviation (EATP-017's own calibrated dispersion), new_z held fixed.\n- Achieved service level (simulated) [risk]: 82.7% to 96.2%. 10th/90th percentile across 20 Monte Carlo draws over the 15 highest-volume SKU-store series; baseline is the current policy's own simulated achieved level, not its 96% target.\n\nMás sensible a: Demand volatility (+/-50% of measured weekly std) (impacta el resultado en EUR 7,900). Stress-tests EATP-017's own calibrated demand std, holding the mean fixed.\nConfianza: High -- The requested target sits within the range already validated by EATP-019's own ABC-class targets (90-98%).\n\nLowering the target to 90% frees up EUR 4,416 in safety stock (range EUR -4,482 to EUR -2,080) and moves simulated achieved service level from 96.5% to 89.8% (range 82.7%-96.2%).\n\nLimitaciones: Applies the new target uniformly across the whole category, overriding each SKU-store's current ABC-class-based target.\n\nEsto es una simulación de lo que implican los modelos, no una prediccion de lo que ocurrira."
+    "explanation_en": "Simulated service level change for Pet, data as of 2025-12-31.\n\n- Inventory value change (target 96% -> 90%) [operational]: EUR -4,482 to EUR -2,080. Low/high evaluated at the weekly demand mean +/- one measured standard deviation (the calibrated demand dispersion), holding the target z-score fixed.\n- Achieved service level (simulated) [risk]: 82.7% to 96.2%. 10th/90th percentile across 20 Monte Carlo draws over the 15 highest-volume SKU-store series; baseline is the current policy's own simulated achieved level, not its 96% target.\n\nMost sensitive to: Demand volatility (+/-50% of measured weekly std) (swings the outcome by EUR 7,900). Stress-tests the calibrated demand variability, holding the mean fixed.\nConfidence: High -- The requested target sits within the range already validated by the category's ABC-class targets (90-98%).\n\nLowering the target to 90% frees up EUR 4,416 in safety stock (range EUR -4,482 to EUR -2,080) and moves simulated achieved service level from 96.5% to 89.8% (range 82.7%-96.2%).\n\nLimitations: Applies the new target uniformly across the whole category, overriding each SKU-store's current ABC-class-based target.\n\nThis is a simulation of what the models imply, not a prediction of what will actually happen.",
+    "explanation_es": "Simulación de cambio de nivel de servicio para Pet, datos al 2025-12-31.\n\n- Inventory value change (target 96% -> 90%) [operational]: EUR -4,482 to EUR -2,080. Low/high evaluated at the weekly demand mean +/- one measured standard deviation (the calibrated demand dispersion), holding the target z-score fixed.\n- Achieved service level (simulated) [risk]: 82.7% to 96.2%. 10th/90th percentile across 20 Monte Carlo draws over the 15 highest-volume SKU-store series; baseline is the current policy's own simulated achieved level, not its 96% target.\n\nMás sensible a: Demand volatility (+/-50% of measured weekly std) (impacta el resultado en EUR 7,900). Stress-tests the calibrated demand variability, holding the mean fixed.\nConfianza: High -- The requested target sits within the range already validated by the category's ABC-class targets (90-98%).\n\nLowering the target to 90% frees up EUR 4,416 in safety stock (range EUR -4,482 to EUR -2,080) and moves simulated achieved service level from 96.5% to 89.8% (range 82.7%-96.2%).\n\nLimitaciones: Applies the new target uniformly across the whole category, overriding each SKU-store's current ABC-class-based target.\n\nEsto es una simulación de lo que implican los modelos, no una prediccion de lo que ocurrira."
   },
   {
     "id": "assortment-household",
@@ -738,7 +738,7 @@
             "unit": "eur"
           },
           "baseline": 0.0,
-          "note": "0% = fully recaptured by remaining category SKUs; -100% = fully lost. 'Expected' is the midpoint of that range, not a model estimate -- no substitution-recapture rate exists in docs/business/parameters.md to justify a specific point (hard rule 5)."
+          "note": "0% = fully recaptured by remaining category SKUs; -100% = fully lost. 'Expected' is the midpoint of that range, not a model estimate -- no substitution-recapture rate has been established to justify a specific point."
         },
         {
           "name": "Gross profit at risk (300 lowest-revenue SKUs, 2025)",
@@ -786,12 +786,12 @@
         "reason": "The financial range is bounded, not estimated -- no data exists to place a point within it, so confidence reflects the ranking's own reliability (one year of real sales), not the recapture rate."
       },
       "trace": [
-        "core.fact_sales_line / core.dim_product (bottom-N-by-revenue ranking)",
-        "mart_inventory.replenishment_policy (EATP-019, King's formula, transfer-ratio recompute)"
+        "Sales and product data (bottom-N-by-revenue ranking)",
+        "Inventory replenishment policy (King's formula, transfer-ratio recompute)"
       ],
-      "recommendation": "Removing the 300 lowest-revenue SKUs in Household puts EUR 1,484 of 2025 revenue (EUR 1,376 gross profit, 1,503 units) at risk, bounded by how much of that demand the remaining assortment recaptures -- unresolved at this warehouse. Treat as a candidate list for manual review, not an automatic delisting.",
+      "recommendation": "Removing the 300 lowest-revenue SKUs in Household puts EUR 1,484 of 2025 revenue (EUR 1,376 gross profit, 1,503 units) at risk, bounded by how much of that demand the remaining assortment recaptures -- unresolved with the data available. Treat as a candidate list for manual review, not an automatic delisting.",
       "limitations": [
-        "No cross-SKU substitution-recapture rate exists in this warehouse's parameters -- revenue and margin at risk are presented as the honest [0% recaptured, 100% recaptured] bounds, not a single estimate."
+        "No cross-SKU substitution-recapture rate has been established -- revenue and margin at risk are presented as the honest [0% recaptured, 100% recaptured] bounds, not a single estimate."
       ],
       "chart": {
         "chart_type": "range_bar",
@@ -824,8 +824,8 @@
       "as_of_date": "2025-12-31",
       "is_simulation": true
     },
-    "explanation_en": "Simulated assortment change for Household, data as of 2025-12-31.\n\n- Revenue at risk (300 lowest-revenue SKUs, 2025) [financial]: EUR -1,484 to EUR 0. 0% = fully recaptured by remaining category SKUs; -100% = fully lost. 'Expected' is the midpoint of that range, not a model estimate -- no substitution-recapture rate exists in docs/business/parameters.md to justify a specific point (hard rule 5).\n- Gross profit at risk (300 lowest-revenue SKUs, 2025) [financial]: EUR -1,376 to EUR 0. Same 0%/100% recapture convention as revenue at risk.\n- Freed inventory capital (reorder-point value) [operational]: EUR 0 to EUR 0. Low end: 100% of the lost demand transfers to remaining category SKUs, which need more safety stock in turn, netting against the freed amount. High end: 0% transfers, fully freed.\n\nMost sensitive to: Substitution recapture (0% vs. 100%) (swings the outcome by EUR 1,484). The dominant, structurally unresolved assumption in this scenario.\nConfidence: Low -- The financial range is bounded, not estimated -- no data exists to place a point within it, so confidence reflects the ranking's own reliability (one year of real sales), not the recapture rate.\n\nRemoving the 300 lowest-revenue SKUs in Household puts EUR 1,484 of 2025 revenue (EUR 1,376 gross profit, 1,503 units) at risk, bounded by how much of that demand the remaining assortment recaptures -- unresolved at this warehouse. Treat as a candidate list for manual review, not an automatic delisting.\n\nLimitations: No cross-SKU substitution-recapture rate exists in this warehouse's parameters -- revenue and margin at risk are presented as the honest [0% recaptured, 100% recaptured] bounds, not a single estimate.\n\nThis is a simulation of what the models imply, not a prediction of what will actually happen.",
-    "explanation_es": "Simulación de cambio de surtido para Household, datos al 2025-12-31.\n\n- Revenue at risk (300 lowest-revenue SKUs, 2025) [financial]: EUR -1,484 to EUR 0. 0% = fully recaptured by remaining category SKUs; -100% = fully lost. 'Expected' is the midpoint of that range, not a model estimate -- no substitution-recapture rate exists in docs/business/parameters.md to justify a specific point (hard rule 5).\n- Gross profit at risk (300 lowest-revenue SKUs, 2025) [financial]: EUR -1,376 to EUR 0. Same 0%/100% recapture convention as revenue at risk.\n- Freed inventory capital (reorder-point value) [operational]: EUR 0 to EUR 0. Low end: 100% of the lost demand transfers to remaining category SKUs, which need more safety stock in turn, netting against the freed amount. High end: 0% transfers, fully freed.\n\nMás sensible a: Substitution recapture (0% vs. 100%) (impacta el resultado en EUR 1,484). The dominant, structurally unresolved assumption in this scenario.\nConfianza: Low -- The financial range is bounded, not estimated -- no data exists to place a point within it, so confidence reflects the ranking's own reliability (one year of real sales), not the recapture rate.\n\nRemoving the 300 lowest-revenue SKUs in Household puts EUR 1,484 of 2025 revenue (EUR 1,376 gross profit, 1,503 units) at risk, bounded by how much of that demand the remaining assortment recaptures -- unresolved at this warehouse. Treat as a candidate list for manual review, not an automatic delisting.\n\nLimitaciones: No cross-SKU substitution-recapture rate exists in this warehouse's parameters -- revenue and margin at risk are presented as the honest [0% recaptured, 100% recaptured] bounds, not a single estimate.\n\nEsto es una simulación de lo que implican los modelos, no una prediccion de lo que ocurrira."
+    "explanation_en": "Simulated assortment change for Household, data as of 2025-12-31.\n\n- Revenue at risk (300 lowest-revenue SKUs, 2025) [financial]: EUR -1,484 to EUR 0. 0% = fully recaptured by remaining category SKUs; -100% = fully lost. 'Expected' is the midpoint of that range, not a model estimate -- no substitution-recapture rate has been established to justify a specific point.\n- Gross profit at risk (300 lowest-revenue SKUs, 2025) [financial]: EUR -1,376 to EUR 0. Same 0%/100% recapture convention as revenue at risk.\n- Freed inventory capital (reorder-point value) [operational]: EUR 0 to EUR 0. Low end: 100% of the lost demand transfers to remaining category SKUs, which need more safety stock in turn, netting against the freed amount. High end: 0% transfers, fully freed.\n\nMost sensitive to: Substitution recapture (0% vs. 100%) (swings the outcome by EUR 1,484). The dominant, structurally unresolved assumption in this scenario.\nConfidence: Low -- The financial range is bounded, not estimated -- no data exists to place a point within it, so confidence reflects the ranking's own reliability (one year of real sales), not the recapture rate.\n\nRemoving the 300 lowest-revenue SKUs in Household puts EUR 1,484 of 2025 revenue (EUR 1,376 gross profit, 1,503 units) at risk, bounded by how much of that demand the remaining assortment recaptures -- unresolved with the data available. Treat as a candidate list for manual review, not an automatic delisting.\n\nLimitations: No cross-SKU substitution-recapture rate has been established -- revenue and margin at risk are presented as the honest [0% recaptured, 100% recaptured] bounds, not a single estimate.\n\nThis is a simulation of what the models imply, not a prediction of what will actually happen.",
+    "explanation_es": "Simulación de cambio de surtido para Household, datos al 2025-12-31.\n\n- Revenue at risk (300 lowest-revenue SKUs, 2025) [financial]: EUR -1,484 to EUR 0. 0% = fully recaptured by remaining category SKUs; -100% = fully lost. 'Expected' is the midpoint of that range, not a model estimate -- no substitution-recapture rate has been established to justify a specific point.\n- Gross profit at risk (300 lowest-revenue SKUs, 2025) [financial]: EUR -1,376 to EUR 0. Same 0%/100% recapture convention as revenue at risk.\n- Freed inventory capital (reorder-point value) [operational]: EUR 0 to EUR 0. Low end: 100% of the lost demand transfers to remaining category SKUs, which need more safety stock in turn, netting against the freed amount. High end: 0% transfers, fully freed.\n\nMás sensible a: Substitution recapture (0% vs. 100%) (impacta el resultado en EUR 1,484). The dominant, structurally unresolved assumption in this scenario.\nConfianza: Low -- The financial range is bounded, not estimated -- no data exists to place a point within it, so confidence reflects the ranking's own reliability (one year of real sales), not the recapture rate.\n\nRemoving the 300 lowest-revenue SKUs in Household puts EUR 1,484 of 2025 revenue (EUR 1,376 gross profit, 1,503 units) at risk, bounded by how much of that demand the remaining assortment recaptures -- unresolved with the data available. Treat as a candidate list for manual review, not an automatic delisting.\n\nLimitaciones: No cross-SKU substitution-recapture rate has been established -- revenue and margin at risk are presented as the honest [0% recaptured, 100% recaptured] bounds, not a single estimate.\n\nEsto es una simulación de lo que implican los modelos, no una prediccion de lo que ocurrira."
   },
   {
     "id": "assortment-fresh-food",
@@ -852,7 +852,7 @@
             "unit": "eur"
           },
           "baseline": 0.0,
-          "note": "0% = fully recaptured by remaining category SKUs; -100% = fully lost. 'Expected' is the midpoint of that range, not a model estimate -- no substitution-recapture rate exists in docs/business/parameters.md to justify a specific point (hard rule 5)."
+          "note": "0% = fully recaptured by remaining category SKUs; -100% = fully lost. 'Expected' is the midpoint of that range, not a model estimate -- no substitution-recapture rate has been established to justify a specific point."
         },
         {
           "name": "Gross profit at risk (100 lowest-revenue SKUs, 2025)",
@@ -888,12 +888,12 @@
         "reason": "The financial range is bounded, not estimated -- no data exists to place a point within it, so confidence reflects the ranking's own reliability (one year of real sales), not the recapture rate."
       },
       "trace": [
-        "core.fact_sales_line / core.dim_product (bottom-N-by-revenue ranking)"
+        "Sales and product data (bottom-N-by-revenue ranking)"
       ],
-      "recommendation": "Removing the 100 lowest-revenue SKUs in Fresh Food puts EUR 212 of 2025 revenue (EUR 200 gross profit, 242 units) at risk, bounded by how much of that demand the remaining assortment recaptures -- unresolved at this warehouse. Treat as a candidate list for manual review, not an automatic delisting.",
+      "recommendation": "Removing the 100 lowest-revenue SKUs in Fresh Food puts EUR 212 of 2025 revenue (EUR 200 gross profit, 242 units) at risk, bounded by how much of that demand the remaining assortment recaptures -- unresolved with the data available. Treat as a candidate list for manual review, not an automatic delisting.",
       "limitations": [
-        "No cross-SKU substitution-recapture rate exists in this warehouse's parameters -- revenue and margin at risk are presented as the honest [0% recaptured, 100% recaptured] bounds, not a single estimate.",
-        "Fresh Food has no inventory chain: excluded from mart_inventory.replenishment_policy (cross-docked, no warehouse-held position)."
+        "No cross-SKU substitution-recapture rate has been established -- revenue and margin at risk are presented as the honest [0% recaptured, 100% recaptured] bounds, not a single estimate.",
+        "Fresh Food has no inventory chain: it is cross-docked, with no warehouse-held position, so it is excluded from the inventory analysis."
       ],
       "chart": {
         "chart_type": "range_bar",
@@ -919,7 +919,7 @@
       "as_of_date": "2025-12-31",
       "is_simulation": true
     },
-    "explanation_en": "Simulated assortment change for Fresh Food, data as of 2025-12-31.\n\n- Revenue at risk (100 lowest-revenue SKUs, 2025) [financial]: EUR -212 to EUR 0. 0% = fully recaptured by remaining category SKUs; -100% = fully lost. 'Expected' is the midpoint of that range, not a model estimate -- no substitution-recapture rate exists in docs/business/parameters.md to justify a specific point (hard rule 5).\n- Gross profit at risk (100 lowest-revenue SKUs, 2025) [financial]: EUR -200 to EUR 0. Same 0%/100% recapture convention as revenue at risk.\n\nMost sensitive to: Substitution recapture (0% vs. 100%) (swings the outcome by EUR 212). The dominant, structurally unresolved assumption in this scenario.\nConfidence: Low -- The financial range is bounded, not estimated -- no data exists to place a point within it, so confidence reflects the ranking's own reliability (one year of real sales), not the recapture rate.\n\nRemoving the 100 lowest-revenue SKUs in Fresh Food puts EUR 212 of 2025 revenue (EUR 200 gross profit, 242 units) at risk, bounded by how much of that demand the remaining assortment recaptures -- unresolved at this warehouse. Treat as a candidate list for manual review, not an automatic delisting.\n\nLimitations: No cross-SKU substitution-recapture rate exists in this warehouse's parameters -- revenue and margin at risk are presented as the honest [0% recaptured, 100% recaptured] bounds, not a single estimate. Fresh Food has no inventory chain: excluded from mart_inventory.replenishment_policy (cross-docked, no warehouse-held position).\n\nThis is a simulation of what the models imply, not a prediction of what will actually happen.",
-    "explanation_es": "Simulación de cambio de surtido para Fresh Food, datos al 2025-12-31.\n\n- Revenue at risk (100 lowest-revenue SKUs, 2025) [financial]: EUR -212 to EUR 0. 0% = fully recaptured by remaining category SKUs; -100% = fully lost. 'Expected' is the midpoint of that range, not a model estimate -- no substitution-recapture rate exists in docs/business/parameters.md to justify a specific point (hard rule 5).\n- Gross profit at risk (100 lowest-revenue SKUs, 2025) [financial]: EUR -200 to EUR 0. Same 0%/100% recapture convention as revenue at risk.\n\nMás sensible a: Substitution recapture (0% vs. 100%) (impacta el resultado en EUR 212). The dominant, structurally unresolved assumption in this scenario.\nConfianza: Low -- The financial range is bounded, not estimated -- no data exists to place a point within it, so confidence reflects the ranking's own reliability (one year of real sales), not the recapture rate.\n\nRemoving the 100 lowest-revenue SKUs in Fresh Food puts EUR 212 of 2025 revenue (EUR 200 gross profit, 242 units) at risk, bounded by how much of that demand the remaining assortment recaptures -- unresolved at this warehouse. Treat as a candidate list for manual review, not an automatic delisting.\n\nLimitaciones: No cross-SKU substitution-recapture rate exists in this warehouse's parameters -- revenue and margin at risk are presented as the honest [0% recaptured, 100% recaptured] bounds, not a single estimate. Fresh Food has no inventory chain: excluded from mart_inventory.replenishment_policy (cross-docked, no warehouse-held position).\n\nEsto es una simulación de lo que implican los modelos, no una prediccion de lo que ocurrira."
+    "explanation_en": "Simulated assortment change for Fresh Food, data as of 2025-12-31.\n\n- Revenue at risk (100 lowest-revenue SKUs, 2025) [financial]: EUR -212 to EUR 0. 0% = fully recaptured by remaining category SKUs; -100% = fully lost. 'Expected' is the midpoint of that range, not a model estimate -- no substitution-recapture rate has been established to justify a specific point.\n- Gross profit at risk (100 lowest-revenue SKUs, 2025) [financial]: EUR -200 to EUR 0. Same 0%/100% recapture convention as revenue at risk.\n\nMost sensitive to: Substitution recapture (0% vs. 100%) (swings the outcome by EUR 212). The dominant, structurally unresolved assumption in this scenario.\nConfidence: Low -- The financial range is bounded, not estimated -- no data exists to place a point within it, so confidence reflects the ranking's own reliability (one year of real sales), not the recapture rate.\n\nRemoving the 100 lowest-revenue SKUs in Fresh Food puts EUR 212 of 2025 revenue (EUR 200 gross profit, 242 units) at risk, bounded by how much of that demand the remaining assortment recaptures -- unresolved with the data available. Treat as a candidate list for manual review, not an automatic delisting.\n\nLimitations: No cross-SKU substitution-recapture rate has been established -- revenue and margin at risk are presented as the honest [0% recaptured, 100% recaptured] bounds, not a single estimate. Fresh Food has no inventory chain: it is cross-docked, with no warehouse-held position, so it is excluded from the inventory analysis.\n\nThis is a simulation of what the models imply, not a prediction of what will actually happen.",
+    "explanation_es": "Simulación de cambio de surtido para Fresh Food, datos al 2025-12-31.\n\n- Revenue at risk (100 lowest-revenue SKUs, 2025) [financial]: EUR -212 to EUR 0. 0% = fully recaptured by remaining category SKUs; -100% = fully lost. 'Expected' is the midpoint of that range, not a model estimate -- no substitution-recapture rate has been established to justify a specific point.\n- Gross profit at risk (100 lowest-revenue SKUs, 2025) [financial]: EUR -200 to EUR 0. Same 0%/100% recapture convention as revenue at risk.\n\nMás sensible a: Substitution recapture (0% vs. 100%) (impacta el resultado en EUR 212). The dominant, structurally unresolved assumption in this scenario.\nConfianza: Low -- The financial range is bounded, not estimated -- no data exists to place a point within it, so confidence reflects the ranking's own reliability (one year of real sales), not the recapture rate.\n\nRemoving the 100 lowest-revenue SKUs in Fresh Food puts EUR 212 of 2025 revenue (EUR 200 gross profit, 242 units) at risk, bounded by how much of that demand the remaining assortment recaptures -- unresolved with the data available. Treat as a candidate list for manual review, not an automatic delisting.\n\nLimitaciones: No cross-SKU substitution-recapture rate has been established -- revenue and margin at risk are presented as the honest [0% recaptured, 100% recaptured] bounds, not a single estimate. Fresh Food has no inventory chain: it is cross-docked, with no warehouse-held position, so it is excluded from the inventory analysis.\n\nEsto es una simulación de lo que implican los modelos, no una prediccion de lo que ocurrira."
   }
 ]

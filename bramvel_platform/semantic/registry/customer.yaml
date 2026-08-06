@@ -67,11 +67,10 @@
   status: blocked
   blocked_reason: >
     Average Customer Value x Purchase Frequency x Expected Lifespan (years)
-    x Gross Margin %. "Expected Lifespan (years)" is a business parameter
-    that must come from docs/business/parameters.md per the hard rule against
-    inventing business figures — parameters.md has no such figure. The
-    catalog itself calls this "a simple model" pending EATP-012's refined
-    version; this one additionally needs a parameter that does not yet exist.
+    x Gross Margin %. "Expected Lifespan (years)" is a business assumption
+    that hasn't been defined yet, so this metric can't be computed without
+    inventing a figure. It is already documented as a simplified model
+    pending a more refined version.
 
 - name: recency
   display_name: Recency

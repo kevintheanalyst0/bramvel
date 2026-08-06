@@ -53,7 +53,7 @@ def fetch_promotional_lift(con: duckdb.DuckDBPyConnection, category: str) -> dic
         "select * from mart_pricing.promotional_lift where category = ?", [category]
     ).pl()
     if row.is_empty():
-        raise ValueError(f"No promotional_lift row for category={category!r}")
+        raise ValueError(f"No measured promotional lift for category={category!r}")
     return row.row(0, named=True)
 
 
@@ -62,7 +62,7 @@ def fetch_promotion_scoring(con: duckdb.DuckDBPyConnection, category: str) -> di
         "select * from mart_pricing.promotion_scoring where category = ?", [category]
     ).pl()
     if row.is_empty():
-        raise ValueError(f"No promotion_scoring row for category={category!r}")
+        raise ValueError(f"No promotion scoring data for category={category!r}")
     return row.row(0, named=True)
 
 

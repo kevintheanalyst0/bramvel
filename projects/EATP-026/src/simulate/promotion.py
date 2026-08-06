@@ -75,7 +75,7 @@ def run(con, category: str, promo_weeks: float) -> ScenarioResult:
     promo_categories = data.list_promotion_categories(con)
     if category not in promo_categories:
         raise ValueError(
-            f"{category!r} has no promotional_lift row. Usable categories: {promo_categories}."
+            f"{category!r} has no measured promotional lift. Usable categories: {promo_categories}."
         )
     promo_weeks = max(round(promo_weeks), 1)
     scenario_scale = promo_weeks / WEEKS_PER_YEAR
@@ -133,8 +133,8 @@ def run(con, category: str, promo_weeks: float) -> ScenarioResult:
 
     inventory_categories = data.list_inventory_categories(con)
     trace = [
-        "mart_pricing.promotional_lift (EATP-020, Welch's t-test, 95% CI)",
-        "mart_pricing.promotion_scoring (EATP-020, promotional-ROI decomposition)",
+        "Promotional lift model, measured with a statistical confidence interval",
+        "Promotional ROI scoring model",
     ]
     if category in inventory_categories:
         policy = data.fetch_replenishment_policy(con, category)
@@ -156,11 +156,11 @@ def run(con, category: str, promo_weeks: float) -> ScenarioResult:
                 f"safety stock held fixed -- measures whether today's policy absorbs the promotional spike.",
             )
         )
-        trace.append("mart_inventory.replenishment_policy (EATP-019) + periodic-review Monte Carlo")
+        trace.append("Inventory safety-stock policy + periodic-review Monte Carlo simulation")
     else:
         limitations.append(
-            f"{category} has no inventory chain: excluded from mart_inventory.replenishment_policy "
-            "(cross-docked, no warehouse-held position)."
+            f"{category} has no inventory chain: it is cross-docked, with no warehouse-held "
+            "position, so it is excluded from the inventory analysis."
         )
 
     sensitivity = [
