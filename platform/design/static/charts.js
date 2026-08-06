@@ -542,6 +542,110 @@ export function buildBubble(el, {
 }
 
 // ---------------------------------------------------------------------------
+// buildGaugeChart -- a single score on a needle dial (e.g. EATP-006's Data
+// Quality Score on the Enterprise Data Platform group cockpit). One data
+// point, not a series comparison -- the accent color fills both the
+// progress arc and the needle so the whole dial reads as one value.
+// ---------------------------------------------------------------------------
+export function buildGaugeChart(el, {
+  value, min = 0, max = 100, label, color, valueFormatter, tooltipFormatter, extraOption = {},
+} = {}) {
+  const chart = initChart(el);
+  const accent = color || COLORS[0];
+  const fmt = (v) => (valueFormatter ? valueFormatter(v) : v);
+  chart.setOption({
+    ...ANIMATION_BASE,
+    tooltip: mergeTooltip({ formatter: tooltipFormatter ?? (() => `${label ?? ''}: ${fmt(value)}`) }),
+    series: [{
+      type: 'gauge',
+      min,
+      max,
+      startAngle: 210,
+      endAngle: -30,
+      radius: '92%',
+      pointer: { width: 5, length: '58%', itemStyle: { color: TEXT_PRIMARY } },
+      progress: { show: true, width: 14, itemStyle: { color: accent } },
+      axisLine: { lineStyle: { width: 14, color: [[1, BORDER_DIVIDER]] } },
+      axisTick: { show: false },
+      splitLine: { distance: -14, length: 14, lineStyle: { color: '#FFFFFF', width: 2 } },
+      axisLabel: { color: TEXT_MUTED, fontFamily: FONT, fontSize: 10, distance: -30 },
+      anchor: { show: true, size: 14, itemStyle: { color: accent, borderWidth: 2, borderColor: '#FFFFFF' } },
+      title: { show: !!label, offsetCenter: [0, '72%'], color: TEXT_SECONDARY, fontFamily: FONT, fontSize: 12 },
+      detail: {
+        valueAnimation: true,
+        offsetCenter: [0, '38%'],
+        formatter: fmt,
+        color: TEXT_PRIMARY,
+        fontFamily: FONT,
+        fontSize: 26,
+        fontWeight: 600,
+      },
+      data: [{ value, name: label || '' }],
+    }],
+    ...extraOption,
+  });
+  return chart;
+}
+
+// ---------------------------------------------------------------------------
+// buildRadarChart -- N axes, one polygon per series. Used to compare
+// projects that each own one headline KPI on a shared 0-100 scale (e.g. the
+// Business Intelligence group cockpit) -- the caller normalizes values
+// before passing them in, since a raw EUR figure and a raw percentage can't
+// share one radius.
+// ---------------------------------------------------------------------------
+export function buildRadarChart(el, {
+  indicators, series, valueFormatter, tooltipFormatter, showLegend = (series || []).length > 1,
+  radius = '65%', splitNumber = 4, extraOption = {},
+} = {}) {
+  const chart = initChart(el);
+  chart.setOption({
+    ...ANIMATION_BASE,
+    tooltip: mergeTooltip({
+      trigger: 'item',
+      formatter: tooltipFormatter ?? ((p) => {
+        const lines = [`<strong>${p.name}</strong>`];
+        indicators.forEach((ind, i) => {
+          const v = p.value[i];
+          lines.push(`${ind.name}: ${valueFormatter ? valueFormatter(v, i) : v}`);
+        });
+        return lines.join('<br/>');
+      }),
+    }),
+    legend: showLegend ? legendFor(series.map((s) => s.name)) : undefined,
+    radar: {
+      indicator: indicators,
+      radius,
+      splitNumber,
+      // lineHeight matters when a caller pre-wraps a long axis name with
+      // '\n' (radar's axisName doesn't reliably auto-wrap via width/overflow
+      // the way plain axisLabel does, so long names arrive pre-broken).
+      axisName: { color: TEXT_SECONDARY, fontFamily: FONT, fontSize: 11, lineHeight: 14 },
+      splitLine: { lineStyle: { color: BORDER_DIVIDER } },
+      splitArea: { areaStyle: { color: ['#FFFFFF', '#FAFAFA'] } },
+      axisLine: { lineStyle: { color: BORDER_DIVIDER } },
+    },
+    series: [{
+      type: 'radar',
+      data: series.map((s, i) => {
+        const color = s.color || colorAt(i);
+        return {
+          name: s.name,
+          value: s.data,
+          symbolSize: 5,
+          lineStyle: { width: 2, color },
+          itemStyle: { color },
+          areaStyle: { color: withAlpha(color, s.areaOpacity ?? 0.18) },
+        };
+      }),
+      ...EMPHASIS_SERIES_FOCUS,
+    }],
+    ...extraOption,
+  });
+  return chart;
+}
+
+// ---------------------------------------------------------------------------
 // buildGantt -- custom renderItem series, the standard ECharts Gantt recipe,
 // with rounded bars.
 // ---------------------------------------------------------------------------

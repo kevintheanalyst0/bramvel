@@ -39,6 +39,10 @@ REPO_ROOT = PROJECT_DIR.parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
 from bramvel_platform.lib import parameters  # noqa: E402
+from bramvel_platform.lib.db import get_duckdb_connection  # noqa: E402
+from bramvel_platform.semantic.engine.builder import QueryRequest  # noqa: E402
+from bramvel_platform.semantic.engine.registry import load_registry  # noqa: E402
+from bramvel_platform.semantic.engine.resolver import resolve  # noqa: E402
 
 ROADMAP_PATH = REPO_ROOT / "roadmap" / "ROADMAP.md"
 CHARTERS_DIR = REPO_ROOT / "roadmap" / "charters"
@@ -121,6 +125,294 @@ def category_slug(category: str) -> str:
     return category.lower().replace(" ", "-")
 
 
+# ---------------------------------------------------------------------------
+# Group cockpit data -- every number below is read the same way each
+# project's own FastAPI app reads it: bramvel_platform.semantic.engine.
+# resolver.resolve() against the read-only warehouse connection, or (for the
+# three Enterprise Data Platform catalog/scorecard apps, which have no
+# semantic-layer dependency at all) the project's own committed outputs/
+# snapshot JSON. Nothing here is a new metric -- each is the exact metric
+# already defined in docs/catalogs/kpi-catalog.md and already the primary
+# card on that project's own Summary page (hard rules 5/6).
+#
+# History is 2021-01-01..2025-12-31 (docs/business/parameters.md); FY2025 is
+# both the latest full year and every project's own "current" framing.
+# ---------------------------------------------------------------------------
+HISTORY_YEARS = (2021, 2022, 2023, 2024, 2025)
+CURRENT_FY = 2025
+
+
+def _fmt_eur_m(v: float | None) -> str:
+    return "—" if v is None else f"€{v / 1e6:.1f}M"
+
+
+def _fmt_int(v: float | None) -> str:
+    return "—" if v is None else f"{round(v):,}"
+
+
+def _fmt_pct(v: float | None) -> str:
+    return "—" if v is None else f"{v * 100:.1f}%"
+
+
+class _Semantic:
+    """Thin wrapper around resolve() -- same call shape every project's own
+    main.py already uses (a fresh cursor per call: DuckDBPyConnection is not
+    thread-safe to share, and cursor() is the established fix, see
+    EATP-008/app/main.py)."""
+
+    def __init__(self) -> None:
+        self.con = get_duckdb_connection(read_only=True)
+        self.registry = load_registry()
+
+    def close(self) -> None:
+        self.con.close()
+
+    def resolve(
+        self,
+        metric: str,
+        dimensions: list[str] | None = None,
+        filters: dict | None = None,
+        period_start: str | None = None,
+        period_end: str | None = None,
+    ) -> list[dict]:
+        request = QueryRequest(
+            metric=metric,
+            dimensions=dimensions or [],
+            filters=filters or {},
+            period_start=period_start,
+            period_end=period_end,
+        )
+        return resolve(self.con.cursor(), request, self.registry)
+
+    def scalar(self, metric: str, **kwargs) -> float | None:
+        rows = self.resolve(metric, **kwargs)
+        return rows[0][metric] if rows else None
+
+
+# Per-project primary KPI: the exact metric and period each project's own
+# Summary page already resolves for its first/headline card (verified against
+# each project's app/main.py and app/static/index.html). "kind" controls how
+# a given year's period bounds are built when computing this same metric a
+# year earlier, for the YoY comparison every card below uses:
+#   flow            -- full calendar year, e.g. Net Sales
+#   snapshot_month  -- December snapshot, e.g. On-Hand Units
+#   snapshot_point  -- period_end only, e.g. Active Customers, Headcount
+BI_PROJECT_KPIS = {
+    "EATP-008": {"metric": "net_sales", "label": "Net Sales", "kind": "flow", "fmt": _fmt_eur_m, "trend_metric": "sales_growth_pct"},
+    "EATP-009": {"metric": "on_hand_units", "label": "On-Hand Units", "kind": "snapshot_month", "fmt": _fmt_int},
+    "EATP-010": {"metric": "purchase_spend", "label": "Purchase Spend", "kind": "flow", "fmt": _fmt_eur_m},
+    "EATP-011": {"metric": "revenue", "label": "Revenue", "kind": "flow", "fmt": _fmt_eur_m, "trend_metric": "sales_growth_pct"},
+    "EATP-012": {"metric": "active_customers", "label": "Active Customers", "kind": "snapshot_point", "fmt": _fmt_int},
+    "EATP-013": {"metric": "headcount", "label": "Headcount", "kind": "snapshot_point", "fmt": _fmt_int},
+    "EATP-014": {"metric": "net_sales", "label": "Net Sales", "kind": "flow", "fmt": _fmt_eur_m, "trend_metric": "sales_growth_pct"},
+    "EATP-015": {"metric": "shipments", "label": "Shipments", "kind": "flow", "fmt": _fmt_int},
+}
+
+# The 4 domains shown as the group's own quick-glance KPI row -- Sales,
+# Inventory, Financial and Customer, the four pillars a retailer's executive
+# reads first. Procurement, HR, Executive Dashboard and Operational
+# Performance stay in the quick-access list but don't duplicate the row.
+BI_HEADLINE_PROJECTS = ("EATP-008", "EATP-009", "EATP-011", "EATP-012")
+
+
+def _wrap_label(name: str, max_line_len: int = 18) -> str:
+    """Greedy word-wrap with a real '\\n' -- ECharts radar axisName doesn't
+    reliably auto-wrap long text (its 'overflow: break' + 'width' combo, which
+    works on plain axisLabel, does not on radar's axisName), so long project
+    names ("Executive Dashboard Platform") get pre-wrapped here instead of
+    running past their axis and colliding with the next one."""
+    words = name.split(" ")
+    lines: list[str] = []
+    current = ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if len(candidate) > max_line_len and current:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    return "\n".join(lines)
+
+
+def _period_for(kind: str, year: int) -> tuple[str | None, str | None]:
+    if kind == "flow":
+        return f"{year}-01-01", f"{year}-12-31"
+    if kind == "snapshot_month":
+        return f"{year}-12-01", f"{year}-12-31"
+    if kind == "snapshot_point":
+        return None, f"{year}-12-31"
+    raise ValueError(f"unknown kind: {kind}")
+
+
+def build_business_intelligence_cockpit(sem: _Semantic, project_ids: list[str], project_names: dict[str, str]) -> dict:
+    log("Business Intelligence: resolving each project's primary KPI (current + prior year)...")
+    per_project = {}
+    for pid in project_ids:
+        spec = BI_PROJECT_KPIS[pid]
+        cur_start, cur_end = _period_for(spec["kind"], CURRENT_FY)
+        py_start, py_end = _period_for(spec["kind"], CURRENT_FY - 1)
+        current = sem.scalar(spec["metric"], period_start=cur_start, period_end=cur_end)
+        prior_year = sem.scalar(spec["metric"], period_start=py_start, period_end=py_end)
+
+        # The trend/growth figure: the catalog's own Sales Growth % where
+        # this project's metric IS Net Sales (008/011/014), otherwise the
+        # exact same "(current - PY) / PY" the catalog applies to Net Sales,
+        # just evaluated on this project's own metric -- not a new metric
+        # definition, the same period-over-period comparison every one of
+        # these numbers already supports.
+        if spec.get("trend_metric"):
+            growth = sem.scalar(spec["trend_metric"], period_start=cur_start, period_end=cur_end)
+        elif current is not None and prior_year:
+            growth = (current - prior_year) / prior_year
+        else:
+            growth = None
+
+        per_project[pid] = {
+            "label": spec["label"],
+            "value_display": spec["fmt"](current),
+            "growth_pct": growth,
+            "trend": (
+                {"direction": "down" if growth < 0 else "up", "text": f"{_fmt_pct(abs(growth))} vs. PY"}
+                if growth is not None
+                else None
+            ),
+        }
+
+    kpis = [
+        {
+            "project_id": pid,
+            "label": per_project[pid]["label"],
+            "value_display": per_project[pid]["value_display"],
+            "trend": per_project[pid]["trend"],
+        }
+        for pid in BI_HEADLINE_PROJECTS
+    ]
+
+    # Radar axis value: each project's own YoY growth %, min-max rescaled to
+    # 0-100 across the group. Growth % is dimensionless, so -- unlike the
+    # raw KPI values themselves (EUR vs. units vs. headcount) -- it is
+    # actually comparable across projects on one shared axis; the group's
+    # own spread (its lowest vs. highest grower this year) sets the scale.
+    growths = [per_project[pid]["growth_pct"] for pid in project_ids if per_project[pid]["growth_pct"] is not None]
+    g_lo, g_hi = (min(growths), max(growths)) if growths else (0.0, 0.0)
+
+    def _radar_score(g: float | None) -> float:
+        if g is None:
+            return 0.0
+        if g_hi == g_lo:
+            return 100.0
+        return round((g - g_lo) / (g_hi - g_lo) * 100, 1)
+
+    # Radar axes are projects (one per group member), not metrics -- two
+    # projects can (and here do: EATP-008/EATP-014 both headline Net Sales)
+    # share a KPI label, which would collide as an axis name.
+    radar_indicators = [{"name": _wrap_label(project_names[pid]), "max": 100} for pid in project_ids]
+    radar_values = [_radar_score(per_project[pid]["growth_pct"]) for pid in project_ids]
+    radar_meta = [
+        {
+            "project_id": pid,
+            "kpi_label": per_project[pid]["label"],
+            "value_display": per_project[pid]["value_display"],
+            "trend": per_project[pid]["trend"],
+        }
+        for pid in project_ids
+    ]
+
+    list_rows = [
+        {"project_id": pid, "value_display": per_project[pid]["value_display"]} for pid in project_ids
+    ]
+
+    channel_rows = sem.resolve(
+        "net_sales",
+        dimensions=["sales_channel.channel_name"],
+        period_start=f"{CURRENT_FY}-01-01",
+        period_end=f"{CURRENT_FY}-12-31",
+    )
+    channel_rows = [r for r in channel_rows if r["net_sales"]]
+    total_channel_sales = sum(r["net_sales"] for r in channel_rows)
+    leading = max(channel_rows, key=lambda r: r["net_sales"]) if channel_rows else None
+    insight = (
+        f"{leading['sales_channel_channel_name']} channel leads with "
+        f"{leading['net_sales'] / total_channel_sales * 100:.1f}% of FY{CURRENT_FY} net sales"
+        if leading and total_channel_sales
+        else None
+    )
+
+    return {
+        "kpis": kpis,
+        "radar": {"indicators": radar_indicators, "values": radar_values, "meta": radar_meta},
+        "list": list_rows,
+        "insight": insight,
+    }
+
+
+def build_data_platform_cockpit(project_ids: list[str]) -> dict:
+    log("Enterprise Data Platform: reading committed catalog/scorecard/lineage snapshots...")
+    projects_dir = REPO_ROOT / "projects"
+
+    # EATP-006 Data Quality Platform -- outputs/scorecard_current.json, same
+    # average-of-tables computation as EATP-006/app/main.py's /api/summary.
+    scorecard = json.loads((projects_dir / "EATP-006" / "outputs" / "scorecard_current.json").read_text())
+    tables = scorecard["tables"]
+    dq_score = sum(t["overall_score"] for t in tables.values()) / len(tables) if tables else 0.0
+    dq_table_count = len(tables)
+
+    # EATP-003 Enterprise KPI Catalog -- governed metric count, a direct
+    # count of docs/catalogs/kpi-catalog.md's own domain table rows (the same
+    # file EATP-003's catalog_parser.py parses).
+    catalog_text = (REPO_ROOT / "docs" / "catalogs" / "kpi-catalog.md").read_text()
+    domain_section = catalog_text.split("## Contested definitions")[0]
+    metric_rows = [
+        line for line in domain_section.splitlines()
+        if line.startswith("| ") and not line.startswith("| Metric ") and not line.startswith("|---")
+    ]
+    metric_count = len(metric_rows)
+
+    # EATP-004 Enterprise Metadata Catalog -- outputs/metadata_snapshot.json,
+    # same coverage() computation as EATP-004/src/store/store.py.
+    metadata = json.loads((projects_dir / "EATP-004" / "outputs" / "metadata_snapshot.json").read_text())
+    total_tables = len(metadata["tables"])
+    documented_tables = sum(1 for t in metadata["tables"] if t.get("description"))
+
+    # EATP-007 Enterprise Data Lineage Framework -- outputs/lineage_graph.json,
+    # same node/edge counts as EATP-007/app/main.py's /api/stats.
+    lineage = json.loads((projects_dir / "EATP-007" / "outputs" / "lineage_graph.json").read_text())
+    edge_count = len(lineage["edges"])
+
+    kpis = [
+        {"project_id": "EATP-003", "label": "Metrics Governed", "value_display": _fmt_int(metric_count), "trend": None},
+        {"project_id": "EATP-004", "label": "Tables Cataloged", "value_display": _fmt_int(total_tables), "trend": None},
+        {"project_id": "EATP-006", "label": "Data Quality Score", "value_display": f"{dq_score:.1f}%", "trend": None},
+        {"project_id": "EATP-007", "label": "Lineage Edges Mapped", "value_display": _fmt_int(edge_count), "trend": None},
+    ]
+
+    value_display_by_id = {
+        "EATP-003": f"{metric_count} metrics",
+        "EATP-004": f"{total_tables} tables",
+        "EATP-006": f"{dq_score:.1f}% score",
+        "EATP-007": f"{edge_count:,} edges",
+    }
+    list_rows = [
+        {"project_id": pid, "value_display": value_display_by_id.get(pid), "has_value": pid in value_display_by_id}
+        for pid in project_ids
+        if pid != PORTAL_ID
+    ]
+
+    insight = (
+        f"{documented_tables} of {total_tables} warehouse tables fully documented, "
+        f"averaging a {dq_score:.1f}% data quality score across {dq_table_count} scored tables"
+    )
+
+    return {
+        "kpis": kpis,
+        "gauge": {"value": round(dq_score, 1), "label": "Data Quality Score", "source_project_id": "EATP-006"},
+        "list": list_rows,
+        "insight": insight,
+    }
+
+
 def build() -> dict:
     projects = []
     for row in parse_roadmap_projects():
@@ -143,6 +435,23 @@ def build() -> dict:
         }
         for category in CATEGORY_ORDER
     ]
+
+    # Group cockpit data -- built for Enterprise Data Platform and Business
+    # Intelligence now; Advanced Analytics and Artificial Intelligence get
+    # theirs in their own Fase 4 checkpoint (each group is its own reviewed
+    # step, not a batch of four sight-unseen).
+    project_names = {p["id"]: p["name"] for p in projects}
+    sem = _Semantic()
+    try:
+        for g in groups:
+            if g["slug"] == "enterprise-data-platform":
+                g["cockpit"] = build_data_platform_cockpit(g["projects"])
+            elif g["slug"] == "business-intelligence":
+                g["cockpit"] = build_business_intelligence_cockpit(sem, g["projects"], project_names)
+            else:
+                g["cockpit"] = None
+    finally:
+        sem.close()
 
     platform_stats = {
         "total_projects": len(projects),

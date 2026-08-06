@@ -311,7 +311,78 @@
         "EATP-006",
         "EATP-007",
         "EATP-027"
-      ]
+      ],
+      "cockpit": {
+        "kpis": [
+          {
+            "project_id": "EATP-003",
+            "label": "Metrics Governed",
+            "value_display": "70",
+            "trend": null
+          },
+          {
+            "project_id": "EATP-004",
+            "label": "Tables Cataloged",
+            "value_display": "25",
+            "trend": null
+          },
+          {
+            "project_id": "EATP-006",
+            "label": "Data Quality Score",
+            "value_display": "99.7%",
+            "trend": null
+          },
+          {
+            "project_id": "EATP-007",
+            "label": "Lineage Edges Mapped",
+            "value_display": "992",
+            "trend": null
+          }
+        ],
+        "gauge": {
+          "value": 99.7,
+          "label": "Data Quality Score",
+          "source_project_id": "EATP-006"
+        },
+        "list": [
+          {
+            "project_id": "EATP-001",
+            "value_display": null,
+            "has_value": false
+          },
+          {
+            "project_id": "EATP-002",
+            "value_display": null,
+            "has_value": false
+          },
+          {
+            "project_id": "EATP-003",
+            "value_display": "70 metrics",
+            "has_value": true
+          },
+          {
+            "project_id": "EATP-004",
+            "value_display": "25 tables",
+            "has_value": true
+          },
+          {
+            "project_id": "EATP-005",
+            "value_display": null,
+            "has_value": false
+          },
+          {
+            "project_id": "EATP-006",
+            "value_display": "99.7% score",
+            "has_value": true
+          },
+          {
+            "project_id": "EATP-007",
+            "value_display": "992 edges",
+            "has_value": true
+          }
+        ],
+        "insight": "25 of 25 warehouse tables fully documented, averaging a 99.7% data quality score across 29 scored tables"
+      }
     },
     {
       "category": "Business Intelligence",
@@ -325,7 +396,202 @@
         "EATP-013",
         "EATP-014",
         "EATP-015"
-      ]
+      ],
+      "cockpit": {
+        "kpis": [
+          {
+            "project_id": "EATP-008",
+            "label": "Net Sales",
+            "value_display": "€9.5M",
+            "trend": {
+              "direction": "up",
+              "text": "6.4% vs. PY"
+            }
+          },
+          {
+            "project_id": "EATP-009",
+            "label": "On-Hand Units",
+            "value_display": "178,893",
+            "trend": {
+              "direction": "up",
+              "text": "7.1% vs. PY"
+            }
+          },
+          {
+            "project_id": "EATP-011",
+            "label": "Revenue",
+            "value_display": "€9.5M",
+            "trend": {
+              "direction": "up",
+              "text": "6.4% vs. PY"
+            }
+          },
+          {
+            "project_id": "EATP-012",
+            "label": "Active Customers",
+            "value_display": "5,528",
+            "trend": {
+              "direction": "up",
+              "text": "9.3% vs. PY"
+            }
+          }
+        ],
+        "radar": {
+          "indicators": [
+            {
+              "name": "Sales Intelligence",
+              "max": 100
+            },
+            {
+              "name": "Inventory\nIntelligence",
+              "max": 100
+            },
+            {
+              "name": "Procurement\nIntelligence",
+              "max": 100
+            },
+            {
+              "name": "Financial\nIntelligence",
+              "max": 100
+            },
+            {
+              "name": "Customer\nIntelligence",
+              "max": 100
+            },
+            {
+              "name": "Human Resources\nIntelligence",
+              "max": 100
+            },
+            {
+              "name": "Executive\nDashboard Platform",
+              "max": 100
+            },
+            {
+              "name": "Operational\nPerformance\nAnalytics",
+              "max": 100
+            }
+          ],
+          "values": [
+            42.4,
+            45.8,
+            0.0,
+            42.4,
+            57.3,
+            10.3,
+            42.4,
+            100.0
+          ],
+          "meta": [
+            {
+              "project_id": "EATP-008",
+              "kpi_label": "Net Sales",
+              "value_display": "€9.5M",
+              "trend": {
+                "direction": "up",
+                "text": "6.4% vs. PY"
+              }
+            },
+            {
+              "project_id": "EATP-009",
+              "kpi_label": "On-Hand Units",
+              "value_display": "178,893",
+              "trend": {
+                "direction": "up",
+                "text": "7.1% vs. PY"
+              }
+            },
+            {
+              "project_id": "EATP-010",
+              "kpi_label": "Purchase Spend",
+              "value_display": "€5.2M",
+              "trend": {
+                "direction": "down",
+                "text": "1.9% vs. PY"
+              }
+            },
+            {
+              "project_id": "EATP-011",
+              "kpi_label": "Revenue",
+              "value_display": "€9.5M",
+              "trend": {
+                "direction": "up",
+                "text": "6.4% vs. PY"
+              }
+            },
+            {
+              "project_id": "EATP-012",
+              "kpi_label": "Active Customers",
+              "value_display": "5,528",
+              "trend": {
+                "direction": "up",
+                "text": "9.3% vs. PY"
+              }
+            },
+            {
+              "project_id": "EATP-013",
+              "kpi_label": "Headcount",
+              "value_display": "33,321",
+              "trend": {
+                "direction": "up",
+                "text": "0.1% vs. PY"
+              }
+            },
+            {
+              "project_id": "EATP-014",
+              "kpi_label": "Net Sales",
+              "value_display": "€9.5M",
+              "trend": {
+                "direction": "up",
+                "text": "6.4% vs. PY"
+              }
+            },
+            {
+              "project_id": "EATP-015",
+              "kpi_label": "Shipments",
+              "value_display": "21,001",
+              "trend": {
+                "direction": "up",
+                "text": "17.6% vs. PY"
+              }
+            }
+          ]
+        },
+        "list": [
+          {
+            "project_id": "EATP-008",
+            "value_display": "€9.5M"
+          },
+          {
+            "project_id": "EATP-009",
+            "value_display": "178,893"
+          },
+          {
+            "project_id": "EATP-010",
+            "value_display": "€5.2M"
+          },
+          {
+            "project_id": "EATP-011",
+            "value_display": "€9.5M"
+          },
+          {
+            "project_id": "EATP-012",
+            "value_display": "5,528"
+          },
+          {
+            "project_id": "EATP-013",
+            "value_display": "33,321"
+          },
+          {
+            "project_id": "EATP-014",
+            "value_display": "€9.5M"
+          },
+          {
+            "project_id": "EATP-015",
+            "value_display": "21,001"
+          }
+        ],
+        "insight": "Store channel leads with 81.8% of FY2025 net sales"
+      }
     },
     {
       "category": "Advanced Analytics",
@@ -337,7 +603,8 @@
         "EATP-019",
         "EATP-020",
         "EATP-021"
-      ]
+      ],
+      "cockpit": null
     },
     {
       "category": "Artificial Intelligence",
@@ -348,7 +615,8 @@
         "EATP-024",
         "EATP-025",
         "EATP-026"
-      ]
+      ],
+      "cockpit": null
     }
   ],
   "platform_stats": {

@@ -67,6 +67,41 @@
 
   .empty { font-size: 13px; color: var(--text-muted); padding: 40px; text-align: center; }
 
+  /* Group cockpit (EATP-027 Wave 3) -- one composed view per group instead
+     of a grid of project cards: header, 4 headline KPIs (reusing each
+     project's own Summary numbers), a central visual, a quick-access list
+     and one real insight. Business Intelligence first (its own checkpoint);
+     other groups replicate this same molde in theirs. */
+  .cockpit-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+  .cockpit-badge { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; font-size: 13px; flex-shrink: 0; }
+  .cockpit-title { font-size: 18px; font-weight: 600; margin: 0; }
+  .cockpit-subtitle { font-size: 12px; color: var(--text-muted); margin: 2px 0 0; }
+
+  .cockpit-kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
+  .cockpit-kpi-card { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 16px 18px; }
+  .cockpit-kpi-icon { font-size: 14px; margin-bottom: 10px; line-height: 1; }
+  .cockpit-kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 6px; }
+  .cockpit-kpi-value { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cockpit-kpi-trend { font-size: 11px; font-weight: 500; margin-top: 6px; }
+  .cockpit-kpi-trend.up { color: var(--positive); }
+  .cockpit-kpi-trend.down { color: var(--negative); }
+
+  .cockpit-columns { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--gap-grid); margin-bottom: var(--gap-grid); align-items: stretch; }
+  .cockpit-visual-card { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: var(--pad-card); }
+  .cockpit-visual-card .chart { width: 100%; height: 360px; }
+  .cockpit-list-card { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 10px; display: flex; flex-direction: column; }
+  .cockpit-list-row { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: var(--radius-control); cursor: pointer; }
+  .cockpit-list-row:hover { background: rgba(0,0,0,0.03); }
+  .cockpit-list-row.static { cursor: default; }
+  .cockpit-list-row.static:hover { background: none; }
+  .cockpit-list-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
+  .cockpit-list-name { font-size: 13px; font-weight: 500; flex: 1; }
+  .cockpit-list-value { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .cockpit-list-arrow { font-size: 12px; color: var(--text-muted); }
+
+  .cockpit-insight { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-radius: var(--radius-card); font-size: 13px; color: var(--text-primary); }
+  .cockpit-insight-icon { font-size: 15px; flex-shrink: 0; }
+
   /* Same-document navigation between master <-> group. */
   ::view-transition-old(root) { animation: bv-fade-out 260ms ease-out both; }
   ::view-transition-new(root) { animation: bv-fade-in 260ms ease-out both; }
@@ -96,7 +131,7 @@
 </div>
 
 <script type="module">
-import { buildKPICard } from '/design/static/charts.js';
+import { buildKPICard, buildRadarChart } from '/design/static/charts.js';
 
 const CATEGORY_HUES = {
   'enterprise-data-platform': '#4F63E8',
@@ -126,6 +161,18 @@ function formatEur(v) {
   if (v >= 1e6) return `EUR ${(v / 1e6).toFixed(1)}M`;
   return `EUR ${v.toLocaleString('en-US')}`;
 }
+
+function withAlpha(hex, alpha) {
+  const h = hex.replace('#', '');
+  const r = parseInt(h.substring(0, 2), 16);
+  const g = parseInt(h.substring(2, 4), 16);
+  const b = parseInt(h.substring(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+// One glyph per headline KPI card -- the same plain-text-icon convention
+// the platform home's own KPI row already uses (no icon library).
+const BI_KPI_ICONS = { 'EATP-008': '▲', 'EATP-009': '▦', 'EATP-011': '€', 'EATP-012': '●' };
 
 function openProject(port) {
   document.body.classList.add('leaving');
@@ -230,16 +277,88 @@ function renderMaster() {
   renderCategoryNav(null);
 }
 
-function renderGroup(slug) {
-  const group = portfolio.groups.find((g) => g.slug === slug);
-  if (!group) { renderMaster(); return; }
+// Business Intelligence cockpit: header, 4 headline KPIs, an 8-axis radar
+// (one axis per project, YoY growth % indexed to the group's own spread --
+// see build_portfolio_data.py) and a quick-access list to each project's
+// own Summary, plus one real insight computed from the same data. The other
+// 3 groups still render the plain grid below until they get this same
+// treatment in their own checkpoint (docs/... EATP-027 Wave 3 plan).
+function renderBusinessIntelligenceCockpit(group) {
+  const hue = CATEGORY_HUES[group.slug];
+  const cockpit = group.cockpit;
+  const projects = group.projects.map((id) => portfolio.projectsById[id]);
+
+  contentEl.innerHTML = `
+    <div class="breadcrumb" id="back-to-platform">← Platform</div>
+    <div class="cockpit-header">
+      <div class="cockpit-badge" style="background:${hue}">${CATEGORY_INITIALS[group.slug]}</div>
+      <div>
+        <h1 class="cockpit-title">${escapeHtml(group.category)}</h1>
+        <p class="cockpit-subtitle">${projects.length} domains · FY2025</p>
+      </div>
+    </div>
+    <div class="cockpit-kpi-row" id="cockpit-kpi-row"></div>
+    <div class="cockpit-columns">
+      <div class="cockpit-visual-card">
+        <p class="card-title" style="margin:0 0 14px;">KPI growth by domain — FY2025 vs. PY, indexed to the group's own range</p>
+        <div id="cockpit-radar" class="chart"></div>
+      </div>
+      <div class="cockpit-list-card" id="cockpit-list"></div>
+    </div>
+    ${cockpit.insight ? `
+      <div class="cockpit-insight" style="background:${withAlpha(hue, 0.08)}">
+        <span class="cockpit-insight-icon" style="color:${hue}">◆</span>${escapeHtml(cockpit.insight)}
+      </div>` : ''}
+  `;
+
+  document.getElementById('back-to-platform').addEventListener('click', () => { location.hash = '#/'; });
+
+  document.getElementById('cockpit-kpi-row').innerHTML = cockpit.kpis.map((k) => `
+    <div class="cockpit-kpi-card">
+      <div class="cockpit-kpi-icon" style="color:${hue}">${BI_KPI_ICONS[k.project_id] || '●'}</div>
+      <div class="cockpit-kpi-label">${escapeHtml(k.label)}</div>
+      <div class="cockpit-kpi-value">${escapeHtml(k.value_display)}</div>
+      ${k.trend ? `<div class="cockpit-kpi-trend ${k.trend.direction === 'down' ? 'down' : 'up'}">${k.trend.direction === 'down' ? '↓' : '↑'} ${escapeHtml(k.trend.text)}</div>` : ''}
+    </div>
+  `).join('');
+
+  buildRadarChart('cockpit-radar', {
+    indicators: cockpit.radar.indicators,
+    series: [{ name: group.category, data: cockpit.radar.values, color: hue }],
+    showLegend: false,
+    valueFormatter: (v, i) => {
+      const m = cockpit.radar.meta[i];
+      return `${m.value_display}${m.trend ? ` (${m.trend.direction === 'down' ? '↓' : '↑'} ${m.trend.text})` : ''}`;
+    },
+  });
+
+  const listEl = document.getElementById('cockpit-list');
+  listEl.innerHTML = cockpit.list.map((row) => {
+    const p = portfolio.projectsById[row.project_id];
+    return `
+      <div class="cockpit-list-row" data-port="${p.port ?? ''}">
+        <span class="cockpit-list-dot" style="background:${hue}"></span>
+        <span class="cockpit-list-name">${escapeHtml(p.name)}</span>
+        <span class="cockpit-list-value">${escapeHtml(row.value_display)}</span>
+        <span class="cockpit-list-arrow">→</span>
+      </div>
+    `;
+  }).join('');
+  listEl.querySelectorAll('.cockpit-list-row').forEach((el) => {
+    el.addEventListener('click', () => openProject(el.dataset.port));
+  });
+
+  renderCategoryNav(group.slug);
+}
+
+function renderGroupGrid(group) {
   const projects = group.projects.map((id) => portfolio.projectsById[id]);
   const done = projects.filter((p) => p.status === 'Done').length;
 
   contentEl.innerHTML = `
     <div class="breadcrumb" id="back-to-platform">← Platform</div>
     <h1 class="page-title">
-      <span class="section-badge" style="background:${CATEGORY_HUES[slug]}">${CATEGORY_INITIALS[slug]}</span>
+      <span class="section-badge" style="background:${CATEGORY_HUES[group.slug]}">${CATEGORY_INITIALS[group.slug]}</span>
       ${escapeHtml(group.category)} <span class="pill">${done}/${projects.length} done</span>
     </h1>
     <p class="desc">${projects.length} projects in this group. Click any card to open its own interface.</p>
@@ -249,7 +368,17 @@ function renderGroup(slug) {
   const cardsEl = document.getElementById('group-cards');
   cardsEl.innerHTML = projects.map((p) => projectCard(p, { wide: true })).join('');
   attachCardHandlers(cardsEl);
-  renderCategoryNav(slug);
+  renderCategoryNav(group.slug);
+}
+
+function renderGroup(slug) {
+  const group = portfolio.groups.find((g) => g.slug === slug);
+  if (!group) { renderMaster(); return; }
+  if (group.slug === 'business-intelligence' && group.cockpit) {
+    renderBusinessIntelligenceCockpit(group);
+  } else {
+    renderGroupGrid(group);
+  }
 }
 
 function parseHash() {
