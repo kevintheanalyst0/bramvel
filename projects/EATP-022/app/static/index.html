@@ -28,11 +28,13 @@
   .nav-item {
     display: flex; align-items: center; gap: 10px;
     padding: 9px 12px; border-radius: var(--radius-control);
-    font-size: 13px; color: var(--text-secondary); cursor: default;
-    margin-bottom: 2px;
+    font-size: 13px; color: var(--text-secondary); text-decoration: none;
+    cursor: pointer; margin-bottom: 2px;
   }
-  .nav-item .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--hue-violet); flex-shrink: 0; }
-  .nav-item.active { background: var(--accent-tint); color: var(--accent); font-weight: 500; }
+  .nav-item:hover:not(.active):not(.disabled) { background: rgba(0,0,0,0.04); }
+  .nav-item .dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
+  .nav-item.active { background: var(--accent-tint); color: var(--accent); font-weight: 500; cursor: default; }
+  .nav-item.disabled { color: var(--text-muted); cursor: not-allowed; }
 
   .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .header-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 24px 32px 18px; border-bottom: 1px solid var(--border-divider); }
@@ -128,11 +130,7 @@
   <div class="sidebar">
     <div class="brand">Bramvel Retail Group</div>
     <div class="brand-sub">Enterprise Analytics Platform</div>
-    <div class="nav-item active"><span class="dot" style="background:var(--hue-violet)"></span>Business Copilot</div>
-    <div class="nav-item"><span class="dot" style="background:var(--hue-violet)"></span>Natural Language Analytics</div>
-    <div class="nav-item"><span class="dot" style="background:var(--hue-violet)"></span>Executive AI Assistant</div>
-    <div class="nav-item"><span class="dot" style="background:var(--hue-violet)"></span>Intelligent Recommendations</div>
-    <div class="nav-item"><span class="dot" style="background:var(--hue-violet)"></span>AI Decision Support</div>
+    <div id="group-nav"></div>
   </div>
   <div class="main">
     <div class="header-row">
@@ -175,6 +173,9 @@
 
 <script type="module">
 import { buildBarChart, buildKPICard } from '/design/static/charts.js';
+import { renderGroupSidebar } from '/design/static/sidebar.js';
+
+renderGroupSidebar(document.getElementById('group-nav'), 'EATP-022');
 
 const messagesEl = document.getElementById('messages');
 const insightsBody = document.getElementById('insights-body');
