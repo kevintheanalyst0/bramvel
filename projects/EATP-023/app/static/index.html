@@ -102,6 +102,7 @@
      added purely to show/hide the new summary page alongside #content. */
   .page { display: none; }
   .page.active { display: block; }
+  .hidden { display: none !important; }
   .summary-role-note { font-size: 12px; color: var(--text-secondary); padding: 8px 0 2px; }
   .summary-anomaly-note { font-size: 11px; color: #B45309; margin-top: 8px; }
 </style>
@@ -128,21 +129,21 @@
         </div>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Summary</button>
+        <button class="summary-btn hidden" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/artificial-intelligence">↑ Portal</a>
       </div>
     </div>
-    <div class="tab-bar" id="tab-bar"></div>
-    <div class="content" id="content">
+    <div class="tab-bar hidden" id="tab-bar"></div>
+    <div class="content hidden" id="content">
       <div class="loading">Loading briefing…</div>
     </div>
-    <!-- Resumen (EATP-027 Wave 2): this project has no static .page divs per
-         role -- a single #content div is re-rendered with each role's
-         briefing. So "back to detail" here just means re-showing #content
-         (its innerHTML was never touched while the summary was open), not
-         re-selecting a page. See JS below. -->
-    <div class="content page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
+    <!-- Resumen (EATP-027 Wave 2): the default entry point. This project has
+         no static .page divs per role -- a single #content div is
+         re-rendered with each role's briefing -- so every role's briefing is
+         pre-fetched in parallel on init (see fetchRoleBriefing/init below),
+         letting the summary show real per-role content on first load
+         instead of "not viewed yet" placeholders. -->
+    <div class="content page active" id="page-summary">
       <div class="kpi-grid" id="summary-kpi-row" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 18px;"></div>
       <div class="summary-grid" id="summary-role-grid"></div>
     </div>
@@ -186,8 +187,8 @@ async function loadMeta() {
   tabBar.innerHTML = roles.map((r) => `<div class="tab" data-role="${r.code}">${r.code.toUpperCase()}</div>`).join('');
   tabBar.querySelectorAll('.tab').forEach((el) => {
     el.addEventListener('click', () => {
-      showDetail();
-      selectRole(el.dataset.role);
+      const go = () => showDetail(el.dataset.role);
+      document.startViewTransition ? document.startViewTransition(go) : go();
     });
   });
 }
@@ -300,11 +301,20 @@ function renderBriefing(data) {
   });
 }
 
+// Fetches and caches a role's briefing without touching #content, so init()
+// can pre-load every role in parallel for the Resumen page (below) without
+// their renders clobbering each other in the single shared #content div.
+async function fetchRoleBriefing(roleCode) {
+  if (_cache[roleCode]) return _cache[roleCode];
+  const data = await fetch(`/api/briefing/${roleCode}`).then((r) => r.json());
+  _cache[roleCode] = data;
+  return data;
+}
+
 async function loadRoleLive(roleCode) {
   contentEl.innerHTML = '<div class="loading">Computing briefing…</div>';
   try {
-    const data = await fetch(`/api/briefing/${roleCode}`).then((r) => r.json());
-    _cache[roleCode] = data;
+    const data = await fetchRoleBriefing(roleCode);
     renderBriefing(data);
   } catch (err) {
     contentEl.innerHTML = `<div class="loading">Request failed: ${escapeHtml(String(err))}</div>`;
@@ -322,12 +332,24 @@ function selectRole(roleCode) {
   loadRoleLive(roleCode);
 }
 
-// Resumen (EATP-027 Wave 2). #content already holds whichever role's
-// briefing was last rendered -- it is never rebuilt on toggle -- so
-// "back to detail" is just re-showing it, no re-selection needed.
-function showDetail() {
+// Resumen (EATP-027 Wave 2) -- the default entry point (see init below).
+// Detail always shows #content plus the role tab bar; the header's
+// "Summary" button always goes back up to the Resumen, never to a
+// remembered role.
+function showDetail(roleCode) {
   pageSummary.classList.remove('active');
-  contentEl.style.display = '';
+  contentEl.classList.remove('hidden');
+  tabBar.classList.remove('hidden');
+  document.getElementById('summary-toggle').classList.remove('hidden');
+  selectRole(roleCode);
+}
+
+function showSummaryPage() {
+  pageSummary.classList.add('active');
+  contentEl.classList.add('hidden');
+  tabBar.classList.add('hidden');
+  document.getElementById('summary-toggle').classList.add('hidden');
+  renderSummary();
 }
 
 function renderSummary() {
@@ -392,31 +414,27 @@ function renderSummary() {
 
   document.querySelectorAll('#summary-role-grid .summary-card-link').forEach((el) => {
     el.addEventListener('click', () => {
-      const go = () => {
-        showDetail();
-        selectRole(el.dataset.goto);
-      };
+      const go = () => showDetail(el.dataset.goto);
       document.startViewTransition ? document.startViewTransition(go) : go();
     });
   });
 }
 
-document.getElementById('summary-toggle')?.addEventListener('click', () => {
-  const go = () => {
-    renderSummary();
-    contentEl.style.display = 'none';
-    pageSummary.classList.add('active');
-  };
-  document.startViewTransition ? document.startViewTransition(go) : go();
-});
-document.getElementById('back-to-detail')?.addEventListener('click', () => {
-  document.startViewTransition ? document.startViewTransition(showDetail) : showDetail();
+document.getElementById('summary-toggle').addEventListener('click', () => {
+  document.startViewTransition ? document.startViewTransition(showSummaryPage) : showSummaryPage();
 });
 
 async function init() {
   await loadMeta();
   await loadScenarios();
-  if (roles.length) selectRole(roles[0].code);
+  if (roles.length) {
+    // Pre-fetch every role's briefing in parallel so the Resumen -- now the
+    // default landing page -- shows real per-role content immediately
+    // instead of "not viewed yet" placeholders. A failed fetch here just
+    // leaves that one role's card on the placeholder; its tab retries on click.
+    await Promise.all(roles.map((r) => fetchRoleBriefing(r.code).catch(() => null)));
+  }
+  renderSummary();
 }
 
 init();

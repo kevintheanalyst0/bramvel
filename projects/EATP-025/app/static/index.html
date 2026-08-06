@@ -105,6 +105,7 @@
 
   .page { display: none; }
   .page.active { display: block; }
+  .hidden { display: none !important; }
   .card-title { font-size: 13px; font-weight: 600; margin: 0 0 14px 0; }
   .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap-grid); margin-bottom: 22px; }
   .card {
@@ -157,12 +158,12 @@
         </div>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Summary</button>
+        <button class="summary-btn hidden" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/artificial-intelligence">↑ Portal</a>
       </div>
     </div>
 
-    <div class="page active" id="page-detail">
+    <div class="page" id="page-detail">
       <div class="tab-bar" id="tab-bar"></div>
       <div class="card-grid" id="card-grid"><div class="loading">Loading recommendation cards…</div></div>
 
@@ -174,16 +175,14 @@
       </div>
     </div>
 
-    <!-- Resumen (EATP-027 Wave 2) -- not a tab: this project's "tabs" are
-         method-filter labels over one shared card list, not separate pages,
-         so there is no natural per-tab mini chart to reuse. The summary is
-         instead an aggregate KPI row (volume, coverage, confidence) plus a
-         compact per-method breakdown and the same model-performance chart,
-         all built from data page-detail already fetched. Reached only via
-         the header's "Resumen" button; "Volver al detalle" restores
-         whichever method filter was last active. -->
-    <div class="page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
+    <!-- Resumen (EATP-027 Wave 2) -- the default entry point. Not a tab:
+         this project's "tabs" are method-filter labels over one shared card
+         list, not separate pages, so there is no natural per-tab mini chart
+         to reuse. The summary is instead an aggregate KPI row (volume,
+         coverage, confidence) plus a compact per-method breakdown and the
+         same model-performance chart, all built from data page-detail
+         already fetched. -->
+    <div class="page active" id="page-summary">
       <div class="kpi-row" id="summary-kpi-row"></div>
       <div class="summary-grid">
         <div class="card">
@@ -237,20 +236,19 @@ function goToDetail(method) {
   }
   document.getElementById('page-summary').classList.remove('active');
   document.getElementById('page-detail').classList.add('active');
+  document.getElementById('summary-toggle').classList.remove('hidden');
   requestAnimationFrame(() => requestAnimationFrame(() => _charts.forEach((c) => c.resize())));
 }
 
+function goToSummary() {
+  document.getElementById('page-detail').classList.remove('active');
+  document.getElementById('page-summary').classList.add('active');
+  document.getElementById('summary-toggle').classList.add('hidden');
+  renderSummary();
+}
+
 document.getElementById('summary-toggle').addEventListener('click', () => {
-  const go = () => {
-    document.getElementById('page-detail').classList.remove('active');
-    document.getElementById('page-summary').classList.add('active');
-    renderSummary();
-  };
-  document.startViewTransition ? document.startViewTransition(go) : go();
-});
-document.getElementById('back-to-detail').addEventListener('click', () => {
-  const go = () => goToDetail();
-  document.startViewTransition ? document.startViewTransition(go) : go();
+  document.startViewTransition ? document.startViewTransition(goToSummary) : goToSummary();
 });
 document.querySelectorAll('.summary-card-link').forEach((el) => {
   el.addEventListener('click', () => {
@@ -461,8 +459,9 @@ function renderSummary() {
   }
 }
 
-loadMeta();
-loadCards();
+Promise.all([loadMeta(), loadCards()]).then(() => {
+  renderSummary();
+});
 </script>
 </body>
 </html>
