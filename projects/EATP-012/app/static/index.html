@@ -27,11 +27,13 @@
   .nav-item {
     display: flex; align-items: center; gap: 10px;
     padding: 9px 12px; border-radius: var(--radius-control);
-    font-size: 13px; color: var(--text-secondary); cursor: pointer;
-    margin-bottom: 2px;
+    font-size: 13px; color: var(--text-secondary); text-decoration: none;
+    cursor: pointer; margin-bottom: 2px;
   }
-  .nav-item .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--hue-blue); flex-shrink: 0; }
-  .nav-item.active { background: var(--accent-tint); color: var(--accent); font-weight: 500; }
+  .nav-item:hover:not(.active):not(.disabled) { background: rgba(0,0,0,0.04); }
+  .nav-item .dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
+  .nav-item.active { background: var(--accent-tint); color: var(--accent); font-weight: 500; cursor: default; }
+  .nav-item.disabled { color: var(--text-muted); cursor: not-allowed; }
   .main { flex: 1; padding: 28px 36px; max-width: 1320px; }
   .header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
   .title-block { display: flex; gap: 14px; }
@@ -103,11 +105,7 @@
   <div class="sidebar">
     <div class="brand">Bramvel Retail Group</div>
     <div class="brand-sub">Enterprise Analytics Platform</div>
-    <div class="nav-item"><span class="dot" style="background:var(--hue-blue)"></span>Sales Intelligence</div>
-    <div class="nav-item"><span class="dot" style="background:var(--hue-teal)"></span>Inventory Intelligence</div>
-    <div class="nav-item"><span class="dot" style="background:var(--hue-amber)"></span>Procurement Intelligence</div>
-    <div class="nav-item"><span class="dot" style="background:var(--hue-coral)"></span>Financial Intelligence</div>
-    <div class="nav-item active"><span class="dot" style="background:var(--hue-coral)"></span>Customer Intelligence</div>
+    <div id="group-nav"></div>
   </div>
   <div class="main">
     <div class="header-row">
@@ -228,6 +226,9 @@
 
 <script type="module">
 import { buildBarChart, buildAreaChart, buildHeatmap, buildSankey } from '/design/static/charts.js';
+import { renderGroupSidebar } from '/design/static/sidebar.js';
+
+renderGroupSidebar(document.getElementById('group-nav'), 'EATP-012');
 
 const fmtEUR = (v) => v == null ? '—' : '€' + Math.round(v).toLocaleString('en-US');
 const fmtEURCompact = (v) => v == null ? '—' : '€' + (v / 1e6).toFixed(2) + 'M';
