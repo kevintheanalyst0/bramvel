@@ -131,7 +131,7 @@
 </div>
 
 <script type="module">
-import { buildKPICard, buildRadarChart } from '/design/static/charts.js';
+import { buildKPICard, buildRadarChart, buildGaugeChart } from '/design/static/charts.js';
 
 const CATEGORY_HUES = {
   'enterprise-data-platform': '#4F63E8',
@@ -173,6 +173,7 @@ function withAlpha(hex, alpha) {
 // One glyph per headline KPI card -- the same plain-text-icon convention
 // the platform home's own KPI row already uses (no icon library).
 const BI_KPI_ICONS = { 'EATP-008': '▲', 'EATP-009': '▦', 'EATP-011': '€', 'EATP-012': '●' };
+const DP_KPI_ICONS = { 'EATP-003': '▤', 'EATP-004': '▦', 'EATP-006': '◎', 'EATP-007': '⇄' };
 
 function openProject(port) {
   document.body.classList.add('leaving');
@@ -351,6 +352,86 @@ function renderBusinessIntelligenceCockpit(group) {
   renderCategoryNav(group.slug);
 }
 
+// Enterprise Data Platform cockpit: same molde as Business Intelligence,
+// central visual is a needle gauge on EATP-006's real Data Quality Score
+// instead of a radar (this group has one natural single score, not 8
+// comparable KPIs). 3 of its 7 projects (001/002/005) have no interface at
+// all -- their list rows render without a value, arrow or hover, since
+// there is nowhere for them to navigate.
+function renderEnterpriseDataPlatformCockpit(group) {
+  const hue = CATEGORY_HUES[group.slug];
+  const cockpit = group.cockpit;
+  const domainCount = group.projects.filter((id) => id !== 'EATP-027').length;
+
+  contentEl.innerHTML = `
+    <div class="breadcrumb" id="back-to-platform">← Platform</div>
+    <div class="cockpit-header">
+      <div class="cockpit-badge" style="background:${hue}">${CATEGORY_INITIALS[group.slug]}</div>
+      <div>
+        <h1 class="cockpit-title">${escapeHtml(group.category)}</h1>
+        <p class="cockpit-subtitle">${domainCount} domains · FY2025</p>
+      </div>
+    </div>
+    <div class="cockpit-kpi-row" id="cockpit-kpi-row"></div>
+    <div class="cockpit-columns">
+      <div class="cockpit-visual-card">
+        <p class="card-title" style="margin:0 0 14px;">Data Quality Score — average across every scored warehouse table</p>
+        <div id="cockpit-gauge" class="chart"></div>
+      </div>
+      <div class="cockpit-list-card" id="cockpit-list"></div>
+    </div>
+    ${cockpit.insight ? `
+      <div class="cockpit-insight" style="background:${withAlpha(hue, 0.08)}">
+        <span class="cockpit-insight-icon" style="color:${hue}">◆</span>${escapeHtml(cockpit.insight)}
+      </div>` : ''}
+  `;
+
+  document.getElementById('back-to-platform').addEventListener('click', () => { location.hash = '#/'; });
+
+  document.getElementById('cockpit-kpi-row').innerHTML = cockpit.kpis.map((k) => `
+    <div class="cockpit-kpi-card">
+      <div class="cockpit-kpi-icon" style="color:${hue}">${DP_KPI_ICONS[k.project_id] || '●'}</div>
+      <div class="cockpit-kpi-label">${escapeHtml(k.label)}</div>
+      <div class="cockpit-kpi-value">${escapeHtml(k.value_display)}</div>
+      ${k.trend ? `<div class="cockpit-kpi-trend ${k.trend.direction === 'down' ? 'down' : 'up'}">${k.trend.direction === 'down' ? '↓' : '↑'} ${escapeHtml(k.trend.text)}</div>` : ''}
+    </div>
+  `).join('');
+
+  buildGaugeChart('cockpit-gauge', {
+    value: cockpit.gauge.value,
+    label: cockpit.gauge.label,
+    color: hue,
+    valueFormatter: (v) => `${v.toFixed(1)}%`,
+  });
+
+  const listEl = document.getElementById('cockpit-list');
+  listEl.innerHTML = cockpit.list.map((row) => {
+    const p = portfolio.projectsById[row.project_id];
+    if (!row.has_value) {
+      return `
+        <div class="cockpit-list-row static">
+          <span class="cockpit-list-dot" style="background:var(--border-divider)"></span>
+          <span class="cockpit-list-name" style="color:var(--text-muted)">${escapeHtml(p.name)}</span>
+          <span class="cockpit-list-value">No interface — data layer</span>
+        </div>
+      `;
+    }
+    return `
+      <div class="cockpit-list-row" data-port="${p.port ?? ''}">
+        <span class="cockpit-list-dot" style="background:${hue}"></span>
+        <span class="cockpit-list-name">${escapeHtml(p.name)}</span>
+        <span class="cockpit-list-value">${escapeHtml(row.value_display)}</span>
+        <span class="cockpit-list-arrow">→</span>
+      </div>
+    `;
+  }).join('');
+  listEl.querySelectorAll('.cockpit-list-row:not(.static)').forEach((el) => {
+    el.addEventListener('click', () => openProject(el.dataset.port));
+  });
+
+  renderCategoryNav(group.slug);
+}
+
 function renderGroupGrid(group) {
   const projects = group.projects.map((id) => portfolio.projectsById[id]);
   const done = projects.filter((p) => p.status === 'Done').length;
@@ -376,6 +457,8 @@ function renderGroup(slug) {
   if (!group) { renderMaster(); return; }
   if (group.slug === 'business-intelligence' && group.cockpit) {
     renderBusinessIntelligenceCockpit(group);
+  } else if (group.slug === 'enterprise-data-platform' && group.cockpit) {
+    renderEnterpriseDataPlatformCockpit(group);
   } else {
     renderGroupGrid(group);
   }
