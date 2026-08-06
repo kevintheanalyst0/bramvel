@@ -171,7 +171,6 @@
       <option value="fact">Fact</option>
       <option value="mart">Mart</option>
     </select>
-    <select id="owner-filter"><option value="">All owners</option></select>
   </div>
 
   <p class="result-count" id="result-count"></p>
@@ -198,12 +197,6 @@ async function loadFacets() {
     opt.value = s; opt.textContent = s;
     schemaSelect.appendChild(opt);
   }
-  const ownerSelect = document.getElementById("owner-filter");
-  for (const o of facets.owners) {
-    const opt = document.createElement("option");
-    opt.value = o; opt.textContent = o;
-    ownerSelect.appendChild(opt);
-  }
 }
 
 async function loadCoverage() {
@@ -217,12 +210,10 @@ function currentParams() {
   const q = document.getElementById("search").value.trim();
   const schema = document.getElementById("schema-filter").value;
   const kind = document.getElementById("kind-filter").value;
-  const owner_project = document.getElementById("owner-filter").value;
   const params = new URLSearchParams();
   if (q) params.set("q", q);
   if (schema) params.set("schema", schema);
   if (kind) params.set("kind", kind);
-  if (owner_project) params.set("owner_project", owner_project);
   return params;
 }
 
@@ -252,7 +243,6 @@ function render() {
       <div class="head">
         ${badge(t.kind, "kind-" + t.kind)}
         <span class="table-title">${t.schema}.${t.name}</span>
-        ${badge(t.owner_project, "owner")}
         ${badge(fmtInt(t.row_count) + " rows", "stat")}
         ${badge("loaded " + fmtDate(t.last_loaded_at), "stat")}
       </div>
@@ -305,7 +295,6 @@ async function toggleDetail(row) {
 document.getElementById("search").addEventListener("input", refresh);
 document.getElementById("schema-filter").addEventListener("change", refresh);
 document.getElementById("kind-filter").addEventListener("change", refresh);
-document.getElementById("owner-filter").addEventListener("change", refresh);
 
 (async function init() {
   await loadFacets();

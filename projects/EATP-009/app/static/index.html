@@ -102,12 +102,12 @@
   <div class="main">
     <div class="header-row">
       <div class="title-block">
-        <h1>Inventory Intelligence <span class="pill">Production ready</span></h1>
-        <p class="desc">Stock position, availability, excess and shrinkage across the 434-location network — EATP-009. Every KPI and dimensional cut calls the semantic layer directly (ADR-008 / ADR-015).</p>
+        <h1>Inventory Intelligence</h1>
+        <p class="desc">Stock position, availability, excess and shrinkage across the 434-location network.</p>
         <p class="meta" id="meta-row">Loading…</p>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <button class="summary-btn" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/business-intelligence">↑ Portal</a>
       </div>
     </div>
@@ -186,34 +186,34 @@
          a tab itself: reached only via the header's "Resumen" button, and
          "Volver al detalle" below returns to whichever tab was last open. -->
     <div class="page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
       <div class="kpi-row" id="summary-kpi-row"></div>
       <div class="summary-grid">
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Network Position</p>
-            <span class="summary-card-link" data-goto="network">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="network">View detail →</span>
           </div>
           <div id="summary-network-by-country" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Availability</p>
-            <span class="summary-card-link" data-goto="availability">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="availability">View detail →</span>
           </div>
           <div id="summary-availability-trend" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Excess &amp; Slow Movers</p>
-            <span class="summary-card-link" data-goto="excess">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="excess">View detail →</span>
           </div>
           <div id="summary-aging" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Shrinkage</p>
-            <span class="summary-card-link" data-goto="shrinkage">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="shrinkage">View detail →</span>
           </div>
           <div id="summary-shrinkage-trend" class="chart mini"></div>
         </div>
@@ -319,7 +319,7 @@ async function renderNetworkPosition() {
   const d = await getJSON('/api/network-position');
   _cache.network = d;
   document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · As of ${d.as_of} · Owner: EATP-009 Inventory Intelligence`;
+    `As of ${d.as_of}`;
 
   const k = d.kpis;
   document.getElementById('network-kpi-row').innerHTML = kpiCardsHTML(k);

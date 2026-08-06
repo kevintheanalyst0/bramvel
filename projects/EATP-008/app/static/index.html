@@ -101,12 +101,12 @@
   <div class="main">
     <div class="header-row">
       <div class="title-block">
-        <h1>Sales Intelligence <span class="pill">Production ready</span></h1>
-        <p class="desc">Revenue, margin and volume across product, store, channel and time — EATP-008. Every number calls the semantic layer directly (ADR-008 / ADR-015).</p>
+        <h1>Sales Intelligence</h1>
+        <p class="desc">Revenue, margin and volume across product, store, channel and time.</p>
         <p class="meta" id="meta-row">Loading…</p>
       </div>
       <div class="header-actions">
-        <button class="summary-btn" id="summary-toggle">Resumen</button>
+        <button class="summary-btn" id="summary-toggle">Summary</button>
         <a class="portal-btn" href="http://localhost:8000/#/group/business-intelligence">↑ Portal</a>
       </div>
     </div>
@@ -191,34 +191,34 @@
          it doesn't fit the "reuse the exact same buildXChart call" rule the
          other four mini cards follow. -->
     <div class="page" id="page-summary">
-      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Volver al detalle</button>
+      <button class="summary-btn" id="back-to-detail" style="margin-bottom: 16px;">← Back to detail</button>
       <div class="kpi-row" id="summary-kpi-row"></div>
       <div class="summary-grid">
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Executive Summary</p>
-            <span class="summary-card-link" data-goto="exec">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="exec">View detail →</span>
           </div>
           <div id="summary-trend" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Product Performance</p>
-            <span class="summary-card-link" data-goto="product">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="product">View detail →</span>
           </div>
           <div id="summary-category" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Channel</p>
-            <span class="summary-card-link" data-goto="channel">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="channel">View detail →</span>
           </div>
           <div id="summary-channel" class="chart mini"></div>
         </div>
         <div class="card">
           <div class="summary-card-title">
             <p class="card-title" style="margin:0;">Promotions</p>
-            <span class="summary-card-link" data-goto="promo">Ver detalle →</span>
+            <span class="summary-card-link" data-goto="promo">View detail →</span>
           </div>
           <div id="summary-promo" class="chart mini"></div>
         </div>
@@ -333,7 +333,7 @@ async function renderExecutiveSummary() {
   const d = await getJSON('/api/executive-summary');
   _cache.execSummary = d;
   document.getElementById('meta-row').textContent =
-    `Data profile: ${d.profile} · Fiscal year ${d.current_year} · Owner: EATP-008 Sales Intelligence`;
+    `Fiscal year ${d.current_year}`;
 
   document.getElementById('kpi-row').innerHTML = kpiCardsHTML(d.kpis);
 
