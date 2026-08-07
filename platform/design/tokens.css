@@ -1,3 +1,24 @@
+/* Self-hosted variable Inter, two Latin subsets -- see
+   platform/design/static/fonts/README.md and ADR-018. Declared with a
+   font-weight range (100 900) because the file is a variable font; every
+   caller still only ever requests 400/500/600 per the weight rule below. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/design/static/fonts/Inter-Variable-latin.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/design/static/fonts/Inter-Variable-latin-ext.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
   --bg-page: #FFFFFF;
   --bg-sidebar: #FAFAFA;
@@ -25,11 +46,25 @@
   --positive: #16A34A;
   --negative: #DC2626;
   --font-family: 'Inter', system-ui, sans-serif;
+  /* Typographic scale -- docs/governance/design-system.md's Typography
+     table, one token per role. Never a weight heavier than 600 (also
+     that doc's rule); weight stays inline per element since it varies by
+     state (e.g. nav-item active), not by size. */
+  --fs-3xs: 10px;  /* micro tags/pills, e.g. AI gallery card kind badge */
+  --fs-2xs: 11px;  /* KPI label, meta notes, "open" links */
+  --fs-xs: 12px;   /* meta row, pills, trend text, secondary labels */
+  --fs-sm: 13px;   /* body/description, nav label, empty-state text */
+  --fs-md: 14px;   /* card title, project/card name */
+  --fs-lg: 18px;   /* group/cockpit section title */
+  --fs-brand: 22px; /* sidebar wordmark -- Kevin-commissioned logo lockup, one deliberate exception to the page-title being the largest text */
+  --fs-xl: 30px;   /* page title -- bumped from 24px per Kevin's reference mockup */
+  --fs-2xl: 26px;  /* KPI number -- the page's single largest figure */
+  --lh-body: 1.5;
   --radius-card: 12px;
   --radius-control: 9px;
   --radius-pill: 999px;
   --pad-card: 22px;
   --gap-grid: 16px;
-  --sidebar-width: 250px;
+  --sidebar-width: 260px;
   --shadow-card: 0 1px 2px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.04);
 }

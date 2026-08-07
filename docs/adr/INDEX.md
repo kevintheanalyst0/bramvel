@@ -19,6 +19,8 @@
 | ADR-015 | Replace Power BI with Apache ECharts + FastAPI for all dashboards | Accepted |
 | ADR-016 | AI projects default to a pre-authored scenario library, live API optional | Accepted |
 | ADR-017 | Layered platform portal, static registry, per-project ports kept | Accepted |
+| ADR-018 | Motion, Floating UI and self-hosted Inter for the platform home's next visual pass | Accepted |
+| ADR-019 | Lucide replaces plain-glyph icons on the platform home | Accepted |
 
 ## Rules
 

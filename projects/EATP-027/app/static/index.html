@@ -6,6 +6,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="stylesheet" href="/design/tokens.css" />
 <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<!-- ADR-018/019: pinned versions, CDN-only (no bundler) -- same pattern as ECharts above. -->
+<script src="https://cdn.jsdelivr.net/npm/lucide@1.29.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@floating-ui/core@1.8.0/dist/floating-ui.core.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@floating-ui/dom@1.8.0/dist/floating-ui.dom.umd.min.js"></script>
 <style>
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -15,11 +19,25 @@
     background: var(--bg-page);
     color: var(--text-primary);
   }
+  /* Lucide icons (ADR-019) -- sized in em so each icon tracks its own
+     text context's font-size instead of a fixed px value per usage site. */
+  [data-lucide] { width: 1em; height: 1em; stroke-width: 1.75; flex-shrink: 0; }
+
   .shell { display: flex; min-height: 100vh; }
   .sidebar { width: var(--sidebar-width); background: var(--bg-sidebar); border-right: 1px solid var(--border-divider); padding: 24px 16px; flex-shrink: 0; }
-  .brand { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
-  .brand-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 28px; }
-  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--radius-control); font-size: 13px; color: var(--text-secondary); cursor: pointer; margin-bottom: 2px; }
+  /* Brand lockup: the one place the company identifies itself, so it
+     carries more visual weight than the --fs-* scale's other entries.
+     Logo mark is Kevin's own commissioned artwork (cropped straight from
+     his reference image, not a redraw -- see
+     platform/design/static/logo/README.md), "Bramvel" replaces "Bramvel
+     Retail Group" as the wordmark to match it exactly. Weight stays at
+     600 -- design-system.md's ceiling -- so the increase is in size, not
+     in going heavier than every other title on the page. */
+  .brand-lockup { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; }
+  .brand-mark { width: 30px; height: auto; flex-shrink: 0; }
+  .brand { font-size: var(--fs-brand); font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+  .brand-sub { font-size: var(--fs-xs); color: var(--text-muted); margin-top: 2px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--radius-control); font-size: var(--fs-sm); color: var(--text-secondary); cursor: pointer; margin-bottom: 2px; }
   .nav-item .dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
   .nav-item.active { background: var(--accent-tint); color: var(--accent); font-weight: 500; }
   .nav-item:hover:not(.active) { background: rgba(0,0,0,0.03); }
@@ -28,24 +46,25 @@
   .main { flex: 1; min-width: 0; overflow-y: auto; }
   .content { padding: 28px 36px 60px; max-width: 1240px; }
 
-  .breadcrumb { font-size: 12px; color: var(--accent); cursor: pointer; margin-bottom: 10px; display: inline-flex; align-items: center; gap: 4px; }
+  .breadcrumb { font-size: var(--fs-xs); color: var(--accent); cursor: pointer; margin-bottom: 10px; display: inline-flex; align-items: center; gap: 4px; }
   .breadcrumb:hover { text-decoration: underline; }
 
-  .page-title { font-size: 24px; font-weight: 600; margin: 0 0 6px 0; display: flex; align-items: center; gap: 12px; }
-  .pill { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 500; background: var(--status-done-bg); color: var(--status-done-text); }
-  .desc { font-size: 13px; color: var(--text-secondary); margin: 0 0 24px; max-width: 720px; line-height: 1.6; }
+  .page-title { font-size: var(--fs-xl); font-weight: 600; margin: 0 0 6px 0; display: flex; align-items: center; gap: 12px; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); font-size: var(--fs-xs); font-weight: 500; background: var(--status-done-bg); color: var(--status-done-text); }
+  .desc { font-size: var(--fs-sm); color: var(--text-secondary); margin: 0 0 24px; max-width: 720px; line-height: var(--lh-body); }
 
   .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--gap-grid); margin-bottom: 36px; }
   .kpi-card { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 18px 20px; }
 
-  .section { margin-bottom: 40px; }
-  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-  .section-title-block { display: flex; align-items: center; gap: 12px; }
-  .section-badge { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; font-weight: 600; font-size: 13px; }
-  .section-title { font-size: 16px; font-weight: 600; margin: 0; }
-  .section-count { font-size: 12px; color: var(--text-muted); }
-  .group-link { font-family: var(--font-family); font-size: 12px; font-weight: 500; color: var(--accent); background: var(--accent-tint); border: none; border-radius: var(--radius-control); padding: 8px 14px; cursor: pointer; white-space: nowrap; }
-  .group-link:hover { filter: brightness(0.96); }
+  /* .section-badge is the only survivor of this page's pre-cockpit (Wave 3)
+     grid layout -- reused below by renderGroupGrid()'s page header. Its
+     siblings (.section, .section-header, .section-title-block,
+     .section-title, .section-count, .group-link) rendered nothing once the
+     cockpit layout replaced the plain project grid as the home's default
+     view, so they were removed rather than kept as unused CSS. */
+  .section-badge { width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; font-weight: 600; font-size: var(--fs-md); }
+
+  .card-title { font-size: var(--fs-md); font-weight: 600; color: var(--text-primary); margin: 0; }
 
   .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
   .card-grid.wide { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
@@ -59,13 +78,23 @@
   .project-card.no-app { cursor: default; opacity: 0.72; }
   .project-card.no-app:hover { transform: none; box-shadow: var(--shadow-card); }
   .project-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-  .project-name { font-size: 14px; font-weight: 600; margin: 2px 0 0; }
-  .project-objective { font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin: 0; }
+  .project-name { font-size: var(--fs-md); font-weight: 600; margin: 2px 0 0; }
+  .project-objective { font-size: var(--fs-xs); color: var(--text-secondary); line-height: var(--lh-body); margin: 0; }
   .project-footer { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; }
-  .no-app-note { font-size: 11px; color: var(--text-muted); }
-  .open-link { font-size: 11px; font-weight: 500; color: var(--accent); }
+  .no-app-note { font-size: var(--fs-2xs); color: var(--text-muted); }
+  .open-link { font-size: var(--fs-2xs); font-weight: 500; color: var(--accent); display: inline-flex; align-items: center; gap: 3px; }
 
-  .empty { font-size: 13px; color: var(--text-muted); padding: 40px; text-align: center; }
+  /* Page-shell loading skeleton -- shown for the one fetch (portfolio.json)
+     that has to resolve before there is anything to render at all. Same
+     shimmer recipe buildKPICard() already uses for its own per-card
+     skeleton (platform/design/static/charts.js) so a card doesn't visibly
+     change animation style once real KPI cards replace these placeholders. */
+  .skel { background: linear-gradient(90deg, #F0F0F2 25%, #F7F7F8 37%, #F0F0F2 63%); background-size: 400% 100%; animation: skel-shimmer 1.4s ease infinite; border-radius: var(--radius-control); }
+  .skel-title { width: 420px; max-width: 70%; height: 26px; margin-bottom: 10px; }
+  .skel-desc { width: 100%; max-width: 640px; height: 14px; margin-bottom: 24px; }
+  .skel-kpi { height: 92px; border-radius: var(--radius-card); }
+  .skel-section { height: 320px; border-radius: var(--radius-card); margin-top: 28px; }
+  @keyframes skel-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
 
   /* Group cockpit (EATP-027 Wave 3) -- one composed view per group instead
      of a grid of project cards: header, 4 headline KPIs (reusing each
@@ -73,34 +102,56 @@
      and one real insight. Business Intelligence first (its own checkpoint);
      other groups replicate this same molde in theirs. */
   .cockpit-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
-  .cockpit-badge { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; font-size: 13px; flex-shrink: 0; }
-  .cockpit-title { font-size: 18px; font-weight: 600; margin: 0; }
-  .cockpit-subtitle { font-size: 12px; color: var(--text-muted); margin: 2px 0 0; }
+  .cockpit-badge { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; font-size: var(--fs-sm); flex-shrink: 0; }
+  .cockpit-title { font-size: var(--fs-lg); font-weight: 600; margin: 0; }
+  .cockpit-subtitle { font-size: var(--fs-xs); color: var(--text-muted); margin: 2px 0 0; }
 
   .cockpit-kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
   .cockpit-kpi-card { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 16px 18px; }
-  .cockpit-kpi-icon { font-size: 14px; margin-bottom: 10px; line-height: 1; }
-  .cockpit-kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 6px; }
-  .cockpit-kpi-value { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .cockpit-kpi-trend { font-size: 11px; font-weight: 500; margin-top: 6px; }
+  .cockpit-kpi-icon { font-size: var(--fs-md); margin-bottom: 10px; line-height: 1; }
+  .cockpit-kpi-label { font-size: var(--fs-2xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: .02em; margin-bottom: 6px; }
+  .cockpit-kpi-value { font-size: var(--fs-2xl); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cockpit-kpi-trend { font-size: var(--fs-xs); font-weight: 500; margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; }
   .cockpit-kpi-trend.up { color: var(--positive); }
   .cockpit-kpi-trend.down { color: var(--negative); }
 
-  .cockpit-columns { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--gap-grid); margin-bottom: var(--gap-grid); align-items: stretch; }
+  .cockpit-columns { display: grid; grid-template-columns: 1.7fr 1fr; gap: var(--gap-grid); margin-bottom: var(--gap-grid); align-items: stretch; }
   .cockpit-visual-card { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: var(--pad-card); }
   .cockpit-visual-card .chart { width: 100%; height: 360px; }
+
+  /* 2 charts sharing the space one used to (Kevin: "no le podemos llamar
+     dashboard a algo que solo tiene un chart") -- BI/DP/AA cockpits only.
+     AI keeps its single gallery: see build_portfolio_data.py's comment on
+     why that group is the deliberate exception with nothing chart-shaped to
+     add a 2nd from. Was a 2x2 grid of 4 -- Kevin: too many, felt cramped
+     and all one color. Side-by-side pair instead: each chart gets the same
+     360px height the single original chart always had, just half the
+     width, and per-item palette color (not one flat hue) everywhere that's
+     more than a single series -- see mountExtraCharts(). */
+  .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; height: 360px; }
+  .chart-grid-cell { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .chart-grid-title { font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); margin: 0 0 10px; }
+  .chart-grid-cell .chart { flex: 1; min-height: 0; }
   .cockpit-list-card { background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 10px; display: flex; flex-direction: column; }
-  .cockpit-list-row { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: var(--radius-control); cursor: pointer; }
-  .cockpit-list-row:hover { background: rgba(0,0,0,0.03); }
+  /* Kevin: rows read as static dashboard content, not something to click --
+     a header explaining the affordance, above every row instead of hoping
+     one gets discovered by accident. */
+  .cockpit-list-header { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 10px 10px; border-bottom: 1px solid var(--border-divider); margin-bottom: 4px; }
+  .cockpit-list-header .card-title { margin: 0; }
+  .cockpit-list-hint { font-size: var(--fs-2xs); color: var(--text-muted); display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .cockpit-list-row { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: var(--radius-control); cursor: pointer; transition: background-color 0.12s ease; }
+  .cockpit-list-row:hover { background: var(--accent-tint); }
+  .cockpit-list-row:hover .cockpit-list-arrow { color: var(--accent); }
+  .cockpit-list-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-tint); }
   .cockpit-list-row.static { cursor: default; }
   .cockpit-list-row.static:hover { background: none; }
   .cockpit-list-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
-  .cockpit-list-name { font-size: 13px; font-weight: 500; flex: 1; }
-  .cockpit-list-value { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-  .cockpit-list-arrow { font-size: 12px; color: var(--text-muted); }
+  .cockpit-list-name { font-size: var(--fs-sm); font-weight: 500; flex: 1; }
+  .cockpit-list-value { font-size: var(--fs-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .cockpit-list-arrow { font-size: var(--fs-xs); color: var(--text-muted); display: flex; align-items: center; transition: color 0.12s ease; }
 
-  .cockpit-insight { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-radius: var(--radius-card); font-size: 13px; color: var(--text-primary); }
-  .cockpit-insight-icon { font-size: 15px; flex-shrink: 0; }
+  .cockpit-insight { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-radius: var(--radius-card); font-size: var(--fs-sm); color: var(--text-primary); }
+  .cockpit-insight-icon { font-size: var(--fs-md); flex-shrink: 0; }
 
   /* Platform home embeds all 4 full cockpits stacked, one after another
      (not a card linking out to each) -- a divider between consecutive
@@ -112,9 +163,22 @@
      real scenario excerpts instead of a chart -- see build_portfolio_data.py. */
   .cockpit-gallery { display: flex; flex-direction: column; gap: 10px; }
   .cockpit-gallery-card { background: var(--bg-page); border: 1px solid var(--border-divider); border-radius: var(--radius-control); padding: 12px 14px; }
-  .cockpit-gallery-kind { display: inline-block; font-size: 10px; text-transform: uppercase; letter-spacing: .03em; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-bottom: 8px; }
-  .cockpit-gallery-prompt { font-size: 12.5px; font-weight: 600; color: var(--text-primary); margin: 0 0 4px; }
-  .cockpit-gallery-response { font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin: 0; }
+  .cockpit-gallery-kind { display: inline-block; font-size: var(--fs-3xs); text-transform: uppercase; letter-spacing: .03em; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-bottom: 8px; }
+  .cockpit-gallery-prompt { font-size: var(--fs-sm); font-weight: 600; color: var(--text-primary); margin: 0 0 4px; }
+  .cockpit-gallery-response { font-size: var(--fs-xs); color: var(--text-secondary); line-height: var(--lh-body); margin: 0; }
+
+  /* Floating UI tooltip (ADR-018) -- one shared element, repositioned per
+     target by computePosition(). Styled to match charts.js's own
+     TOOLTIP_BASE (white surface, --border-divider, same shadow) so a chart
+     tooltip and this DOM tooltip read as the same system. */
+  #bv-tooltip {
+    position: absolute; top: 0; left: 0; width: max-content; max-width: 280px;
+    background: #FFFFFF; border: 1px solid var(--border-divider); border-radius: 10px;
+    padding: 8px 12px; font-size: var(--fs-xs); line-height: var(--lh-body); color: var(--text-primary);
+    box-shadow: 0 6px 20px rgba(16,18,22,0.10);
+    pointer-events: none; opacity: 0; transition: opacity 0.15s ease-out; z-index: 50;
+  }
+  #bv-tooltip.visible { opacity: 1; }
 
   /* Same-document navigation between master <-> group. */
   ::view-transition-old(root) { animation: bv-fade-out 260ms ease-out both; }
@@ -131,21 +195,41 @@
 <body>
 <div class="shell">
   <div class="sidebar">
-    <div class="brand">Bramvel Retail Group</div>
-    <div class="brand-sub">Enterprise Analytics Platform</div>
+    <div class="brand-lockup">
+      <img class="brand-mark" src="/design/static/logo/bramvel-mark.png" alt="Bramvel" width="145" height="185">
+      <div>
+        <div class="brand">Bramvel</div>
+        <div class="brand-sub">Enterprise Analytics Platform</div>
+      </div>
+    </div>
     <div class="nav-item active" data-route="/"><span class="dot" style="background:var(--accent)"></span>Platform home</div>
     <div class="nav-sep"></div>
     <div id="category-nav"></div>
   </div>
   <div class="main">
     <div class="content" id="content">
-      <div class="empty">Loading platform…</div>
+      <div class="skel skel-title"></div>
+      <div class="skel skel-desc"></div>
+      <div class="kpi-row">
+        <div class="skel skel-kpi"></div>
+        <div class="skel skel-kpi"></div>
+        <div class="skel skel-kpi"></div>
+        <div class="skel skel-kpi"></div>
+        <div class="skel skel-kpi"></div>
+      </div>
+      <div class="skel skel-section"></div>
     </div>
   </div>
 </div>
+<div id="bv-tooltip" role="tooltip"></div>
 
 <script type="module">
-import { buildKPICard, buildRadarChart, buildGaugeChart, buildBubble } from '/design/static/charts.js';
+import { buildKPICard, buildRadarChart, buildGaugeChart, buildBubble, buildBarChart, buildDonutChart, buildLineChart } from '/design/static/charts.js';
+import { BRAMVEL_ECHARTS_THEME } from '/design/echarts-theme.js';
+// ADR-018: jsdelivr's dependency-resolving +esm endpoint -- motion's own
+// dist/es/index.mjs has a bare `framer-motion/dom` import a plain <script
+// type="module"> can't resolve without this rewrite.
+import { animate, stagger } from 'https://cdn.jsdelivr.net/npm/motion@13.0.0/+esm';
 
 const CATEGORY_HUES = {
   'enterprise-data-platform': '#4F63E8',
@@ -186,14 +270,50 @@ function withAlpha(hex, alpha) {
 
 // One glyph per headline KPI card -- the same plain-text-icon convention
 // the platform home's own KPI row already uses (no icon library).
-const BI_KPI_ICONS = { 'EATP-008': '▲', 'EATP-009': '▦', 'EATP-011': '€', 'EATP-012': '●' };
-const DP_KPI_ICONS = { 'EATP-003': '▤', 'EATP-004': '▦', 'EATP-006': '◎', 'EATP-007': '⇄' };
-const AA_KPI_ICONS = { 'EATP-016': '≈', 'EATP-018': '◐', 'EATP-019': '▣', 'EATP-020': '€' };
-const AI_KPI_ICONS = { null: '▤', 'EATP-023': '◉', 'EATP-025': '★' };
+// Lucide (ADR-019) -- every name below verified to resolve in the pinned
+// lucide@1.29.0 bundle before use (no bundler here to catch a typo'd name
+// at build time, so this was checked in a real browser instead).
+function icon(name) { return `<i data-lucide="${name}"></i>`; }
+const BI_KPI_ICONS = { 'EATP-008': icon('trending-up'), 'EATP-009': icon('package'), 'EATP-011': icon('euro'), 'EATP-012': icon('users') };
+const DP_KPI_ICONS = { 'EATP-003': icon('list-checks'), 'EATP-004': icon('table'), 'EATP-006': icon('shield-check'), 'EATP-007': icon('git-branch') };
+const AA_KPI_ICONS = { 'EATP-016': icon('target'), 'EATP-018': icon('pie-chart'), 'EATP-019': icon('gauge'), 'EATP-020': icon('euro') };
+const AI_KPI_ICONS = { null: icon('library'), 'EATP-023': icon('user-check'), 'EATP-025': icon('sparkles') };
 
 function openProject(port) {
   document.body.classList.add('leaving');
   setTimeout(() => { window.location.href = `http://localhost:${port}/`; }, 180);
+}
+
+// -- Floating UI (ADR-018) -- one shared tooltip element, repositioned per
+// target rather than one node per row. Shows each project's real
+// `objective` from portfolio.json (never invented copy) on hover/focus of a
+// cockpit-list-row -- the row itself only has room for name + one value.
+const tooltipEl = document.getElementById('bv-tooltip');
+let tooltipHideTimer = null;
+
+function showTooltip(target) {
+  const text = target.dataset.tooltip;
+  if (!text) return;
+  clearTimeout(tooltipHideTimer);
+  tooltipEl.textContent = text;
+  tooltipEl.classList.add('visible');
+  FloatingUIDOM.computePosition(target, tooltipEl, {
+    placement: 'top',
+    middleware: [FloatingUIDOM.offset(8), FloatingUIDOM.flip(), FloatingUIDOM.shift({ padding: 8 })],
+  }).then(({ x, y }) => {
+    tooltipEl.style.transform = `translate(${x}px, ${y}px)`;
+  });
+}
+
+function hideTooltip() {
+  tooltipHideTimer = setTimeout(() => tooltipEl.classList.remove('visible'), 60);
+}
+
+function attachTooltip(el) {
+  el.addEventListener('mouseenter', () => showTooltip(el));
+  el.addEventListener('mouseleave', hideTooltip);
+  el.addEventListener('focus', () => showTooltip(el));
+  el.addEventListener('blur', hideTooltip);
 }
 
 function projectCard(p, { wide } = { wide: false }) {
@@ -209,7 +329,7 @@ function projectCard(p, { wide } = { wide: false }) {
       ${wide ? `<p class="project-objective">${escapeHtml(p.objective)}</p>` : ''}
       <div class="project-footer">
         ${clickable
-          ? `<span class="open-link">Open →</span>`
+          ? `<span class="open-link">Open ${icon('arrow-right')}</span>`
           : `<span class="no-app-note">No interface — data layer</span>`}
       </div>
     </div>
@@ -242,11 +362,11 @@ function renderCategoryNav(activeSlug) {
 function renderMaster() {
   const stats = portfolio.platform_stats;
   const kpis = [
-    { label: 'Projects', value: `${stats.done_projects}/${stats.total_projects}`, note: 'Done', color: '#4F63E8', icon: '✓' },
-    { label: 'Stores', value: stats.stores.toLocaleString('en-US'), note: `${stats.countries} countries`, color: '#12B5A0', icon: '⌂' },
-    { label: 'Active SKUs', value: stats.active_skus.toLocaleString('en-US'), note: 'assortment', color: '#E8A33D', icon: '■' },
-    { label: 'Employees', value: stats.employees.toLocaleString('en-US'), note: 'headcount', color: '#7C5CE0', icon: '●' },
-    { label: 'Net revenue', value: formatEur(stats.net_revenue_eur), note: 'FY2025 narrative', color: '#E8637A', icon: '€' },
+    { label: 'Projects', value: `${stats.done_projects}/${stats.total_projects}`, note: 'Done', color: '#4F63E8', icon: icon('check-check') },
+    { label: 'Stores', value: stats.stores.toLocaleString('en-US'), note: `${stats.countries} countries`, color: '#12B5A0', icon: icon('store') },
+    { label: 'Active SKUs', value: stats.active_skus.toLocaleString('en-US'), note: 'assortment', color: '#E8A33D', icon: icon('package') },
+    { label: 'Employees', value: stats.employees.toLocaleString('en-US'), note: 'headcount', color: '#7C5CE0', icon: icon('users') },
+    { label: 'Net revenue', value: formatEur(stats.net_revenue_eur), note: 'FY2025 narrative', color: '#E8637A', icon: icon('euro') },
   ];
 
   // The home is the front door AND the destination -- all 4 group cockpits
@@ -257,7 +377,7 @@ function renderMaster() {
     <p class="desc">The complete Enterprise Analytics Transformation Program: ${stats.total_projects} projects across data platform, business intelligence, advanced analytics and artificial intelligence -- one entry point into all of it.</p>
     <div class="kpi-row" id="kpi-row"></div>
     <div id="cockpit-sections">
-      ${portfolio.groups.map((g) => (COCKPIT_RENDERERS[g.slug] && g.cockpit ? COCKPIT_RENDERERS[g.slug].html(g) : '')).join('')}
+      ${portfolio.groups.map((g) => (COCKPIT_RENDERERS[g.slug] && g.cockpit ? COCKPIT_RENDERERS[g.slug].html(g, { embedded: true }) : '')).join('')}
     </div>
   `;
 
@@ -288,13 +408,19 @@ function renderMaster() {
 // #/group/<slug> route.
 // ---------------------------------------------------------------------------
 
-function cockpitHeaderHTML(group, domainCount) {
+// `embedded: true` means this cockpit is one of four stacked under the
+// master home's own <h1 class="page-title"> (see renderMaster) -- only one
+// <h1> belongs on a document, so the section heading drops to <h2> there.
+// On the standalone /group/<slug> route this is the page's only heading,
+// so it stays <h1> (the default).
+function cockpitHeaderHTML(group, domainCount, { embedded = false } = {}) {
   const hue = CATEGORY_HUES[group.slug];
+  const Tag = embedded ? 'h2' : 'h1';
   return `
     <div class="cockpit-header">
       <div class="cockpit-badge" style="background:${hue}">${CATEGORY_INITIALS[group.slug]}</div>
       <div>
-        <h1 class="cockpit-title">${escapeHtml(group.category)}</h1>
+        <${Tag} class="cockpit-title">${escapeHtml(group.category)}</${Tag}>
         <p class="cockpit-subtitle">${domainCount} domains · FY2025</p>
       </div>
     </div>
@@ -305,14 +431,94 @@ function cockpitKpiRowHTML(group) {
   return `<div class="cockpit-kpi-row" id="cockpit-kpi-row-${group.slug}" style="grid-template-columns:repeat(${group.cockpit.kpis.length}, 1fr)"></div>`;
 }
 
+// -- 4-chart grid (BI/DP/AA cockpits) -- slot 0 is the group's own existing
+// chart (radar/gauge/bubble, built by that cockpit's own mount function
+// exactly as before); slots 1-3 come from build_portfolio_data.py's
+// extra_charts, generic enough (bar/donut/line) that one function renders
+// all of them instead of one hand-written block per chart. -------------
+function chartGridSlotHTML(id, title) {
+  return `
+    <div class="chart-grid-cell">
+      <p class="chart-grid-title">${escapeHtml(title)}</p>
+      <div id="${id}" class="chart"></div>
+    </div>
+  `;
+}
+
+// Axis-label formatters, picked by build_portfolio_data.py's own
+// `value_format` hint per chart -- the raw numbers behind these charts span
+// very different scales (hundreds of thousands of EUR down to single-digit
+// EUR at this platform's dev scale profile, see _aa_extra_charts's own
+// comment), so one formatter can't serve all of them without either
+// garbling large axis labels or rounding small ones to nothing.
+const VALUE_FORMATTERS = {
+  eur_compact: (v) => {
+    if (Math.abs(v) >= 1e6) return `€${(v / 1e6).toFixed(1)}M`;
+    if (Math.abs(v) >= 1e3) return `€${(v / 1e3).toFixed(0)}K`;
+    return `€${v}`;
+  },
+  eur_precise: (v) => `€${v.toFixed(2)}`,
+  pct: (v) => `${v}%`,
+  count: (v) => v.toLocaleString('en-US'),
+};
+
+// Kevin: 4 charts/cockpit read "all one color" -- the group hue is right
+// for a single-series line (a trend is one thing happening over time) but
+// forcing every bar in a category breakdown to that same one hue was the
+// actual flat/monochrome culprit. Bars now cycle the platform's own 7-hue
+// chart palette per item, same palette buildDonutChart's slices already
+// use -- one more place drawing from that single source of truth, not a
+// new one invented for this.
+const PALETTE = BRAMVEL_ECHARTS_THEME.color;
+
+function mountExtraCharts(group) {
+  const extras = group.cockpit.extra_charts;
+  if (!extras) return;
+  const hue = CATEGORY_HUES[group.slug];
+  extras.forEach((cfg, i) => {
+    const chartId = `cockpit-extra-${i}-${group.slug}`;
+    const valueFormatter = VALUE_FORMATTERS[cfg.value_format];
+    if (cfg.type === 'bar') {
+      buildBarChart(chartId, {
+        categories: cfg.categories,
+        series: cfg.series.map((s) => ({
+          ...s,
+          data: s.data.map((v, j) => ({ value: v, itemStyle: { color: PALETTE[j % PALETTE.length] } })),
+        })),
+        horizontal: !!cfg.horizontal,
+        showLegend: false,
+        valueFormatter,
+        // These grid-cell tiles are ~280px wide -- ECharts' default 5
+        // value-axis ticks collide once labels are formatted (verified
+        // visually: "€200K"..."€800K" overlapping into one unreadable
+        // blob). 2 ticks fits this width instead.
+        valueAxisSplitNumber: cfg.horizontal ? 2 : undefined,
+      });
+    } else if (cfg.type === 'donut') {
+      buildDonutChart(chartId, {
+        data: cfg.data,
+        showLegend: true,
+        centerLabel: cfg.center_label ? { lines: [{ text: cfg.center_label, fontSize: 18 }] } : undefined,
+      });
+    } else if (cfg.type === 'line') {
+      buildLineChart(chartId, {
+        categories: cfg.categories,
+        series: cfg.series.map((s) => ({ ...s, color: hue })),
+        showLegend: false,
+        valueFormatter,
+      });
+    }
+  });
+}
+
 function mountCockpitKpiRow(group, iconMap) {
   const hue = CATEGORY_HUES[group.slug];
   document.getElementById(`cockpit-kpi-row-${group.slug}`).innerHTML = group.cockpit.kpis.map((k) => `
     <div class="cockpit-kpi-card">
-      <div class="cockpit-kpi-icon" style="color:${hue}">${iconMap[k.project_id] || '●'}</div>
+      <div class="cockpit-kpi-icon" style="color:${hue}">${iconMap[k.project_id] || icon('badge-check')}</div>
       <div class="cockpit-kpi-label">${escapeHtml(k.label)}</div>
       <div class="cockpit-kpi-value">${escapeHtml(k.value_display)}</div>
-      ${k.trend ? `<div class="cockpit-kpi-trend ${k.trend.direction === 'down' ? 'down' : 'up'}">${k.trend.direction === 'down' ? '↓' : '↑'} ${escapeHtml(k.trend.text)}</div>` : ''}
+      ${k.trend ? `<div class="cockpit-kpi-trend ${k.trend.direction === 'down' ? 'down' : 'up'}">${icon(k.trend.direction === 'down' ? 'trending-down' : 'trending-up')} ${escapeHtml(k.trend.text)}</div>` : ''}
     </div>
   `).join('');
 }
@@ -323,18 +529,24 @@ function cockpitInsightHTML(group) {
   const hue = CATEGORY_HUES[group.slug];
   return `
     <div class="cockpit-insight" style="background:${withAlpha(hue, 0.08)}">
-      <span class="cockpit-insight-icon" style="color:${hue}">◆</span>${escapeHtml(insight)}
+      <span class="cockpit-insight-icon" style="color:${hue}">${icon('lightbulb')}</span>${escapeHtml(insight)}
     </div>`;
 }
 
 function mountCockpitList(group, { staticRows = false } = {}) {
   const hue = CATEGORY_HUES[group.slug];
   const listEl = document.getElementById(`cockpit-list-${group.slug}`);
-  listEl.innerHTML = group.cockpit.list.map((row) => {
+  const header = `
+    <div class="cockpit-list-header">
+      <p class="card-title">Projects</p>
+      <span class="cockpit-list-hint">Click to open ${icon('arrow-right')}</span>
+    </div>
+  `;
+  const rows = group.cockpit.list.map((row) => {
     const p = portfolio.projectsById[row.project_id];
     if (staticRows && !row.has_value) {
       return `
-        <div class="cockpit-list-row static">
+        <div class="cockpit-list-row static" data-tooltip="${escapeHtml(p.objective)}">
           <span class="cockpit-list-dot" style="background:var(--border-divider)"></span>
           <span class="cockpit-list-name" style="color:var(--text-muted)">${escapeHtml(p.name)}</span>
           <span class="cockpit-list-value">No interface — data layer</span>
@@ -342,31 +554,39 @@ function mountCockpitList(group, { staticRows = false } = {}) {
       `;
     }
     return `
-      <div class="cockpit-list-row" data-port="${p.port ?? ''}">
+      <div class="cockpit-list-row" data-port="${p.port ?? ''}" data-tooltip="${escapeHtml(p.objective)}" role="button" tabindex="0">
         <span class="cockpit-list-dot" style="background:${hue}"></span>
         <span class="cockpit-list-name">${escapeHtml(p.name)}</span>
         <span class="cockpit-list-value">${escapeHtml(row.value_display)}</span>
-        <span class="cockpit-list-arrow">→</span>
+        <span class="cockpit-list-arrow">${icon('chevron-right')}</span>
       </div>
     `;
   }).join('');
+  listEl.innerHTML = header + rows;
   listEl.querySelectorAll('.cockpit-list-row:not(.static)').forEach((el) => {
     el.addEventListener('click', () => openProject(el.dataset.port));
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openProject(el.dataset.port); }
+    });
   });
+  listEl.querySelectorAll('.cockpit-list-row[data-tooltip]').forEach(attachTooltip);
 }
 
 // -- Business Intelligence: 8-axis radar, one axis per project, YoY growth
 // % indexed to the group's own spread (see build_portfolio_data.py) -------
-function businessIntelligenceCockpitHTML(group) {
+function businessIntelligenceCockpitHTML(group, opts) {
   const projects = group.projects.map((id) => portfolio.projectsById[id]);
+  const extras = group.cockpit.extra_charts || [];
   return `
     <div class="cockpit-section">
-      ${cockpitHeaderHTML(group, projects.length)}
+      ${cockpitHeaderHTML(group, projects.length, opts)}
       ${cockpitKpiRowHTML(group)}
       <div class="cockpit-columns">
         <div class="cockpit-visual-card">
-          <p class="card-title" style="margin:0 0 14px;">KPI growth by domain — FY2025 vs. PY, indexed to the group's own range</p>
-          <div id="cockpit-radar-${group.slug}" class="chart"></div>
+          <div class="chart-grid">
+            ${chartGridSlotHTML(`cockpit-radar-${group.slug}`, 'KPI growth by domain — FY2025 vs. PY, indexed to the range')}
+            ${extras.map((cfg, i) => chartGridSlotHTML(`cockpit-extra-${i}-${group.slug}`, cfg.title)).join('')}
+          </div>
         </div>
         <div class="cockpit-list-card" id="cockpit-list-${group.slug}"></div>
       </div>
@@ -383,27 +603,35 @@ function mountBusinessIntelligenceCockpit(group) {
     indicators: cockpit.radar.indicators,
     series: [{ name: group.category, data: cockpit.radar.values, color: hue }],
     showLegend: false,
+    // Default 65% clipped long axis names ("Procurement Intelligence",
+    // "Executive Dashboard Platform") against this grid cell's now-narrower
+    // width (verified visually) -- this cell's own aspect ratio.
+    radius: '44%',
     valueFormatter: (v, i) => {
       const m = cockpit.radar.meta[i];
       return `${m.value_display}${m.trend ? ` (${m.trend.direction === 'down' ? '↓' : '↑'} ${m.trend.text})` : ''}`;
     },
   });
+  mountExtraCharts(group);
   mountCockpitList(group);
 }
 
 // -- Enterprise Data Platform: needle gauge on EATP-006's real Data Quality
 // Score. 3 of its 7 projects (001/002/005) have no interface at all --
 // their list rows render without a value, arrow or hover. -----------------
-function enterpriseDataPlatformCockpitHTML(group) {
+function enterpriseDataPlatformCockpitHTML(group, opts) {
   const domainCount = group.projects.filter((id) => id !== 'EATP-027').length;
+  const extras = group.cockpit.extra_charts || [];
   return `
     <div class="cockpit-section">
-      ${cockpitHeaderHTML(group, domainCount)}
+      ${cockpitHeaderHTML(group, domainCount, opts)}
       ${cockpitKpiRowHTML(group)}
       <div class="cockpit-columns">
         <div class="cockpit-visual-card">
-          <p class="card-title" style="margin:0 0 14px;">Data Quality Score — average across every scored warehouse table</p>
-          <div id="cockpit-gauge-${group.slug}" class="chart"></div>
+          <div class="chart-grid">
+            ${chartGridSlotHTML(`cockpit-gauge-${group.slug}`, 'Data Quality Score — avg. across every scored table')}
+            ${extras.map((cfg, i) => chartGridSlotHTML(`cockpit-extra-${i}-${group.slug}`, cfg.title)).join('')}
+          </div>
         </div>
         <div class="cockpit-list-card" id="cockpit-list-${group.slug}"></div>
       </div>
@@ -421,7 +649,13 @@ function mountEnterpriseDataPlatformCockpit(group) {
     label: cockpit.gauge.label,
     color: hue,
     valueFormatter: (v) => `${v.toFixed(1)}%`,
+    // Default 92% clipped the 10/90 tick labels against the card edge in
+    // this wider-than-tall grid cell (verified visually) -- this cell's
+    // own aspect ratio, not a change needed anywhere else buildGaugeChart
+    // is used.
+    radius: '78%',
   });
+  mountExtraCharts(group);
   mountCockpitList(group, { staticRows: true });
 }
 
@@ -429,16 +663,19 @@ function mountEnterpriseDataPlatformCockpit(group) {
 // vs. impact/savings (y), bubble size = scope (see build_portfolio_data.py's
 // per-project functions for how each axis is a real, already-required
 // number, not re-derived for this view). -----------------------------------
-function advancedAnalyticsCockpitHTML(group) {
+function advancedAnalyticsCockpitHTML(group, opts) {
   const projects = group.projects.map((id) => portfolio.projectsById[id]);
+  const extras = group.cockpit.extra_charts || [];
   return `
     <div class="cockpit-section">
-      ${cockpitHeaderHTML(group, projects.length)}
+      ${cockpitHeaderHTML(group, projects.length, opts)}
       ${cockpitKpiRowHTML(group)}
       <div class="cockpit-columns">
         <div class="cockpit-visual-card">
-          <p class="card-title" style="margin:0 0 14px;">Confidence vs. impact by domain — bubble size = scope</p>
-          <div id="cockpit-bubble-${group.slug}" class="chart"></div>
+          <div class="chart-grid">
+            ${chartGridSlotHTML(`cockpit-bubble-${group.slug}`, 'Confidence vs. impact by domain — bubble size = scope')}
+            ${extras.map((cfg, i) => chartGridSlotHTML(`cockpit-extra-${i}-${group.slug}`, cfg.title)).join('')}
+          </div>
         </div>
         <div class="cockpit-list-card" id="cockpit-list-${group.slug}"></div>
       </div>
@@ -454,12 +691,13 @@ function mountAdvancedAnalyticsCockpit(group) {
     data: cockpit.bubble,
     xName: 'Confidence',
     yName: 'Impact',
-    grid: { right: 85 },
+    grid: { right: 95, left: 44 },
     tooltipFormatter: (p) => {
       const d = cockpit.bubble[p.dataIndex];
       return `<strong>${p.name}</strong><br/>Confidence/accuracy: ${d.x}%<br/>${escapeHtml(d.impact_note)}<br/>${escapeHtml(d.scope_note)}`;
     },
   });
+  mountExtraCharts(group);
   mountCockpitList(group);
 }
 
@@ -472,11 +710,11 @@ function mountAdvancedAnalyticsCockpit(group) {
 // build_portfolio_data.py's comment on why a 4th would mean inventing one. -
 const AI_GALLERY_HUES = { 'Chat Q&A': '#4F63E8', 'Executive Briefing': '#12B5A0', 'NL Query': '#E8A33D', 'Recommendation': '#7C5CE0', 'What-if Simulation': '#E8637A' };
 
-function artificialIntelligenceCockpitHTML(group) {
+function artificialIntelligenceCockpitHTML(group, opts) {
   const projects = group.projects.map((id) => portfolio.projectsById[id]);
   return `
     <div class="cockpit-section">
-      ${cockpitHeaderHTML(group, projects.length)}
+      ${cockpitHeaderHTML(group, projects.length, opts)}
       ${cockpitKpiRowHTML(group)}
       <div class="cockpit-columns">
         <div class="cockpit-visual-card">
@@ -519,7 +757,7 @@ function renderGroupGrid(group) {
   const done = projects.filter((p) => p.status === 'Done').length;
 
   contentEl.innerHTML = `
-    <div class="breadcrumb" id="back-to-platform">← Platform</div>
+    <div class="breadcrumb" id="back-to-platform">${icon('arrow-left')} Platform</div>
     <h1 class="page-title">
       <span class="section-badge" style="background:${CATEGORY_HUES[group.slug]}">${CATEGORY_INITIALS[group.slug]}</span>
       ${escapeHtml(group.category)} <span class="pill">${done}/${projects.length} done</span>
@@ -539,7 +777,7 @@ function renderGroup(slug) {
   if (!group) { renderMaster(); return; }
   const renderer = group.cockpit && COCKPIT_RENDERERS[group.slug];
   if (!renderer) { renderGroupGrid(group); return; }
-  contentEl.innerHTML = `<div class="breadcrumb" id="back-to-platform">← Platform</div>` + renderer.html(group);
+  contentEl.innerHTML = `<div class="breadcrumb" id="back-to-platform">${icon('arrow-left')} Platform</div>` + renderer.html(group);
   document.getElementById('back-to-platform').addEventListener('click', () => { location.hash = '#/'; });
   renderer.mount(group);
   renderCategoryNav(group.slug);
@@ -552,13 +790,37 @@ function parseHash() {
   return { view: 'master' };
 }
 
-function render() {
+// Entrance stagger (ADR-018/Motion) -- deliberately first-load only, not
+// re-run on every hashchange render(). The native View Transitions API
+// already owns the cross-fade between master <-> group (see the
+// ::view-transition-* rules above); stacking a second, independent fade-in
+// on top of that snapshot swap on every navigation would fight it. The one
+// moment a fresh reveal reads as intentional rather than as jank is the
+// very first paint, so that's the only time this runs.
+function animateFirstLoad() {
+  const targets = document.querySelectorAll('.kpi-card, .cockpit-section, .project-card');
+  if (!targets.length) return;
+  animate(
+    targets,
+    { opacity: [0, 1], transform: ['translateY(10px)', 'translateY(0px)'] },
+    { delay: stagger(0.05, { startDelay: 0.05 }), duration: 0.45, easing: [0.22, 1, 0.36, 1] }
+  );
+}
+
+function renderRoute() {
   const route = parseHash();
-  const doRender = () => { route.view === 'group' ? renderGroup(route.slug) : renderMaster(); };
+  route.view === 'group' ? renderGroup(route.slug) : renderMaster();
+  lucide.createIcons();
+}
+
+// Hash navigation (master <-> group) goes through the native View
+// Transition the CSS above already owns. The very first paint does not --
+// see animateFirstLoad()'s comment for why that one skips it.
+function render() {
   if (document.startViewTransition) {
-    document.startViewTransition(doRender);
+    document.startViewTransition(renderRoute);
   } else {
-    doRender();
+    renderRoute();
   }
 }
 
@@ -566,7 +828,8 @@ async function init() {
   const data = await fetch('/data/portfolio.json').then((r) => r.json());
   data.projectsById = Object.fromEntries(data.projects.map((p) => [p.id, p]));
   portfolio = data;
-  render();
+  renderRoute();
+  animateFirstLoad();
 }
 
 window.addEventListener('hashchange', render);

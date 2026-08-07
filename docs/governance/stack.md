@@ -24,6 +24,10 @@ The only authoritative list of approved technologies. `docs/adr/` records why.
 | Purpose | Technology | Notes |
 |---|---|---|
 | Dashboards | Apache ECharts (JS, via CDN) | FastAPI-served HTML, same pattern as the platform's catalog and quality apps |
+| Floating elements (tooltips, popovers, dropdowns) | Floating UI (`@floating-ui/core` + `@floating-ui/dom`, JS, via CDN -- both UMD builds required, `dom` reads `core` off the global scope rather than bundling it) | Platform home only so far, pinned `1.8.0`. Wired in: project-objective tooltips on cockpit list rows. See ADR-018 |
+| Motion / micro-interactions | Motion (JS, via CDN) | Platform home only so far, pinned `13.0.0`. Wired in: first-load stagger reveal only, deliberately not on hash navigation (see index.html's own comment on why). See ADR-018 |
+| Typeface | Inter, self-hosted variable woff2 | `platform/design/static/fonts/`. Wired into `tokens.css` (shared -- see ADR-018's Consequences). See ADR-018 |
+| Icons | Lucide (JS, via CDN) | Platform home only so far, pinned `1.29.0`, replaces the prior plain-glyph convention. See ADR-019 |
 | Ad-hoc visualisation | Plotly / matplotlib | Inside notebooks and reports |
 | APIs and services | FastAPI | Semantic layer, AI services |
 | Visual verification | Playwright (Python) | Headless-Chromium screenshot capture for methodology.md's Phase 4 visual verification step. See ADR-012. |

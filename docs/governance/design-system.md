@@ -70,11 +70,13 @@ without an ADR.
 | Warning | #B45309 |
 
 ## Typography
-Font family: Inter (Google Fonts).
+Font family: Inter, self-hosted variable woff2 (see ADR-018) --
+`platform/design/static/fonts/`, loaded via `@font-face` in `tokens.css`.
 
 | Element | Size | Weight |
 |---|---|---|
-| Page title | 22-24px | 600 |
+| Brand wordmark (sidebar logo lockup, platform home only) | 22px | 600 |
+| Page title | 30px | 600 |
 | Card title | 13-14px | 600 |
 | Body / description | 13-14px | 400 |
 | Nav label | 13px | 400 (500 when active) |
@@ -84,6 +86,14 @@ Font family: Inter (Google Fonts).
 | Trend text | 12px | 500, with a small up/down arrow icon |
 
 Never use a weight heavier than 600 anywhere.
+
+Page title was 22-24px until 2026-08-06, when Kevin commissioned a specific
+reference mockup (logo + larger wordmark + larger page title) for the
+platform home and asked to match it exactly -- 30px is that reference's
+size, implemented in `platform/design/tokens.css`'s `--fs-xl`. Not yet
+verified against every other project's own page title; if a project titled
+at the old 22-24px looks inconsistent next to the platform home, that's
+this change, not a bug.
 
 ## Spacing and shape
 | Token | Value |

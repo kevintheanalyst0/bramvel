@@ -33,6 +33,7 @@ import json
 import re
 import sys
 import time
+from collections import defaultdict
 from pathlib import Path
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
@@ -216,7 +217,7 @@ BI_PROJECT_KPIS = {
 BI_HEADLINE_PROJECTS = ("EATP-008", "EATP-009", "EATP-011", "EATP-012")
 
 
-def _wrap_label(name: str, max_line_len: int = 18) -> str:
+def _wrap_label(name: str, max_line_len: int = 14) -> str:
     """Greedy word-wrap with a real '\\n' -- ECharts radar axisName doesn't
     reliably auto-wrap long text (its 'overflow: break' + 'width' combo, which
     works on plain axisLabel, does not on radar's axisName), so long project
@@ -341,11 +342,32 @@ def build_business_intelligence_cockpit(sem: _Semantic, project_ids: list[str], 
         else None
     )
 
+    # 1 extra real breakdown of the exact same net_sales metric every KPI
+    # above already uses -- by channel, reusing channel_rows already fetched
+    # for the insight above. Not a new metric (hard rule 6): same metric
+    # name, same FY2025 period, one more `dimensions=[...]` on the identical
+    # resolve() call every other project in this group already makes (see
+    # EATP-008/app/main.py). Kevin: 4 charts/cockpit was too many and read
+    # flat/all-blue -- back to 2 (this group's radar + this), each with
+    # real room and, for a donut, real per-slice color instead of one hue.
+    extra_charts = [
+        {
+            "type": "donut",
+            "title": f"Net Sales by channel — FY{CURRENT_FY}",
+            "data": [
+                {"name": r["sales_channel_channel_name"], "value": round(r["net_sales"])}
+                for r in channel_rows
+            ],
+            "center_label": _fmt_eur_m(total_channel_sales),
+        },
+    ]
+
     return {
         "kpis": kpis,
         "radar": {"indicators": radar_indicators, "values": radar_values, "meta": radar_meta},
         "list": list_rows,
         "insight": insight,
+        "extra_charts": extra_charts,
     }
 
 
@@ -406,11 +428,40 @@ def build_data_platform_cockpit(project_ids: list[str]) -> dict:
         f"averaging a {dq_score:.1f}% data quality score across {dq_table_count} scored tables"
     )
 
+    # 3 extra real breakdowns of the same 3 snapshot files above -- not new
+    # metrics, just grouping the per-table detail that file already carries
+    # instead of collapsing straight to one number. Kevin: 4 charts/cockpit
+    # was too many and read flat/all-blue -- back to 2 (this group's gauge +
+    # this, deepening the exact same Data Quality Score the gauge already
+    # shows, now recolored per-bar instead of one hue).
+    scores_by_domain = defaultdict(list)
+    for t in tables.values():
+        scores_by_domain[t["domain"]].append(t["overall_score"])
+    # Top 5 by score, not all 8 -- verified visually with Playwright that
+    # 6-8 category rows in this tile's height leaves ECharts' own
+    # overlap-avoidance thinning most of the axis labels unrendered.
+    domain_order = sorted(scores_by_domain, key=lambda d: -sum(scores_by_domain[d]) / len(scores_by_domain[d]))[:5]
+
+    extra_charts = [
+        {
+            "type": "bar",
+            "title": "Data Quality Score by domain, top 5",
+            "horizontal": True,
+            "value_format": "pct",
+            "categories": domain_order,
+            "series": [{
+                "name": "Score",
+                "data": [round(sum(scores_by_domain[d]) / len(scores_by_domain[d]), 1) for d in domain_order],
+            }],
+        },
+    ]
+
     return {
         "kpis": kpis,
         "gauge": {"value": round(dq_score, 1), "label": "Data Quality Score", "source_project_id": "EATP-006"},
         "list": list_rows,
         "insight": insight,
+        "extra_charts": extra_charts,
     }
 
 
@@ -541,6 +592,44 @@ def _aa_pricing_optimization(sem: _Semantic, projects_dir: Path) -> dict:
 AA_HEADLINE_PROJECTS = ("EATP-016", "EATP-018", "EATP-019", "EATP-020")
 
 
+def _aa_extra_charts(projects_dir: Path) -> list[dict]:
+    """1 more real chart from EATP-018's own committed cluster_profile.csv --
+    same file already read above for the bubble/KPIs, a different column of
+    it, never a new metric. Kevin: 4 charts/cockpit was too many and read
+    flat/all-blue -- back to 2 (this group's bubble, already multi-color,
+    + this donut, also multi-color per slice)."""
+    # revenue_share per cluster, rolled up from 10 individual clusters to 3
+    # groups by their own already-assigned segment_name prefix ("Category
+    # Specialists -- X") -- 10 raw slices would be illegible at this tile
+    # size, and this is the same "Loyal Customers vs. everyone else" framing
+    # the group's own insight sentence already uses.
+    cluster_rows = _read_csv_dicts(projects_dir / "EATP-018" / "outputs" / "cluster_profile.csv")
+    segment_groups: dict[str, float] = defaultdict(float)
+    for r in cluster_rows:
+        name = r["segment_name"]
+        bucket = "Category Specialists" if name.startswith("Category Specialists") else name
+        segment_groups[bucket] += float(r["revenue_share"])
+    # "Other" absorbs Core Regulars / Dormant -- individually under 4% of
+    # revenue each, not worth their own slice next to an 85% leader.
+    other_groups = {"Core Regulars", "Dormant / Never Active"}
+    segment_data = {"Loyal Customers": 0.0, "Category Specialists": 0.0, "Other": 0.0}
+    for bucket, share in segment_groups.items():
+        key = "Other" if bucket in other_groups else bucket
+        segment_data[key] = segment_data.get(key, 0.0) + share
+
+    return [
+        {
+            "type": "donut",
+            "title": "Revenue share by customer segment — EATP-018",
+            "data": [
+                {"name": name, "value": round(share * 100, 1)}
+                for name, share in segment_data.items() if share > 0
+            ],
+            "center_label": f"{segment_data['Loyal Customers'] * 100:.0f}%",
+        },
+    ]
+
+
 def build_advanced_analytics_cockpit(sem: _Semantic, project_ids: list[str], project_names: dict[str, str]) -> dict:
     log("Advanced Analytics: reading each project's own committed backtest/simulation/elasticity outputs...")
     projects_dir = REPO_ROOT / "projects"
@@ -580,7 +669,13 @@ def build_advanced_analytics_cockpit(sem: _Semantic, project_ids: list[str], pro
         f"drive {seg['revenue_share_pct']}% of FY{CURRENT_FY} net sales"
     )
 
-    return {"kpis": kpis, "bubble": bubble_data, "list": list_rows, "insight": insight}
+    return {
+        "kpis": kpis,
+        "bubble": bubble_data,
+        "list": list_rows,
+        "insight": insight,
+        "extra_charts": _aa_extra_charts(projects_dir),
+    }
 
 
 # Artificial Intelligence group: the deliberate exception to every other

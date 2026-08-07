@@ -86,7 +86,7 @@ function verticalGrid(overrides = {}) {
 
 // Category/value axis pair with the design system's reduced grid: only
 // horizontal splitlines, 1px, --border-divider -- never a vertical one.
-function categoryValueAxes({ categories, valueFormatter, horizontal = false, boundaryGap = true } = {}) {
+function categoryValueAxes({ categories, valueFormatter, horizontal = false, boundaryGap = true, valueAxisSplitNumber } = {}) {
   const categoryAxis = {
     type: 'category',
     data: categories,
@@ -98,6 +98,11 @@ function categoryValueAxes({ categories, valueFormatter, horizontal = false, bou
   };
   const valueAxis = {
     type: 'value',
+    // Undefined keeps ECharts' own default (5) -- only set when a caller
+    // knows its own tile is narrow enough that 5 formatted labels would
+    // collide (verified visually, not a guess -- see buildBarChart callers
+    // passing this).
+    splitNumber: valueAxisSplitNumber,
     axisLine: { show: false },
     axisTick: { show: false },
     axisLabel: { color: TEXT_SECONDARY, formatter: valueFormatter },
@@ -199,7 +204,7 @@ export function buildAreaChart(el, {
 export function buildBarChart(el, {
   categories, series, horizontal = false, stacked = false,
   valueFormatter, showLegend = (series || []).length > 1, grid, tooltipFormatter,
-  barMaxWidth = horizontal ? 28 : 36, extraOption = {},
+  barMaxWidth = horizontal ? 28 : 36, valueAxisSplitNumber, extraOption = {},
 } = {}) {
   const chart = initChart(el);
   // "Rounded on the leading edge": the exposed end of the bar -- top for
@@ -211,7 +216,7 @@ export function buildBarChart(el, {
     tooltip: mergeTooltip({ trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: tooltipFormatter, valueFormatter }),
     legend: showLegend ? legendFor(series.map((s) => s.name)) : undefined,
     grid: verticalGrid(grid),
-    ...categoryValueAxes({ categories, valueFormatter, horizontal }),
+    ...categoryValueAxes({ categories, valueFormatter, horizontal, valueAxisSplitNumber }),
     series: series.map((s, i) => {
       const color = s.color || colorAt(i);
       const isOutermost = !stacked || i === series.length - 1;
@@ -548,7 +553,7 @@ export function buildBubble(el, {
 // progress arc and the needle so the whole dial reads as one value.
 // ---------------------------------------------------------------------------
 export function buildGaugeChart(el, {
-  value, min = 0, max = 100, label, color, valueFormatter, tooltipFormatter, extraOption = {},
+  value, min = 0, max = 100, label, color, valueFormatter, tooltipFormatter, radius = '92%', extraOption = {},
 } = {}) {
   const chart = initChart(el);
   const accent = color || COLORS[0];
@@ -562,7 +567,7 @@ export function buildGaugeChart(el, {
       max,
       startAngle: 210,
       endAngle: -30,
-      radius: '92%',
+      radius,
       pointer: { width: 5, length: '58%', itemStyle: { color: TEXT_PRIMARY } },
       progress: { show: true, width: 14, itemStyle: { color: accent } },
       axisLine: { lineStyle: { width: 14, color: [[1, BORDER_DIVIDER]] } },
@@ -864,17 +869,17 @@ function ensureKPIStyles() {
 .bv-kpi-card { display: flex; flex-direction: column; gap: 8px; }
 .bv-kpi-badge { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .bv-kpi-badge svg { width: 16px; height: 16px; }
-.bv-kpi-label { font-size: 11px; color: ${TEXT_MUTED}; text-transform: uppercase; letter-spacing: .02em; }
-.bv-kpi-value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; color: ${TEXT_PRIMARY}; }
-.bv-kpi-trend { display: inline-flex; align-items: center; gap: 3px; width: fit-content; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px; }
+.bv-kpi-label { font-size: var(--fs-2xs, 11px); color: ${TEXT_MUTED}; text-transform: uppercase; letter-spacing: .02em; }
+.bv-kpi-value { font-size: var(--fs-2xl, 26px); font-weight: 600; font-variant-numeric: tabular-nums; color: ${TEXT_PRIMARY}; }
+.bv-kpi-trend { display: inline-flex; align-items: center; gap: 3px; width: fit-content; font-size: var(--fs-xs, 12px); font-weight: 500; padding: 2px 8px; border-radius: 999px; }
 .bv-kpi-trend.positive { color: ${POSITIVE}; background: rgba(22,163,74,0.1); }
 .bv-kpi-trend.negative { color: ${NEGATIVE}; background: rgba(220,38,38,0.1); }
 .bv-kpi-trend.flat { color: ${TEXT_MUTED}; background: rgba(156,163,175,0.12); }
-.bv-kpi-note { font-size: 11px; color: ${TEXT_MUTED}; }
+.bv-kpi-note { font-size: var(--fs-2xs, 11px); color: ${TEXT_MUTED}; }
 .bv-kpi-skeleton .bv-skel { background: linear-gradient(90deg, #F0F0F2 25%, #F7F7F8 37%, #F0F0F2 63%); background-size: 400% 100%; animation: bv-shimmer 1.4s ease infinite; border-radius: 6px; }
 .bv-skel-badge { width: 30px; height: 30px; border-radius: 8px; }
 .bv-skel-label { width: 60%; height: 10px; }
-.bv-skel-value { width: 80%; height: 22px; }
+.bv-skel-value { width: 80%; height: 26px; }
 @keyframes bv-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
 `;
   document.head.appendChild(style);

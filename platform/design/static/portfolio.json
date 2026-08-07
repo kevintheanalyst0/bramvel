@@ -381,7 +381,34 @@
             "has_value": true
           }
         ],
-        "insight": "25 of 25 warehouse tables fully documented, averaging a 99.7% data quality score across 29 scored tables"
+        "insight": "25 of 25 warehouse tables fully documented, averaging a 99.7% data quality score across 29 scored tables",
+        "extra_charts": [
+          {
+            "type": "bar",
+            "title": "Data Quality Score by domain, top 5",
+            "horizontal": true,
+            "value_format": "pct",
+            "categories": [
+              "Reference",
+              "Finance",
+              "Procurement",
+              "Inventory",
+              "Sales"
+            ],
+            "series": [
+              {
+                "name": "Score",
+                "data": [
+                  100.0,
+                  100.0,
+                  100.0,
+                  100.0,
+                  99.7
+                ]
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -439,7 +466,7 @@
         "radar": {
           "indicators": [
             {
-              "name": "Sales Intelligence",
+              "name": "Sales\nIntelligence",
               "max": 100
             },
             {
@@ -459,11 +486,11 @@
               "max": 100
             },
             {
-              "name": "Human Resources\nIntelligence",
+              "name": "Human\nResources\nIntelligence",
               "max": 100
             },
             {
-              "name": "Executive\nDashboard Platform",
+              "name": "Executive\nDashboard\nPlatform",
               "max": 100
             },
             {
@@ -590,7 +617,28 @@
             "value_display": "21,001"
           }
         ],
-        "insight": "Store channel leads with 81.8% of FY2025 net sales"
+        "insight": "Store channel leads with 81.8% of FY2025 net sales",
+        "extra_charts": [
+          {
+            "type": "donut",
+            "title": "Net Sales by channel — FY2025",
+            "data": [
+              {
+                "name": "Web",
+                "value": 1489560
+              },
+              {
+                "name": "Click&Collect",
+                "value": 245854
+              },
+              {
+                "name": "Store",
+                "value": 7787553
+              }
+            ],
+            "center_label": "€9.5M"
+          }
+        ]
       }
     },
     {
@@ -713,7 +761,28 @@
             "value_display": "77.5%"
           }
         ],
-        "insight": "Loyal Customers customers (28.7% of the base) drive 85.2% of FY2025 net sales"
+        "insight": "Loyal Customers customers (28.7% of the base) drive 85.2% of FY2025 net sales",
+        "extra_charts": [
+          {
+            "type": "donut",
+            "title": "Revenue share by customer segment — EATP-018",
+            "data": [
+              {
+                "name": "Loyal Customers",
+                "value": 85.2
+              },
+              {
+                "name": "Category Specialists",
+                "value": 11.2
+              },
+              {
+                "name": "Other",
+                "value": 3.5
+              }
+            ],
+            "center_label": "85%"
+          }
+        ]
       }
     },
     {
