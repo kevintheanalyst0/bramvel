@@ -24,7 +24,7 @@ def test_meta_available_flag_matches_mart_state(mart_customer_rfm_built):
     assert isinstance(data["available"], bool)
 
 
-def test_segments_endpoint_when_available():
+def test_segments_endpoint_when_available(warehouse_built):
     with TestClient(eatp018_app_main.app) as client:
         r = client.get("/api/segments")
         assert r.status_code == 200
@@ -37,7 +37,7 @@ def test_segments_endpoint_when_available():
             assert row["commercial_recommendation"]
 
 
-def test_rfm_endpoint_when_available():
+def test_rfm_endpoint_when_available(warehouse_built):
     with TestClient(eatp018_app_main.app) as client:
         r = client.get("/api/rfm")
         assert r.status_code == 200
@@ -48,7 +48,7 @@ def test_rfm_endpoint_when_available():
         assert "Never Purchased" in segments
 
 
-def test_silhouette_endpoint_sorted_by_k():
+def test_silhouette_endpoint_sorted_by_k(warehouse_built):
     with TestClient(eatp018_app_main.app) as client:
         r = client.get("/api/silhouette")
         assert r.status_code == 200
@@ -59,7 +59,7 @@ def test_silhouette_endpoint_sorted_by_k():
         assert ks == sorted(ks)
 
 
-def test_stability_endpoint_clears_80_percent_target_on_average():
+def test_stability_endpoint_clears_80_percent_target_on_average(warehouse_built):
     with TestClient(eatp018_app_main.app) as client:
         r = client.get("/api/stability")
         assert r.status_code == 200
@@ -70,7 +70,7 @@ def test_stability_endpoint_clears_80_percent_target_on_average():
         assert sum(values) / len(values) > 0.80
 
 
-def test_scatter_endpoint_returns_series_per_segment():
+def test_scatter_endpoint_returns_series_per_segment(warehouse_built):
     with TestClient(eatp018_app_main.app) as client:
         r = client.get("/api/scatter")
         assert r.status_code == 200

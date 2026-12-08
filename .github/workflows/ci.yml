@@ -23,4 +23,14 @@ jobs:
         run: uv run ruff check .
 
       - name: Test
-        run: uv run pytest -q
+        # One run per folder: the projects reuse the names `src` and `tests`,
+        # so collecting them all in a single process fails on import.
+        run: |
+          failed=0
+          for dir in bramvel_platform projects/*/; do
+            [ -n "$(find "$dir" -name 'test_*.py' -print -quit)" ] || continue
+            echo "::group::$dir"
+            uv run pytest -q "$dir" || { echo "::error::tests failed in $dir"; failed=1; }
+            echo "::endgroup::"
+          done
+          exit $failed

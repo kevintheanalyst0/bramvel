@@ -81,7 +81,7 @@ def test_forecast_endpoint_weeks_are_spaced_exactly_7_days_apart(mart_forecast_b
         assert gaps == {7}
 
 
-def test_accuracy_endpoint_reports_baseline_and_candidates():
+def test_accuracy_endpoint_reports_baseline_and_candidates(warehouse_built):
     with TestClient(eatp016_app_main.app) as client:
         r = client.get("/api/accuracy")
         assert r.status_code == 200

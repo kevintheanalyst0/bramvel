@@ -53,7 +53,7 @@ def test_heatmap_endpoint_returns_products_and_aligned_cells(warehouse_built):
             assert 0 <= y < len(data["products"])
 
 
-def test_accuracy_endpoint_reports_naive_and_lightgbm():
+def test_accuracy_endpoint_reports_naive_and_lightgbm(warehouse_built):
     with TestClient(eatp017_app_main.app) as client:
         r = client.get("/api/accuracy")
         assert r.status_code == 200
@@ -65,7 +65,7 @@ def test_accuracy_endpoint_reports_naive_and_lightgbm():
         assert "lightgbm" in models
 
 
-def test_promo_uplift_endpoint_covers_every_category():
+def test_promo_uplift_endpoint_covers_every_category(warehouse_built):
     with TestClient(eatp017_app_main.app) as client:
         r = client.get("/api/promo-uplift")
         assert r.status_code == 200
@@ -75,7 +75,7 @@ def test_promo_uplift_endpoint_covers_every_category():
         assert len(data["rows"]) == 12
 
 
-def test_calibration_endpoint_reports_coverage_near_target():
+def test_calibration_endpoint_reports_coverage_near_target(warehouse_built):
     with TestClient(eatp017_app_main.app) as client:
         r = client.get("/api/calibration")
         assert r.status_code == 200

@@ -200,13 +200,51 @@ class _Semantic:
 #   snapshot_month  -- December snapshot, e.g. On-Hand Units
 #   snapshot_point  -- period_end only, e.g. Active Customers, Headcount
 BI_PROJECT_KPIS = {
-    "EATP-008": {"metric": "net_sales", "label": "Net Sales", "kind": "flow", "fmt": _fmt_eur_m, "trend_metric": "sales_growth_pct"},
-    "EATP-009": {"metric": "on_hand_units", "label": "On-Hand Units", "kind": "snapshot_month", "fmt": _fmt_int},
-    "EATP-010": {"metric": "purchase_spend", "label": "Purchase Spend", "kind": "flow", "fmt": _fmt_eur_m},
-    "EATP-011": {"metric": "revenue", "label": "Revenue", "kind": "flow", "fmt": _fmt_eur_m, "trend_metric": "sales_growth_pct"},
-    "EATP-012": {"metric": "active_customers", "label": "Active Customers", "kind": "snapshot_point", "fmt": _fmt_int},
-    "EATP-013": {"metric": "headcount", "label": "Headcount", "kind": "snapshot_point", "fmt": _fmt_int},
-    "EATP-014": {"metric": "net_sales", "label": "Net Sales", "kind": "flow", "fmt": _fmt_eur_m, "trend_metric": "sales_growth_pct"},
+    "EATP-008": {
+        "metric": "net_sales",
+        "label": "Net Sales",
+        "kind": "flow",
+        "fmt": _fmt_eur_m,
+        "trend_metric": "sales_growth_pct",
+    },
+    "EATP-009": {
+        "metric": "on_hand_units",
+        "label": "On-Hand Units",
+        "kind": "snapshot_month",
+        "fmt": _fmt_int,
+    },
+    "EATP-010": {
+        "metric": "purchase_spend",
+        "label": "Purchase Spend",
+        "kind": "flow",
+        "fmt": _fmt_eur_m,
+    },
+    "EATP-011": {
+        "metric": "revenue",
+        "label": "Revenue",
+        "kind": "flow",
+        "fmt": _fmt_eur_m,
+        "trend_metric": "sales_growth_pct",
+    },
+    "EATP-012": {
+        "metric": "active_customers",
+        "label": "Active Customers",
+        "kind": "snapshot_point",
+        "fmt": _fmt_int,
+    },
+    "EATP-013": {
+        "metric": "headcount",
+        "label": "Headcount",
+        "kind": "snapshot_point",
+        "fmt": _fmt_int,
+    },
+    "EATP-014": {
+        "metric": "net_sales",
+        "label": "Net Sales",
+        "kind": "flow",
+        "fmt": _fmt_eur_m,
+        "trend_metric": "sales_growth_pct",
+    },
     "EATP-015": {"metric": "shipments", "label": "Shipments", "kind": "flow", "fmt": _fmt_int},
 }
 
@@ -248,7 +286,9 @@ def _period_for(kind: str, year: int) -> tuple[str | None, str | None]:
     raise ValueError(f"unknown kind: {kind}")
 
 
-def build_business_intelligence_cockpit(sem: _Semantic, project_ids: list[str], project_names: dict[str, str]) -> dict:
+def build_business_intelligence_cockpit(
+    sem: _Semantic, project_ids: list[str], project_names: dict[str, str]
+) -> dict:
     log("Business Intelligence: resolving each project's primary KPI (current + prior year)...")
     per_project = {}
     for pid in project_ids:
@@ -276,7 +316,10 @@ def build_business_intelligence_cockpit(sem: _Semantic, project_ids: list[str], 
             "value_display": spec["fmt"](current),
             "growth_pct": growth,
             "trend": (
-                {"direction": "down" if growth < 0 else "up", "text": f"{_fmt_pct(abs(growth))} vs. PY"}
+                {
+                    "direction": "down" if growth < 0 else "up",
+                    "text": f"{_fmt_pct(abs(growth))} vs. PY",
+                }
                 if growth is not None
                 else None
             ),
@@ -297,7 +340,11 @@ def build_business_intelligence_cockpit(sem: _Semantic, project_ids: list[str], 
     # raw KPI values themselves (EUR vs. units vs. headcount) -- it is
     # actually comparable across projects on one shared axis; the group's
     # own spread (its lowest vs. highest grower this year) sets the scale.
-    growths = [per_project[pid]["growth_pct"] for pid in project_ids if per_project[pid]["growth_pct"] is not None]
+    growths = [
+        per_project[pid]["growth_pct"]
+        for pid in project_ids
+        if per_project[pid]["growth_pct"] is not None
+    ]
     g_lo, g_hi = (min(growths), max(growths)) if growths else (0.0, 0.0)
 
     def _radar_score(g: float | None) -> float:
@@ -310,7 +357,9 @@ def build_business_intelligence_cockpit(sem: _Semantic, project_ids: list[str], 
     # Radar axes are projects (one per group member), not metrics -- two
     # projects can (and here do: EATP-008/EATP-014 both headline Net Sales)
     # share a KPI label, which would collide as an axis name.
-    radar_indicators = [{"name": _wrap_label(project_names[pid]), "max": 100} for pid in project_ids]
+    radar_indicators = [
+        {"name": _wrap_label(project_names[pid]), "max": 100} for pid in project_ids
+    ]
     radar_values = [_radar_score(per_project[pid]["growth_pct"]) for pid in project_ids]
     radar_meta = [
         {
@@ -323,7 +372,8 @@ def build_business_intelligence_cockpit(sem: _Semantic, project_ids: list[str], 
     ]
 
     list_rows = [
-        {"project_id": pid, "value_display": per_project[pid]["value_display"]} for pid in project_ids
+        {"project_id": pid, "value_display": per_project[pid]["value_display"]}
+        for pid in project_ids
     ]
 
     channel_rows = sem.resolve(
@@ -377,7 +427,9 @@ def build_data_platform_cockpit(project_ids: list[str]) -> dict:
 
     # EATP-006 Data Quality Platform -- outputs/scorecard_current.json, same
     # average-of-tables computation as EATP-006/app/main.py's /api/summary.
-    scorecard = json.loads((projects_dir / "EATP-006" / "outputs" / "scorecard_current.json").read_text())
+    scorecard = json.loads(
+        (projects_dir / "EATP-006" / "outputs" / "scorecard_current.json").read_text()
+    )
     tables = scorecard["tables"]
     dq_score = sum(t["overall_score"] for t in tables.values()) / len(tables) if tables else 0.0
     dq_table_count = len(tables)
@@ -388,14 +440,19 @@ def build_data_platform_cockpit(project_ids: list[str]) -> dict:
     catalog_text = (REPO_ROOT / "docs" / "catalogs" / "kpi-catalog.md").read_text()
     domain_section = catalog_text.split("## Contested definitions")[0]
     metric_rows = [
-        line for line in domain_section.splitlines()
-        if line.startswith("| ") and not line.startswith("| Metric ") and not line.startswith("|---")
+        line
+        for line in domain_section.splitlines()
+        if line.startswith("| ")
+        and not line.startswith("| Metric ")
+        and not line.startswith("|---")
     ]
     metric_count = len(metric_rows)
 
     # EATP-004 Enterprise Metadata Catalog -- outputs/metadata_snapshot.json,
     # same coverage() computation as EATP-004/src/store/store.py.
-    metadata = json.loads((projects_dir / "EATP-004" / "outputs" / "metadata_snapshot.json").read_text())
+    metadata = json.loads(
+        (projects_dir / "EATP-004" / "outputs" / "metadata_snapshot.json").read_text()
+    )
     total_tables = len(metadata["tables"])
     documented_tables = sum(1 for t in metadata["tables"] if t.get("description"))
 
@@ -405,10 +462,30 @@ def build_data_platform_cockpit(project_ids: list[str]) -> dict:
     edge_count = len(lineage["edges"])
 
     kpis = [
-        {"project_id": "EATP-003", "label": "Metrics Governed", "value_display": _fmt_int(metric_count), "trend": None},
-        {"project_id": "EATP-004", "label": "Tables Cataloged", "value_display": _fmt_int(total_tables), "trend": None},
-        {"project_id": "EATP-006", "label": "Data Quality Score", "value_display": f"{dq_score:.1f}%", "trend": None},
-        {"project_id": "EATP-007", "label": "Lineage Edges Mapped", "value_display": _fmt_int(edge_count), "trend": None},
+        {
+            "project_id": "EATP-003",
+            "label": "Metrics Governed",
+            "value_display": _fmt_int(metric_count),
+            "trend": None,
+        },
+        {
+            "project_id": "EATP-004",
+            "label": "Tables Cataloged",
+            "value_display": _fmt_int(total_tables),
+            "trend": None,
+        },
+        {
+            "project_id": "EATP-006",
+            "label": "Data Quality Score",
+            "value_display": f"{dq_score:.1f}%",
+            "trend": None,
+        },
+        {
+            "project_id": "EATP-007",
+            "label": "Lineage Edges Mapped",
+            "value_display": _fmt_int(edge_count),
+            "trend": None,
+        },
     ]
 
     value_display_by_id = {
@@ -418,7 +495,11 @@ def build_data_platform_cockpit(project_ids: list[str]) -> dict:
         "EATP-007": f"{edge_count:,} edges",
     }
     list_rows = [
-        {"project_id": pid, "value_display": value_display_by_id.get(pid), "has_value": pid in value_display_by_id}
+        {
+            "project_id": pid,
+            "value_display": value_display_by_id.get(pid),
+            "has_value": pid in value_display_by_id,
+        }
         for pid in project_ids
         if pid != PORTAL_ID
     ]
@@ -440,7 +521,9 @@ def build_data_platform_cockpit(project_ids: list[str]) -> dict:
     # Top 5 by score, not all 8 -- verified visually with Playwright that
     # 6-8 category rows in this tile's height leaves ECharts' own
     # overlap-avoidance thinning most of the axis labels unrendered.
-    domain_order = sorted(scores_by_domain, key=lambda d: -sum(scores_by_domain[d]) / len(scores_by_domain[d]))[:5]
+    domain_order = sorted(
+        scores_by_domain, key=lambda d: -sum(scores_by_domain[d]) / len(scores_by_domain[d])
+    )[:5]
 
     extra_charts = [
         {
@@ -449,16 +532,25 @@ def build_data_platform_cockpit(project_ids: list[str]) -> dict:
             "horizontal": True,
             "value_format": "pct",
             "categories": domain_order,
-            "series": [{
-                "name": "Score",
-                "data": [round(sum(scores_by_domain[d]) / len(scores_by_domain[d]), 1) for d in domain_order],
-            }],
+            "series": [
+                {
+                    "name": "Score",
+                    "data": [
+                        round(sum(scores_by_domain[d]) / len(scores_by_domain[d]), 1)
+                        for d in domain_order
+                    ],
+                }
+            ],
         },
     ]
 
     return {
         "kpis": kpis,
-        "gauge": {"value": round(dq_score, 1), "label": "Data Quality Score", "source_project_id": "EATP-006"},
+        "gauge": {
+            "value": round(dq_score, 1),
+            "label": "Data Quality Score",
+            "source_project_id": "EATP-006",
+        },
         "list": list_rows,
         "insight": insight,
         "extra_charts": extra_charts,
@@ -485,7 +577,9 @@ def _read_csv_dicts(path: Path) -> list[dict]:
 # committed outputs/ file -- the same backtest_summary.csv, stability_report
 # .csv etc. its own charter's Acceptance criteria already requires it to
 # produce, never a figure invented for this cockpit.
-def _aa_forecasting_project(projects_dir: Path, project_id: str, category_col: str, baseline_model: str, label: str) -> dict:
+def _aa_forecasting_project(
+    projects_dir: Path, project_id: str, category_col: str, baseline_model: str, label: str
+) -> dict:
     rows = _read_csv_dicts(projects_dir / project_id / "outputs" / "backtest_summary.csv")
     overall = [r for r in rows if r[category_col] == "ALL" and r["horizon"] == "0"]
     # Some projects backtest more than one candidate model (016 also reports
@@ -545,7 +639,9 @@ def _aa_inventory_optimization(projects_dir: Path) -> dict:
     confidence_pct = float(chosen["achieved_service_level"]) * 100
     ceiling_value = float(ceiling["avg_inventory_value_eur"])
     chosen_value = float(chosen["avg_inventory_value_eur"])
-    impact_pct = max(0.0, (ceiling_value - chosen_value) / ceiling_value * 100) if ceiling_value else 0.0
+    impact_pct = (
+        max(0.0, (ceiling_value - chosen_value) / ceiling_value * 100) if ceiling_value else 0.0
+    )
     scope = int(chosen["n_series"])
     return {
         "label": "Service Level Achieved",
@@ -575,7 +671,9 @@ def _aa_pricing_optimization(sem: _Semantic, projects_dir: Path) -> dict:
     ).fetchone()[0]
     con.close()
 
-    gross_profit_fy2025 = sem.scalar("gross_profit", period_start=f"{CURRENT_FY}-01-01", period_end=f"{CURRENT_FY}-12-31")
+    gross_profit_fy2025 = sem.scalar(
+        "gross_profit", period_start=f"{CURRENT_FY}-01-01", period_end=f"{CURRENT_FY}-12-31"
+    )
     impact_pct = margin_total / gross_profit_fy2025 * 100 if gross_profit_fy2025 else 0.0
 
     return {
@@ -623,28 +721,44 @@ def _aa_extra_charts(projects_dir: Path) -> list[dict]:
             "title": "Revenue share by customer segment — EATP-018",
             "data": [
                 {"name": name, "value": round(share * 100, 1)}
-                for name, share in segment_data.items() if share > 0
+                for name, share in segment_data.items()
+                if share > 0
             ],
             "center_label": f"{segment_data['Loyal Customers'] * 100:.0f}%",
         },
     ]
 
 
-def build_advanced_analytics_cockpit(sem: _Semantic, project_ids: list[str], project_names: dict[str, str]) -> dict:
-    log("Advanced Analytics: reading each project's own committed backtest/simulation/elasticity outputs...")
+def build_advanced_analytics_cockpit(
+    sem: _Semantic, project_ids: list[str], project_names: dict[str, str]
+) -> dict:
+    log(
+        "Advanced Analytics: reading each project's own committed backtest/simulation/elasticity outputs..."
+    )
     projects_dir = REPO_ROOT / "projects"
 
     per_project = {
-        "EATP-016": _aa_forecasting_project(projects_dir, "EATP-016", "category", "seasonal_naive", "Forecast Accuracy"),
-        "EATP-017": _aa_forecasting_project(projects_dir, "EATP-017", "is_promo_week", "naive", "Forecast Accuracy"),
+        "EATP-016": _aa_forecasting_project(
+            projects_dir, "EATP-016", "category", "seasonal_naive", "Forecast Accuracy"
+        ),
+        "EATP-017": _aa_forecasting_project(
+            projects_dir, "EATP-017", "is_promo_week", "naive", "Forecast Accuracy"
+        ),
         "EATP-018": _aa_customer_segmentation(projects_dir),
         "EATP-019": _aa_inventory_optimization(projects_dir),
         "EATP-020": _aa_pricing_optimization(sem, projects_dir),
-        "EATP-021": _aa_forecasting_project(projects_dir, "EATP-021", "series_type", "seasonal_naive", "Forecast Accuracy"),
+        "EATP-021": _aa_forecasting_project(
+            projects_dir, "EATP-021", "series_type", "seasonal_naive", "Forecast Accuracy"
+        ),
     }
 
     kpis = [
-        {"project_id": pid, "label": per_project[pid]["label"], "value_display": per_project[pid]["value_display"], "trend": None}
+        {
+            "project_id": pid,
+            "label": per_project[pid]["label"],
+            "value_display": per_project[pid]["value_display"],
+            "trend": None,
+        }
         for pid in AA_HEADLINE_PROJECTS
     ]
 
@@ -661,7 +775,10 @@ def build_advanced_analytics_cockpit(sem: _Semantic, project_ids: list[str], pro
         for pid in project_ids
     ]
 
-    list_rows = [{"project_id": pid, "value_display": per_project[pid]["value_display"]} for pid in project_ids]
+    list_rows = [
+        {"project_id": pid, "value_display": per_project[pid]["value_display"]}
+        for pid in project_ids
+    ]
 
     seg = per_project["EATP-018"]["insight_extra"]
     insight = (
@@ -762,15 +879,31 @@ def build_artificial_intelligence_cockpit(project_ids: list[str]) -> dict:
     # espacio"), and these 3 are the only group-wide facts that are both
     # real and honestly comparable across all 5 projects.
     kpis = [
-        {"project_id": None, "label": "Pre-authored Scenarios", "value_display": str(total_scenarios), "trend": None},
-        {"project_id": "EATP-023", "label": "C-Suite Roles Briefed", "value_display": str(roles_briefed), "trend": None},
-        {"project_id": "EATP-025", "label": "Avg. Recommendation Confidence", "value_display": f"{avg_confidence:.1f}%", "trend": None},
+        {
+            "project_id": None,
+            "label": "Pre-authored Scenarios",
+            "value_display": str(total_scenarios),
+            "trend": None,
+        },
+        {
+            "project_id": "EATP-023",
+            "label": "C-Suite Roles Briefed",
+            "value_display": str(roles_briefed),
+            "trend": None,
+        },
+        {
+            "project_id": "EATP-025",
+            "label": "Avg. Recommendation Confidence",
+            "value_display": f"{avg_confidence:.1f}%",
+            "trend": None,
+        },
     ]
 
     gallery = _ai_gallery_cards(projects_dir)
 
     list_rows = [
-        {"project_id": pid, "value_display": f"{scenario_counts[pid]} scenarios"} for pid in project_ids
+        {"project_id": pid, "value_display": f"{scenario_counts[pid]} scenarios"}
+        for pid in project_ids
     ]
 
     insight = (
@@ -812,7 +945,9 @@ def build() -> dict:
             if g["slug"] == "enterprise-data-platform":
                 g["cockpit"] = build_data_platform_cockpit(g["projects"])
             elif g["slug"] == "business-intelligence":
-                g["cockpit"] = build_business_intelligence_cockpit(sem, g["projects"], project_names)
+                g["cockpit"] = build_business_intelligence_cockpit(
+                    sem, g["projects"], project_names
+                )
             elif g["slug"] == "advanced-analytics":
                 g["cockpit"] = build_advanced_analytics_cockpit(sem, g["projects"], project_names)
             elif g["slug"] == "artificial-intelligence":

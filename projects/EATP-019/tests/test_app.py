@@ -72,7 +72,7 @@ def test_reorder_list_only_returns_positive_order_quantities(mart_replenishment_
             assert row["order_quantity_units"] > 0
 
 
-def test_simulation_curve_endpoint_reports_a_curve_not_one_point():
+def test_simulation_curve_endpoint_reports_a_curve_not_one_point(warehouse_built):
     with TestClient(eatp019_app_main.app) as client:
         r = client.get("/api/simulation-curve")
         assert r.status_code == 200

@@ -13,8 +13,8 @@ transaction, regardless of the customer's actual country. The currency for
 each group was then resolved as:
 
 ```python
-country = store_country.get(row["_post_store"])       # None for "ECOM"
-currency = currency_by_country.get(country, "EUR")     # defaults to EUR
+country = store_country.get(row["_post_store"])  # None for "ECOM"
+currency = currency_by_country.get(country, "EUR")  # defaults to EUR
 ```
 
 Real store IDs resolve correctly (a store's country never changes). But
@@ -61,7 +61,8 @@ postings used that real, unscaled headcount and real salaries directly:
 
 ```python
 payroll_by_dept = (
-    employee_snapshots[month].group_by("department_id")
+    employee_snapshots[month]
+    .group_by("department_id")
     .agg((pl.col("base_salary_eur").sum() / 12).round(2).alias("_amount"))
 )
 ```

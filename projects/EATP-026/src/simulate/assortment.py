@@ -148,9 +148,7 @@ def run(con, category: str, n_skus_removed: float) -> ScenarioResult:
                 "fully freed.",
             )
         )
-        trace.append(
-            "Inventory replenishment policy (King's formula, transfer-ratio recompute)"
-        )
+        trace.append("Inventory replenishment policy (King's formula, transfer-ratio recompute)")
     else:
         limitations.append(
             f"{category} has no inventory chain: it is cross-docked, with no warehouse-held "

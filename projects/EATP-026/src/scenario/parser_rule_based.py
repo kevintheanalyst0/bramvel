@@ -51,8 +51,7 @@ def parse(text: str, cat: catalog.Catalog) -> ScenarioInput:
             clarification=_clarification(
                 language,
                 f"{category} isn't usable for this scenario type. Try: {valid}.",
-                f"{category} no es utilizable para este tipo de escenario. "
-                f"Prueba con: {valid}.",
+                f"{category} no es utilizable para este tipo de escenario. Prueba con: {valid}.",
             ),
         )
 

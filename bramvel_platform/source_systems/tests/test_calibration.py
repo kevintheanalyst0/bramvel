@@ -20,6 +20,8 @@ than depending on a dbt/DuckDB build -- consistent with every other test in
 this package, none of which touch the warehouse.
 """
 
+from itertools import pairwise
+
 import polars as pl
 import pytest
 
@@ -32,7 +34,9 @@ _TOLERANCE = 0.15
 _TEST_PROFILE_FACTOR = parameters.get_scale_profile("test").factor
 
 
-def _assert_within_tolerance(label: str, documented: float, real: float, rel: float = _TOLERANCE) -> None:
+def _assert_within_tolerance(
+    label: str, documented: float, real: float, rel: float = _TOLERANCE
+) -> None:
     delta = abs(real - documented) / abs(documented)
     assert delta <= rel, (
         f"{label}: documented={documented!r} real={real!r} "
@@ -90,7 +94,9 @@ def sales_transactions_eur(sales_lines_eur):
 
 def test_store_average_ticket(sales_transactions_eur):
     real = sales_transactions_eur.filter(pl.col("channel") == "store")["net_amount_eur"].mean()
-    _assert_within_tolerance("Ticket promedio tienda (EUR)", parameters.STORE_AVERAGE_TICKET_EUR, real)
+    _assert_within_tolerance(
+        "Ticket promedio tienda (EUR)", parameters.STORE_AVERAGE_TICKET_EUR, real
+    )
 
 
 def test_ecommerce_average_order_value(sales_transactions_eur):
@@ -105,7 +111,9 @@ def test_ecommerce_average_order_value(sales_transactions_eur):
 def test_average_lines_per_store_transaction(sales_transactions_eur):
     real = sales_transactions_eur.filter(pl.col("channel") == "store")["line_count"].mean()
     _assert_within_tolerance(
-        "Lineas promedio por transaccion tienda", parameters.AVERAGE_LINES_PER_STORE_TRANSACTION, real
+        "Lineas promedio por transaccion tienda",
+        parameters.AVERAGE_LINES_PER_STORE_TRANSACTION,
+        real,
     )
 
 
@@ -125,7 +133,11 @@ def test_gross_margin(sales_lines_eur):
     # unlike gross/net/tax which are local -- no rate_to_eur multiplication here.
     # Promotional discounts depress the *realized* margin below this nominal
     # figure, which the wider tolerance accounts for.
-    cost_eur = sales_lines_eur["quantity"] * sales_lines_eur["unit_price_eur"] * (1 - parameters.GROSS_MARGIN)
+    cost_eur = (
+        sales_lines_eur["quantity"]
+        * sales_lines_eur["unit_price_eur"]
+        * (1 - parameters.GROSS_MARGIN)
+    )
     net = sales_lines_eur["net_amount_eur"].sum()
     real = (net - cost_eur.sum()) / net
     _assert_within_tolerance("Margen bruto (%)", parameters.GROSS_MARGIN, real, rel=0.20)
@@ -134,7 +146,9 @@ def test_gross_margin(sales_lines_eur):
 def test_ecommerce_share_of_revenue_2025(sales_transactions_eur):
     yr = sales_transactions_eur.filter(pl.col("transaction_date").dt.year() == 2025)
     total = yr["net_amount_eur"].sum()
-    ecom = yr.filter(pl.col("channel").is_in(["ecommerce", "click_and_collect"]))["net_amount_eur"].sum()
+    ecom = yr.filter(pl.col("channel").is_in(["ecommerce", "click_and_collect"]))[
+        "net_amount_eur"
+    ].sum()
     _assert_within_tolerance(
         "Participacion e-commerce 2025 (%)", parameters.ECOMMERCE_SHARE_2025, ecom / total
     )
@@ -143,37 +157,50 @@ def test_ecommerce_share_of_revenue_2025(sales_transactions_eur):
 def test_ecommerce_share_of_revenue_2021(sales_transactions_eur):
     yr = sales_transactions_eur.filter(pl.col("transaction_date").dt.year() == 2021)
     total = yr["net_amount_eur"].sum()
-    ecom = yr.filter(pl.col("channel").is_in(["ecommerce", "click_and_collect"]))["net_amount_eur"].sum()
+    ecom = yr.filter(pl.col("channel").is_in(["ecommerce", "click_and_collect"]))[
+        "net_amount_eur"
+    ].sum()
     _assert_within_tolerance(
         "Participacion e-commerce 2021 (%)", parameters.ECOMMERCE_SHARE_2021, ecom / total
     )
 
 
 def test_revenue_growth_per_year(sales_transactions_eur):
-    by_year = sales_transactions_eur.with_columns(
-        pl.col("transaction_date").dt.year().alias("year")
-    ).group_by("year").agg(pl.col("net_amount_eur").sum()).sort("year")
+    by_year = (
+        sales_transactions_eur.with_columns(pl.col("transaction_date").dt.year().alias("year"))
+        .group_by("year")
+        .agg(pl.col("net_amount_eur").sum())
+        .sort("year")
+    )
     first, last = by_year["net_amount_eur"][0], by_year["net_amount_eur"][-1]
     n_years = by_year["year"][-1] - by_year["year"][0]
     cagr = (last / first) ** (1 / n_years) - 1
-    _assert_within_tolerance("Crecimiento de ingresos anual (%)", parameters.REVENUE_GROWTH_PER_YEAR, cagr)
+    _assert_within_tolerance(
+        "Crecimiento de ingresos anual (%)", parameters.REVENUE_GROWTH_PER_YEAR, cagr
+    )
 
 
 def test_return_rate_store(pipeline_context):
     returns = io.read_parquet("return")
     sales_txn = pl.concat(list(pipeline_context["sales_transaction_batches"].values()))
     sales_line = pl.concat(list(pipeline_context["sales_line_batches"].values()))
-    sales = sales_line.join(sales_txn.select(["transaction_id", "channel"]), on="transaction_id", how="left")
+    sales = sales_line.join(
+        sales_txn.select(["transaction_id", "channel"]), on="transaction_id", how="left"
+    )
     eligible = sales.filter(pl.col("channel").is_in(["store", "click_and_collect"])).height
     returned = returns.filter(pl.col("channel").is_in(["store", "click_and_collect"])).height
-    _assert_within_tolerance("Tasa de devolucion tienda (%)", parameters.RETURN_RATE_STORE, returned / eligible)
+    _assert_within_tolerance(
+        "Tasa de devolucion tienda (%)", parameters.RETURN_RATE_STORE, returned / eligible
+    )
 
 
 def test_return_rate_ecommerce(pipeline_context):
     returns = io.read_parquet("return")
     sales_txn = pl.concat(list(pipeline_context["sales_transaction_batches"].values()))
     sales_line = pl.concat(list(pipeline_context["sales_line_batches"].values()))
-    sales = sales_line.join(sales_txn.select(["transaction_id", "channel"]), on="transaction_id", how="left")
+    sales = sales_line.join(
+        sales_txn.select(["transaction_id", "channel"]), on="transaction_id", how="left"
+    )
     eligible = sales.filter(pl.col("channel") == "ecommerce").height
     returned = returns.filter(pl.col("channel") == "ecommerce").height
     _assert_within_tolerance(
@@ -196,7 +223,9 @@ def test_transactions_with_identified_customer(pipeline_context):
 
 def test_active_members_share(pipeline_context):
     latest = pipeline_context["customer_snapshots"][max(pipeline_context["customer_snapshots"])]
-    _assert_within_tolerance("Miembros activos (%)", parameters.ACTIVE_MEMBERS_SHARE, latest["is_active"].mean())
+    _assert_within_tolerance(
+        "Miembros activos (%)", parameters.ACTIVE_MEMBERS_SHARE, latest["is_active"].mean()
+    )
 
 
 def test_customer_pareto_concentration(sales_transactions_eur):
@@ -212,13 +241,18 @@ def test_customer_pareto_concentration(sales_transactions_eur):
 
 
 def test_customer_churn_rate(pipeline_context):
-    snapshots = [df.select(["customer_id", "is_active"]) for df in pipeline_context["customer_snapshots"].values()]
+    snapshots = [
+        df.select(["customer_id", "is_active"])
+        for df in pipeline_context["customer_snapshots"].values()
+    ]
     monthly_churns = []
-    for prev, curr in zip(snapshots, snapshots[1:], strict=False):
+    for prev, curr in pairwise(snapshots):
         joined = prev.join(curr, on="customer_id", how="inner", suffix="_next")
         active_start = joined.filter(pl.col("is_active"))
         if active_start.height:
-            monthly_churns.append((active_start["is_active"] & ~active_start["is_active_next"]).mean())
+            monthly_churns.append(
+                (active_start["is_active"] & ~active_start["is_active_next"]).mean()
+            )
     avg_monthly_churn = sum(monthly_churns) / len(monthly_churns)
     annualized = 1 - (1 - avg_monthly_churn) ** 12
     _assert_within_tolerance("Tasa de churn anualizada (%)", 0.18, annualized)
@@ -254,7 +288,9 @@ def test_otif_supplier_delivery(pipeline_context):
     )
     in_full = received["total_received"] >= received["ordered_quantity"] * 0.98
     on_time = received["last_receipt_date"] <= received["promised_date"]
-    _assert_within_tolerance("OTIF proveedores (%)", parameters.OTIF_SUPPLIER_DELIVERY, (in_full & on_time).mean())
+    _assert_within_tolerance(
+        "OTIF proveedores (%)", parameters.OTIF_SUPPLIER_DELIVERY, (in_full & on_time).mean()
+    )
 
 
 # ---- documented methodology, not a recalibration target ---------------------
@@ -344,7 +380,7 @@ def test_product_launch_rate(pipeline_context):
     snapshots = pipeline_context["product_snapshots"]
     id_sets = [set(df["product_id"].to_list()) for df in snapshots.values()]
     launches, bases = 0, 0
-    for prev, curr in zip(id_sets, id_sets[1:], strict=False):
+    for prev, curr in pairwise(id_sets):
         launches += len(curr - prev)
         bases += len(prev)
     _assert_within_tolerance("Tasa de lanzamiento de SKUs (%/ano)", 0.08, launches / bases * 12)
@@ -354,7 +390,7 @@ def test_product_delist_rate(pipeline_context):
     snapshots = pipeline_context["product_snapshots"]
     id_sets = [set(df["product_id"].to_list()) for df in snapshots.values()]
     delists, bases = 0, 0
-    for prev, curr in zip(id_sets, id_sets[1:], strict=False):
+    for prev, curr in pairwise(id_sets):
         delists += len(prev - curr)
         bases += len(prev)
     _assert_within_tolerance("Tasa de baja de SKUs (%/ano)", 0.07, delists / bases * 12)
@@ -365,12 +401,18 @@ def test_product_delist_rate(pipeline_context):
 
 def test_promotional_line_rate(pipeline_context):
     lines = pl.concat(list(pipeline_context["sales_line_batches"].values()))
-    _assert_within_tolerance("Tasa de lineas promocionales (%)", 0.14, lines["is_promotional"].mean())
+    _assert_within_tolerance(
+        "Tasa de lineas promocionales (%)", 0.14, lines["is_promotional"].mean()
+    )
 
 
 def test_null_product_description_rate(pipeline_context):
     latest = pipeline_context["product_snapshots"][max(pipeline_context["product_snapshots"])]
-    _assert_within_tolerance("Atributos no criticos nulos, product.description (%)", 0.04, latest["description"].is_null().mean())
+    _assert_within_tolerance(
+        "Atributos no criticos nulos, product.description (%)",
+        0.04,
+        latest["description"].is_null().mean(),
+    )
 
 
 def test_contradictory_category_conflict_rate(pipeline_context):
@@ -380,7 +422,9 @@ def test_contradictory_category_conflict_rate(pipeline_context):
     for df in pipeline_context["product_snapshots"].values():
         all_ids |= set(df["product_id"].to_list())
     _assert_within_tolerance(
-        "Datos maestros contradictorios (category conflict) (%)", 0.011, conflicts.height / len(all_ids)
+        "Datos maestros contradictorios (category conflict) (%)",
+        0.011,
+        conflicts.height / len(all_ids),
     )
 
 
@@ -458,9 +502,14 @@ def test_ebitda_margin(pipeline_context, employee_snapshots, inventory_position_
     opex_per_employee_monthly = gl_entry._calibrated_opex_per_employee_monthly_eur(
         employee_snapshots, net / _TEST_PROFILE_FACTOR, gross_profit / _TEST_PROFILE_FACTOR
     )
-    fy2025_payroll = sum(
-        df["base_salary_eur"].sum() for month, df in employee_snapshots.items() if month.year == 2025
-    ) / 12
+    fy2025_payroll = (
+        sum(
+            df["base_salary_eur"].sum()
+            for month, df in employee_snapshots.items()
+            if month.year == 2025
+        )
+        / 12
+    )
     annual_flat_opex = opex_per_employee_monthly * parameters.EMPLOYEES * 12
     opex_scaled = (fy2025_payroll + annual_flat_opex) * _TEST_PROFILE_FACTOR
 

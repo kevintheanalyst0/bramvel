@@ -215,8 +215,7 @@ def _evaluate_alerts(inputs: dict) -> list[dict]:
                 "severity": "negative",
                 "metric": "shrinkage_pct",
                 "message": (
-                    f"Shrinkage % ({shrink * 100:.2f}%) exceeds the FY2025 target of "
-                    "1.6%."
+                    f"Shrinkage % ({shrink * 100:.2f}%) exceeds the FY2025 target of 1.6%."
                 ),
             }
         )

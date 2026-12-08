@@ -3,9 +3,15 @@ the real roadmap/ROADMAP.md and roadmap/charters/, no warehouse needed."""
 
 from __future__ import annotations
 
+import pytest
 from eatp027_src import build_portfolio_data as bpd
 
+needs_roadmap = pytest.mark.skipif(
+    not bpd.ROADMAP_PATH.exists(), reason="roadmap/ is not part of the repository"
+)
 
+
+@needs_roadmap
 def test_parse_roadmap_projects_finds_all_27():
     rows = bpd.parse_roadmap_projects()
     ids = {r["id"] for r in rows}
@@ -16,12 +22,14 @@ def test_parse_roadmap_projects_finds_all_27():
     assert "EATP-000" not in ids  # prerequisite row, not one of the 27
 
 
+@needs_roadmap
 def test_parse_roadmap_projects_every_category_is_one_of_the_four():
     rows = bpd.parse_roadmap_projects()
     categories = {r["category"] for r in rows}
     assert categories == set(bpd.CATEGORY_ORDER)
 
 
+@needs_roadmap
 def test_parse_objective_reads_a_real_charter():
     text = bpd.parse_objective("EATP-018")
     assert "segment" in text.lower()
@@ -48,6 +56,7 @@ def test_category_slug():
     assert bpd.category_slug("Artificial Intelligence") == "artificial-intelligence"
 
 
+@needs_roadmap
 def test_build_groups_cover_every_project_exactly_once():
     data = bpd.build()
     assert len(data["projects"]) == 27
@@ -56,6 +65,7 @@ def test_build_groups_cover_every_project_exactly_once():
     assert len(grouped_ids) == len(set(grouped_ids))
 
 
+@needs_roadmap
 def test_build_platform_stats_are_real_business_figures():
     data = bpd.build()
     stats = data["platform_stats"]
@@ -64,6 +74,7 @@ def test_build_platform_stats_are_real_business_figures():
     assert stats["total_projects"] == 27
 
 
+@needs_roadmap
 def test_build_no_app_projects_have_null_port_and_flag():
     data = bpd.build()
     by_id = {p["id"]: p for p in data["projects"]}

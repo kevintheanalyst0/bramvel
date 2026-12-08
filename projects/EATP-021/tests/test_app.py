@@ -76,7 +76,7 @@ def test_seasonality_endpoint_returns_7_dow_and_up_to_12_months(volume_forecast_
         assert 1 <= len(data["month_index"]) <= 12
 
 
-def test_intraday_endpoint_shares_sum_to_one():
+def test_intraday_endpoint_shares_sum_to_one(warehouse_built):
     with TestClient(eatp021_app_main.app) as client:
         r = client.get("/api/intraday?store_format=hyper")
         assert r.status_code == 200
@@ -84,7 +84,7 @@ def test_intraday_endpoint_shares_sum_to_one():
         assert sum(data["share"]) == pytest.approx(1.0)
 
 
-def test_accuracy_endpoint_reports_baseline_and_candidate():
+def test_accuracy_endpoint_reports_baseline_and_candidate(warehouse_built):
     with TestClient(eatp021_app_main.app) as client:
         r = client.get("/api/accuracy")
         assert r.status_code == 200
