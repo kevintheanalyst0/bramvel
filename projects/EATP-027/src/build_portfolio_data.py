@@ -739,16 +739,16 @@ def build_advanced_analytics_cockpit(
 
     per_project = {
         "EATP-016": _aa_forecasting_project(
-            projects_dir, "EATP-016", "category", "seasonal_naive", "Forecast Accuracy"
+            projects_dir, "EATP-016", "category", "seasonal_naive", "Forecast Error Cut vs. Baseline"
         ),
         "EATP-017": _aa_forecasting_project(
-            projects_dir, "EATP-017", "is_promo_week", "naive", "Forecast Accuracy"
+            projects_dir, "EATP-017", "is_promo_week", "naive", "Forecast Error Cut vs. Baseline"
         ),
         "EATP-018": _aa_customer_segmentation(projects_dir),
         "EATP-019": _aa_inventory_optimization(projects_dir),
         "EATP-020": _aa_pricing_optimization(sem, projects_dir),
         "EATP-021": _aa_forecasting_project(
-            projects_dir, "EATP-021", "series_type", "seasonal_naive", "Forecast Accuracy"
+            projects_dir, "EATP-021", "series_type", "seasonal_naive", "Forecast Error Cut vs. Baseline"
         ),
     }
 

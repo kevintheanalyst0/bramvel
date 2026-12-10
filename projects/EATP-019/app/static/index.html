@@ -288,7 +288,7 @@ function kpiCardsHTML(s) {
     { label: 'Eligible SKU-Store Pairs', value: fmtInt(s.n_series) },
     { label: 'Safety Stock Investment', value: fmtEur(s.total_safety_stock_value_eur) },
     { label: 'Reorder Point Investment', value: fmtEur(s.total_reorder_point_value_eur) },
-    { label: 'SKUs Needing Reorder Now', value: fmtInt(s.n_needing_reorder) },
+    { label: 'Series Below Reorder Point', value: fmtInt(s.n_needing_reorder), note: 'In the synthetic stock snapshot, which starts low; the policy, not this count, is the result' },
     { label: 'Own-History Lead Time Data', value: fmtPct1(s.own_lead_time_share), note: 'Rest uses a pooled category/format estimate' },
   ];
   return kpis.map(k => `

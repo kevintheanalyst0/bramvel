@@ -656,7 +656,7 @@
         "kpis": [
           {
             "project_id": "EATP-016",
-            "label": "Forecast Accuracy",
+            "label": "Forecast Error Cut vs. Baseline",
             "value_display": "33.3%",
             "trend": null
           },
